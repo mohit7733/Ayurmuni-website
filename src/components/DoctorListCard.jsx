@@ -36,6 +36,11 @@ export default function DoctorListCard({ item, fallbackSpeciality = 'Ayurveda' }
   const reviewCount = Number(item?.total_reviews || item?.review_count || 0);
   const verified = Boolean(item?.is_verified);
   const availability = getDoctorAvailabilityLabel(item);
+  const bios = [...new Set(
+    (Array.isArray(item?.specialized_bio) ? item.specialized_bio : [])
+      .map((bio) => String(bio || '').trim())
+      .filter(Boolean),
+  )].slice(0, 3);
   const initial = nameInitial(name);
   const fav = useDoctorFavFlag(item);
   const [imgFailed, setImgFailed] = useState(false);
@@ -128,14 +133,15 @@ export default function DoctorListCard({ item, fallbackSpeciality = 'Ayurveda' }
         </li>
       </ul>
 
-      <ul className="hm-doc-card__specialized-bio" aria-label="Specialized Bio" style={{ margin: '16px 4px' }}>
-        {item.specialized_bio.length ?
-          item.specialized_bio.map((bio) => (
+      {bios.length ? (
+        <ul className="hm-doc-card__specialized-bio dl-card__bio" aria-label="Specialized Bio">
+          {bios.map((bio) => (
             <li key={bio} className="hm-doc-card__specialized-bio-item">
               <span>{bio}</span>
             </li>
-          )) : null}
-      </ul>
+          ))}
+        </ul>
+      ) : null}
 
       <div className="dl-card__foot">
         {fee ? (

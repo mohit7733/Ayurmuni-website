@@ -138,14 +138,15 @@ function DoctorCard({ item, fallbackSpeciality, index }) {
             
           </ul>
         ) : null} */}
-        <ul className="hm-doc-card__specialized-bio" aria-label="Specialized Bio">
-          {item.specialized_bio.length ?
-            item.specialized_bio.map((bio) => (
+        {Array.isArray(item?.specialized_bio) && item.specialized_bio.length ? (
+          <ul className="hm-doc-card__specialized-bio" aria-label="Specialized Bio">
+            {item.specialized_bio.map((bio) => (
               <li key={bio} className="hm-doc-card__specialized-bio-item">
                 <span>{bio}</span>
               </li>
-            )) : null}
-        </ul>
+            ))}
+          </ul>
+        ) : null}
 
         {/* {tags.length ? (
           <ul className="hm-doc-card__tags">

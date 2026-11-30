@@ -140,7 +140,7 @@
   .dl-page .am-chip::after { content: ''; position: absolute; inset: -7px -2px; }
 }
 
-/* grid */
+/* grid — stay at 2 columns until the sidebar is on, then grow with the results column */
 .dl-grid {
   list-style: none;
   margin: 0;
@@ -150,9 +150,8 @@
   gap: 10px;
 }
 .dl-grid > li { min-width: 0; display: flex; }
-@media (min-width: 480px) { .dl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 768px) { .dl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } }
-@media (min-width: 1240px) { .dl-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 640px) { .dl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+@media (min-width: 1280px) { .dl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* card */
 .dl-card {
@@ -275,6 +274,18 @@
 .dl-card__facts li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dl-card__facts svg { flex: 0 0 auto; color: var(--dl-green); }
 
+.dl-card__bio {
+  margin: 8px 0 0;
+  min-width: 0;
+}
+.dl-card__bio .hm-doc-card__specialized-bio-item span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+}
+
 .dl-card__foot {
   display: flex;
   align-items: center;
@@ -309,10 +320,15 @@
 .dl-card__cta svg { color: var(--dl-gold); }
 
 /* phones */
-@media (max-width: 767px) {
-  .dl-page .cs-toolbar { flex-wrap: wrap; }
-  .dl-page .cs-toolbar > .dl-bar { order: -1; }
+@media (max-width: 1023px) {
+  .dl-page .cs-toolbar { flex-wrap: wrap; align-items: center; }
+  .dl-page .cs-toolbar > .dl-bar { order: -1; flex: 1 1 100%; max-width: none; width: 100%; }
   .dl-page .cs-toolbar .cs-filter-btn { margin-left: auto; min-height: 40px; }
+}
+@media (min-width: 1024px) {
+  .dl-page .cs-toolbar > .dl-bar { flex: 1 1 220px; min-width: 0; max-width: 420px; margin-left: auto; }
+  /* Beats the shell rule that forces every .am-btn to inline-flex. */
+  .app-shell .dl-page.cs-doctors-page .cs-toolbar .am-btn.cs-filter-btn { display: none !important; }
 }
 @media (max-width: 479px) {
   /* one compact horizontal card per row */
@@ -323,7 +339,8 @@
   .dl-card__name { grid-column: 2; grid-row: 2; padding-right: 0; }
   .dl-card__cred { grid-column: 2; grid-row: 3; }
   .dl-card__facts { grid-column: 2; grid-row: 4; margin-top: 6px; }
-  .dl-card__foot { grid-column: 1 / -1; grid-row: 5; margin-top: 8px; gap: 6px; flex-wrap: wrap; }
+  .dl-card__bio { grid-column: 1 / -1; grid-row: 5; margin-top: 8px; }
+  .dl-card__foot { grid-column: 1 / -1; grid-row: 6; margin-top: 8px; gap: 6px; flex-wrap: wrap; }
   .dl-card .dl-card__fav { top: 4px; right: 4px; width: 36px; height: 36px; }
   .dl-card__cta { min-height: 36px; padding: 0 10px; font-size: 12px; }
   .dl-card__fee { font-size: 14px; min-width: 0; }
