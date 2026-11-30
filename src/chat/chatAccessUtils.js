@@ -20,6 +20,19 @@ const parseDate = (value) => {
 
 const normalize = (value) => value?.trim().toLowerCase() ?? '';
 
+const appointmentStatusOf = (access, fallback) =>
+  normalize(access?.appointment_status ?? fallback?.appointment_status ?? '');
+
+const cancelledByOf = (access, fallback) =>
+  normalize(access?.cancelled_by ?? fallback?.cancelled_by ?? '');
+
+/** Only a patient-side cancel closes chat. Missed / doctor / admin cancel stay open. */
+export const isPatientCancelledChat = (access, fallback) => {
+  const status = appointmentStatusOf(access, fallback);
+  if (status !== 'cancelled' && status !== 'canceled') return false;
+  return cancelledByOf(access, fallback) === 'patient';
+};
+
 const isWithinDefaultChatWindow = (appointmentDate, fallback) => {
   const resolvedDate = appointmentDate ?? fallback?.appointment_date ?? null;
   const apptDay = parseDate(resolvedDate);
@@ -56,8 +69,9 @@ export const chatPolicyErrorReason = (error) => {
   return [error?.message, first].filter(Boolean).join(' ');
 };
 
-export function isChatSendEnabled(access) {
+export function isChatSendEnabled(access, appointmentDate, fallback) {
   if (!access || typeof access !== 'object') return false;
+  if (isPatientCancelledChat(access, fallback)) return false;
   // The appointment's chat_access is the only source. A missing payload must not
   // open chat from a date window or from some other active package.
   if (typeof access.can_send === 'boolean') return access.can_send;
@@ -73,14 +87,14 @@ export function isChatVisibleForAppointment(appointment) {
   return !!appointment;
 }
 
-export function getChatDisabledReason(access) {
-  if (isChatSendEnabled(access)) return '';
+export function getChatDisabledReason(access, appointmentDate, fallback) {
+  if (isChatSendEnabled(access, appointmentDate, fallback)) return '';
   if (access?.closed_reason) return access.closed_reason;
+  if (isPatientCancelledChat(access, fallback)) {
+    return 'You cancelled this appointment — chat is closed';
+  }
   if (access?.can_send === false && access?.follow_up_active === true) {
     return 'Post-consultation chat is not available for this visit — you can still read previous messages';
-  }
-  if (access?.can_send === false && normalize(access?.appointment_status) === 'cancelled') {
-    return 'This appointment was cancelled — you can still read previous messages';
   }
   if (!access) return 'Chat is not available for this appointment yet';
   return 'You can still read previous messages';

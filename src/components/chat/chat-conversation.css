@@ -73,13 +73,23 @@
   background: linear-gradient(135deg, #f3dc9f, #c9a24e);
   display: grid;
   place-items: center;
+  overflow: hidden;
 }
-.chat-lux .chat-avatar-wrap > img,
+.chat-lux .chat-avatar-wrap > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center;
+  background: var(--cl-ivory);
+}
 .chat-lux .chat-avatar-wrap > span {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  object-fit: cover;
   display: grid;
   place-items: center;
   background: var(--cl-ivory);

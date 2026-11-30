@@ -39,6 +39,7 @@ const buildThreadBase = (item) => {
     call_status: item.call_status,
     appointment_status: item.status,
     appointment_date: item.date,
+    cancelled_by: appointment.cancelled_by || raw.cancelled_by || '',
     follow_up: followUp,
   };
   return {
@@ -109,9 +110,8 @@ const fetchHistory = async () => {
     .slice(0, MAX_THREADS);
 };
 
-// No chat exists for cancelled or unpaid bookings (backend answers 409 "cancelled"), so never
-// request their messages.
-const NO_CHAT_STATUS_RE = /cancel|reject|declin|expired|payment_pending|pending_payment|unpaid/;
+// Patient-cancelled and unpaid bookings have no chat (backend answers 409), so never
+// request their messages. Missed / doctor-cancelled visits can still open.
 const PAYMENT_PENDING_RE = /^(pending|created|initiated|unpaid|failed|payment_pending|attempted)$/;
 const isPaymentPending = (raw = {}) => {
   const appt = raw.appointment || {};
@@ -127,16 +127,17 @@ const isPaymentPending = (raw = {}) => {
     .toLowerCase();
   return PAYMENT_PENDING_RE.test(value);
 };
-// Missed / no-show consults have no chat unless a follow-up was scheduled.
-const MISSED_STATUS_RE = /missed|no_show|noshow/;
-const hasFollowUp = (raw) => {
-  const fu = raw?.follow_up || raw?.prescription?.follow_up;
-  return Boolean(fu && (fu.schedule || fu.date));
+const cancelledByOf = (raw = {}) => {
+  const appt = raw.appointment || {};
+  return String(raw.cancelled_by ?? appt.cancelled_by ?? '')
+    .trim()
+    .toLowerCase();
 };
 const hasNoChat = (base) => {
   const status = String(base.status || '').toLowerCase();
-  if (NO_CHAT_STATUS_RE.test(status) || isPaymentPending(base.raw)) return true;
-  return MISSED_STATUS_RE.test(status) && !hasFollowUp(base.raw);
+  if (isPaymentPending(base.raw)) return true;
+  if (/cancel/.test(status) && cancelledByOf(base.raw) === 'patient') return true;
+  return /reject|declin|expired|payment_pending|pending_payment|unpaid/.test(status);
 };
 
 /** 409 cancelled / 403 / 404: the appointment simply has no chat. */

@@ -59,4 +59,34 @@ describe('chat access follows only this appointment', () => {
     expect(chat.isChatSendEnabled({ follow_up_active: true })).toBe(true);
     expect(chat.isChatSendEnabled({ follow_up_active: false }, '2026-11-18', followUpTomorrow)).toBe(false);
   });
+
+  it('closes send only when the patient cancelled the visit', () => {
+    expect(
+      chat.isChatSendEnabled({
+        can_send: true,
+        appointment_status: 'missed',
+      }),
+    ).toBe(true);
+    expect(
+      chat.isChatSendEnabled({
+        can_send: true,
+        appointment_status: 'cancelled',
+        cancelled_by: 'doctor',
+      }),
+    ).toBe(true);
+    expect(
+      chat.isChatSendEnabled({
+        can_send: true,
+        appointment_status: 'cancelled',
+        cancelled_by: 'patient',
+      }),
+    ).toBe(false);
+    expect(
+      chat.getChatDisabledReason({
+        can_send: true,
+        appointment_status: 'cancelled',
+        cancelled_by: 'patient',
+      }),
+    ).toMatch(/cancelled/i);
+  });
 });
