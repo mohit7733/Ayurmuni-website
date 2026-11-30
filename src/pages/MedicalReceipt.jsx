@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Download, Mail, Printer, ReceiptText, ShieldCheck } from 'lucide-react';
+import { Download, Printer, ReceiptText, ShieldCheck } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import ShareButton from '../components/ShareButton';
 import { Button } from '../components/ui';
@@ -34,7 +34,6 @@ import {
 } from '../utils/consultationReceiptUtils';
 import { createPlainTextPdfBytes } from '../utils/plainPdf';
 import { saveBrowserFile } from '../utils/prescriptionDetailUtils';
-import { getEmailShareUrl } from '../utils/shareUtils';
 import { buildReceiptDocument } from '../documents/documentData';
 import { printDocumentHtml, renderDocumentHtml } from '../documents/documentHtml';
 
@@ -95,6 +94,7 @@ export default function MedicalReceipt() {
   const { consultationId = '' } = useParams();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const [receipt, setReceipt] = useState(null);
 
   const fetchReceipt = useCallback(async () => {
@@ -193,36 +193,31 @@ export default function MedicalReceipt() {
       '_',
     )}`;
 
-  const downloadReceipt = () => {
-    if (!receipt || !receiptText) {
-      showSuccessToast('Receipt data not loaded yet', 'error');
+  /** Download PDF and Print both use the designed receipt → print dialog (Save as PDF). */
+  const openOfficialPdf = async () => {
+    if (!receipt || pdfBusy) {
+      if (!receipt) showSuccessToast('Receipt data not loaded yet', 'error');
       return;
     }
+    setPdfBusy(true);
     try {
-      const pdfText = receiptText.replace(/₹/g, 'Rs.');
-      saveBrowserFile(
-        new Blob([createPlainTextPdfBytes(pdfText)], { type: 'application/pdf' }),
-        `${receiptFileStem()}.pdf`,
-      );
-    } catch (error) {
-      showSuccessToast(error?.message || 'Unable to save receipt', 'error');
-    }
-  };
-
-  const printReceipt = async () => {
-    if (!receipt) {
-      showSuccessToast('Receipt data not loaded yet', 'error');
-      return;
-    }
-    try {
-      const html = renderDocumentHtml(
-        buildReceiptDocument(receipt),
-        `Medical Receipt ${formatReceiptId(receipt?.consultation_id ?? receipt?.payment_id)}`,
-      );
+      const title = `Medical Receipt ${formatReceiptId(receipt?.consultation_id ?? receipt?.payment_id)}`;
+      const html = renderDocumentHtml(buildReceiptDocument(receipt), title);
       if (await printDocumentHtml(html)) return;
+      if (receiptText) {
+        saveBrowserFile(
+          new Blob([createPlainTextPdfBytes(receiptText.replace(/₹/g, 'Rs.'))], {
+            type: 'application/pdf',
+          }),
+          `${receiptFileStem()}.pdf`,
+        );
+        return;
+      }
       window.print();
     } catch (error) {
-      showSuccessToast(error?.message || 'Unable to print receipt', 'error');
+      showSuccessToast(error?.message || 'Unable to open receipt PDF', 'error');
+    } finally {
+      setPdfBusy(false);
     }
   };
 
@@ -259,25 +254,21 @@ export default function MedicalReceipt() {
               <>
                 <DetailCard id="receipt-actions" title="Save or share" icon={Download}>
                   <ActionStack>
-                    <Button leadingIcon={<Download size={16} aria-hidden />} onClick={downloadReceipt}>
+                    <Button
+                      leadingIcon={<Download size={16} aria-hidden />}
+                      loading={pdfBusy}
+                      onClick={openOfficialPdf}
+                    >
                       Download PDF
                     </Button>
                     <Button
                       variant="secondary"
                       leadingIcon={<Printer size={16} aria-hidden />}
-                      onClick={printReceipt}
+                      loading={pdfBusy}
+                      onClick={openOfficialPdf}
                     >
                       Print
                     </Button>
-                    {/* <Button
-                      variant="secondary"
-                      leadingIcon={<Mail size={16} aria-hidden />}
-                      onClick={() => {
-                        window.location.href = getEmailShareUrl('Medical Receipt - Ayurmuni', receiptText);
-                      }}
-                    >
-                      Email
-                    </Button> */}
                   </ActionStack>
                 </DetailCard>
                 <p className="dx-note">
