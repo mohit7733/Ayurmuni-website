@@ -55,10 +55,7 @@ const PAST_STATUS = [
   "past",
 ];
 
-const FOLLOW_UP_FILTERS = [
-  // { key: "all", label: "All visits" },
-  // { key: "follow_up", label: "Follow-up" },
-];
+const FOLLOW_UP_FILTERS = [{ key: "follow_up", label: "Follow-up" }];
 
 const followUpDetails = (item) => {
   const raw = item?.raw || {};
@@ -78,22 +75,8 @@ const followUpDetails = (item) => {
 
 const isFollowUpVisit = (item) => followUpDetails(item).scheduled;
 
-const UPCOMING_STATUS_FILTERS = [
-  { key: "all", label: "Any status" },
-  { key: "pending", label: "Pending" },
-  { key: "confirmed", label: "Confirmed" },
-  { key: "reschedule", label: "Reschedule" },
-];
-
-const PAST_STATUS_FILTERS = [
-  { key: "all", label: "Any status" },
-  { key: "completed", label: "Completed" },
-  { key: "cancelled", label: "Cancelled" },
-  { key: "missed", label: "Missed" },
-];
-
-const ALL_STATUS_FILTERS = [
-  { key: "all", label: "Any status" },
+/** Same status chips as the app. None selected = show every status. */
+const STATUS_FILTERS = [
   { key: "pending", label: "Pending" },
   { key: "confirmed", label: "Confirmed" },
   { key: "reschedule", label: "Reschedule" },
@@ -200,8 +183,8 @@ export default function Appointments() {
   const [params] = useSearchParams();
   const upcomingOnly = params.get("mode") === "upcoming";
   const [tab, setTab] = useState("upcoming");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [followUpFilter, setFollowUpFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [followUpFilter, setFollowUpFilter] = useState("");
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -234,7 +217,7 @@ export default function Appointments() {
           page: pageNo,
           page_size: PAGE_SIZE,
           timeframe: listScope,
-          ...(statusFilter !== "all" ? { status: statusFilter } : {}),
+          ...(statusFilter ? { status: statusFilter } : {}),
         });
         if (requestId !== listRequestRef.current) return;
         const mapped = mapList(res);
@@ -262,15 +245,23 @@ export default function Appointments() {
 
   const handleTabChange = (nextTab) => {
     setTab(nextTab);
-    setStatusFilter("all");
-    setFollowUpFilter("all");
+    setStatusFilter("");
+    setFollowUpFilter("");
+  };
+
+  const toggleStatusFilter = (key) => {
+    setStatusFilter((prev) => (prev === key ? "" : key));
+  };
+
+  const toggleFollowUpFilter = (key) => {
+    setFollowUpFilter((prev) => (prev === key ? "" : key));
   };
 
   const visible = useMemo(
     () =>
       items.filter((item) => {
         const status = String(item.status || "").toLowerCase();
-        if (statusFilter !== "all" && status !== statusFilter && status !== `${statusFilter}d`) {
+        if (statusFilter && status !== statusFilter && status !== `${statusFilter}d`) {
           if (
             !(
               statusFilter === "reschedule" &&
@@ -328,19 +319,14 @@ export default function Appointments() {
     });
   };
 
-  const statusChips =
-    listScope === "upcoming" || listScope === "today"
-      ? UPCOMING_STATUS_FILTERS
-      : listScope === "past"
-        ? PAST_STATUS_FILTERS
-        : ALL_STATUS_FILTERS;
-  const filtersOn = followUpFilter !== "all" || statusFilter !== "all";
+  const statusChips = STATUS_FILTERS;
+  const filtersOn = Boolean(followUpFilter || statusFilter);
   const resultLabel = loading
     ? "Loading…"
     : `${visible.length} ${visible.length === 1 ? "appointment" : "appointments"}`;
   const clearFilters = () => {
-    setFollowUpFilter("all");
-    setStatusFilter("all");
+    setFollowUpFilter("");
+    setStatusFilter("");
   };
 
   return (
@@ -379,79 +365,78 @@ export default function Appointments() {
         />
 
         <div className="ap-layout">
-          <aside className="st-cat-col ap-side" aria-label="Filter appointments">
-            <p className="st-cat-col__eyebrow">Filter</p>
-            <h3 id="ap-filter-title">Appointments</h3>
+          <aside className="ap-refine" aria-label="Filter appointments">
+            <header className="ap-refine__head">
+              <h3 id="ap-filter-title">Filters</h3>
+              {filtersOn ? (
+                <button type="button" className="ap-refine__reset" onClick={clearFilters}>
+                  Clear all
+                </button>
+              ) : null}
+            </header>
+
             {!upcomingOnly ? (
-              <div className="ap-side__group">
-                <p className="ap-side__label" id="ap-when-label">When</p>
-                <ul className="st-cat-filter" role="tablist" aria-labelledby="ap-when-label">
+              <section className="ap-refine__section" aria-labelledby="ap-when-label">
+                <p className="ap-refine__label" id="ap-when-label">
+                  When <em>one</em>
+                </p>
+                <div className="ap-tabs" role="tablist" aria-labelledby="ap-when-label">
                   {TIMEFRAME_TABS.map((item) => (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={tab === item.id}
-                        className={tab === item.id ? "is-on" : ""}
-                        onClick={() => handleTabChange(item.id)}
-                      >
-                        <span className="st-cat-filter__mark" aria-hidden>
-                          {item.label.charAt(0)}
-                        </span>
-                        <span className="st-cat-filter__copy">
-                          <strong>{item.label}</strong>
-                        </span>
-                      </button>
-                    </li>
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === item.id}
+                      className={`ap-tabs__btn${tab === item.id ? " is-on" : ""}`}
+                      onClick={() => handleTabChange(item.id)}
+                    >
+                      {item.label}
+                    </button>
                   ))}
-                </ul>
-              </div>
+                </div>
+              </section>
             ) : null}
-            {/* <div className="ap-side__group">
-              <p className="ap-side__label" id="ap-visit-label">Visit</p>
-              <ul className="st-cat-filter" role="group" aria-labelledby="ap-visit-label">
+
+            <section className="ap-refine__section" aria-labelledby="ap-visit-label">
+              <p className="ap-refine__label" id="ap-visit-label">
+                Visit <em>optional</em>
+              </p>
+              <div className="ap-checks" role="group" aria-labelledby="ap-visit-label">
                 {FOLLOW_UP_FILTERS.map((item) => (
-                  <li key={item.key}>
-                    <button
-                      type="button"
-                      aria-pressed={followUpFilter === item.key}
-                      className={followUpFilter === item.key ? "is-on" : ""}
-                      onClick={() => setFollowUpFilter(item.key)}
-                    >
-                      <span className="st-cat-filter__mark" aria-hidden>
-                        {item.label.charAt(0)}
-                      </span>
-                      <span className="st-cat-filter__copy">
-                        <strong>{item.label}</strong>
-                      </span>
-                    </button>
-                  </li>
+                  <button
+                    key={item.key}
+                    type="button"
+                    aria-pressed={followUpFilter === item.key}
+                    className={`ap-check${followUpFilter === item.key ? " is-on" : ""}`}
+                    onClick={() => toggleFollowUpFilter(item.key)}
+                  >
+                    <span className="ap-check__box" aria-hidden />
+                    <span>{item.label}</span>
+                  </button>
                 ))}
-              </ul>
-            </div> */}
-            <div className="ap-side__group">
-              <p className="ap-side__label" id="ap-status-label">Status</p>
-              <ul className="st-cat-filter" role="group" aria-labelledby="ap-status-label">
+              </div>
+            </section>
+
+            <section className="ap-refine__section" aria-labelledby="ap-status-label">
+              <p className="ap-refine__label" id="ap-status-label">
+                Status <em>optional</em>
+              </p>
+              <div className="ap-opts" role="group" aria-labelledby="ap-status-label">
                 {statusChips.map((item) => (
-                  <li key={item.key}>
-                    <button
-                      type="button"
-                      aria-pressed={statusFilter === item.key}
-                      className={statusFilter === item.key ? "is-on" : ""}
-                      onClick={() => setStatusFilter(item.key)}
-                    >
-                      <span className="st-cat-filter__mark" aria-hidden>
-                        {item.label.charAt(0)}
-                      </span>
-                      <span className="st-cat-filter__copy">
-                        <strong>{item.label}</strong>
-                      </span>
-                    </button>
-                  </li>
+                  <button
+                    key={item.key}
+                    type="button"
+                    aria-pressed={statusFilter === item.key}
+                    className={`ap-opt${statusFilter === item.key ? " is-on" : ""}`}
+                    onClick={() => toggleStatusFilter(item.key)}
+                  >
+                    {item.label}
+                  </button>
                 ))}
-              </ul>
-            </div>
+              </div>
+            </section>
           </aside>
+
           <div className="ap-layout__main">
             <div className="ap-filters__meta">
               <span className="ap-toolbar__count" aria-live="polite">{resultLabel}</span>
