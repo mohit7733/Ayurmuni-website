@@ -2,7 +2,6 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import {
   doctorDisplayName,
-  doctorConsultFee,
   doctorExperience,
   doctorFeeLabel,
   doctorImage,
@@ -22,7 +21,7 @@ export default function RecentDoctorCard({ item, fallbackRole = 'Ayurvedic docto
   const role = doctorSpeciality(item) || item?.doctor_designation || fallbackRole;
   const rating = doctorRating(item);
   const experience = doctorExperience(item);
-  const fee = doctorConsultFee(item) > 0 ? doctorFeeLabel(item) : '';
+  const fee = doctorFeeLabel(item);
   const reviewCount = Number(item?.total_reviews || item?.review_count || 0);
 
   return (
