@@ -33,7 +33,6 @@ import {
   resolveServiceCategoryKey,
 } from '../home/serviceCategories';
 import useHomeData from '../hooks/useHomeData';
-import { useLazySection, useSectionQueue } from '../hooks/useLazySection';
 import { getDoctors } from '../services/consultService';
 import { isAuthenticated, requireAuth } from '../services/guestAuth';
 import {
@@ -544,28 +543,9 @@ function DietPlanCard({ item, onClick }) {
 
 /** Below-the-fold wrapper: a fixed-height placeholder until its data has loaded, then it
  *  disappears from layout (display: contents) so the section renders exactly as before. */
-/** Home sections in visual order; each starts after the previous one finishes (or times out). */
-const HOME_SECTION_ORDER = [
-  'critical', // profile + service categories (hero, services row)
-  'pair', // upcoming appointment + active diet
-  'banners',
-  'concerns',
-  'ourDoctors',
-  'brands',
-  'doctors', // visited + suggested
-  'products',
-  'yoga',
-  'diet',
-];
-const SECTION_STEP_TIMEOUT_MS = 3000;
-// Scrolling bumps a section only after the user actually scrolls; initial load stays strictly ordered.
-const BUMP_AFTER_SCROLL = { requireScroll: true };
-const DATA_SECTIONS = ['banners', 'concerns', 'doctors', 'products', 'yoga', 'diet'];
-
-function LazyBlock({ blockRef, done, minHeight, skeleton = null, children }) {
+function LazyBlock({ done, minHeight, skeleton = null, children }) {
   return (
     <div
-      ref={blockRef}
       className="hm-lazy"
       style={done ? { display: 'contents' } : { minHeight }}
       aria-busy={done ? undefined : true}
@@ -593,14 +573,12 @@ export default function Home() {
     bannersLoading,
     allSectionsDone,
     isSectionDone,
-    loadSection,
     refreshing,
     loadingCustomer,
     medicineCategoryId,
     refreshHomeData,
     fetchCustomerData,
   } = useHomeData();
-  const secondaryReady = !loading;
   const [consultPackages, setConsultPackages] = useState([]);
   useEffect(() => {
     let cancelled = false;
@@ -613,53 +591,13 @@ export default function Home() {
       cancelled = true;
     };
   }, []);
-  // All Home APIs load on mount, one section after another in visual order (top to bottom).
-  // Scrolling to a section that has not started yet bumps it to load immediately.
-  const queue = useSectionQueue(HOME_SECTION_ORDER, { timeout: SECTION_STEP_TIMEOUT_MS });
-  const { isStarted, markDone, bump } = queue;
-  const [concernsRef] = useLazySection(() => bump('concerns'), BUMP_AFTER_SCROLL);
-  const [ourDocsRef] = useLazySection(() => bump('ourDoctors'), BUMP_AFTER_SCROLL);
-  const [brandsRef] = useLazySection(() => bump('brands'), BUMP_AFTER_SCROLL);
-  const [doctorRowRef] = useLazySection(() => bump('doctors'), BUMP_AFTER_SCROLL);
-  const [productsRef] = useLazySection(() => bump('products'), BUMP_AFTER_SCROLL);
-  const [wellnessRef] = useLazySection(() => {
-    bump('yoga');
-    bump('diet');
-  }, BUMP_AFTER_SCROLL);
-  const pairStarted = isStarted('pair');
-  const ourDocsSeen = isStarted('ourDoctors');
-  const brandsSeen = isStarted('brands');
-  const doctorRowSeen = isStarted('doctors');
-  const { doctors: visitedDoctors, loading: loadingVisitedDoctors } =
-    useRecentVisitedDoctors(secondaryReady && doctorRowSeen);
-  const [ourDoctors, ourDoctorsDone] = useOurDoctors(secondaryReady && ourDocsSeen);
+  // Auth-only reads start with the public ones. They do not gate banners, concerns, brands or products.
+  const { doctors: visitedDoctors, loading: loadingVisitedDoctors } = useRecentVisitedDoctors(true);
+  const [ourDoctors, ourDoctorsDone] = useOurDoctors(true);
   const { appointments: upcomingAppointments, loading: loadingAppointments } =
-    useUpcomingAppointments(50, pairStarted);
-  const { preview: activeDiet } = useActiveDietHome(pairStarted);
-  const { brands, loading: brandsLoading } = useBrands(brandsSeen);
-
-  // Drive the section queue: start useHomeData sections when their turn comes, report completion.
-  useEffect(() => {
-    DATA_SECTIONS.forEach((key) => {
-      if (isStarted(key)) loadSection(key);
-      if (isSectionDone(key)) markDone(key);
-    });
-  }, [isStarted, isSectionDone, loadSection, markDone]);
-  useEffect(() => {
-    if (!loading) markDone('critical');
-  }, [loading, markDone]);
-  const pairWasLoading = useRef(false);
-  useEffect(() => {
-    if (!pairStarted) return;
-    if (loadingAppointments) pairWasLoading.current = true;
-    else if (pairWasLoading.current) markDone('pair');
-  }, [pairStarted, loadingAppointments, markDone]);
-  useEffect(() => {
-    if (ourDoctorsDone) markDone('ourDoctors');
-  }, [ourDoctorsDone, markDone]);
-  useEffect(() => {
-    if (brandsSeen && !brandsLoading) markDone('brands');
-  }, [brandsSeen, brandsLoading, markDone]);
+    useUpcomingAppointments(50, true);
+  const { preview: activeDiet } = useActiveDietHome(true);
+  const { brands, loading: brandsLoading } = useBrands(true);
 
   const [name, setName] = useState('');
   const [activeHomeModal, setActiveHomeModal] = useState('none');
@@ -787,7 +725,7 @@ export default function Home() {
           onClick={() => handleCategoryPress(item)}
         >
           <span className="hm-service__tile" aria-hidden>
-            {image ? <img src={image} alt="" /> : <Icon size={28} />}
+            {image ? <img src={image} alt="" decoding="async" fetchPriority="high" /> : <Icon size={28} />}
             {soon ? <span className="hm-service__soon">Soon</span> : null}
           </span>
           <span className="hm-service__label">{item.name}</span>
@@ -847,7 +785,7 @@ export default function Home() {
 
   const showVisitedDoctors =
     (loadingVisitedDoctors && visitedDoctors.length === 0) || visitedDoctors.length > 0;
-  const showSuggestedDoctors = (loading && !doctors.length) || doctors.length > 0;
+  const showSuggestedDoctors = doctors.length > 0 || !isSectionDone('doctors');
   const splitDoctorRow = showVisitedDoctors && showSuggestedDoctors;
   // Homepage shows max 3 visited and 5 suggested doctors; View all opens the full list.
   const recentDoctors = visitedDoctors.slice(0, 3);
@@ -1024,7 +962,7 @@ export default function Home() {
             </div>
           ) : null} */}
 
-          <LazyBlock blockRef={concernsRef} done={isSectionDone('concerns')} minHeight={120} skeleton={<SectionHold label={T.concernsTitle} minHeight={120} variant="chips" />}>
+          <LazyBlock done={isSectionDone('concerns')} minHeight={120} skeleton={<SectionHold label={T.concernsTitle} minHeight={120} variant="chips" />}>
             {healthConcerns.length > 0 ? (
               <Reveal as="section" className="hm-section hm-panel hm-concerns-panel" aria-labelledby="hm-concerns-title">
                 <SectionHeader
@@ -1056,7 +994,7 @@ export default function Home() {
           </LazyBlock>
 
           {/* Our doctors only when Suggested doctors is empty (null/0). */}
-          <LazyBlock blockRef={ourDocsRef} done={ourDoctorsDone || showSuggestedDoctors} minHeight={120} skeleton={showSuggestedDoctors ? null : <HomeDoctorsSkeleton label="Loading our doctors" />}>
+          <LazyBlock done={ourDoctorsDone || showSuggestedDoctors} minHeight={120} skeleton={showSuggestedDoctors ? null : <HomeDoctorsSkeleton label="Loading our doctors" />}>
             {!showSuggestedDoctors && ourDoctors.length > 0 ? (
               <Reveal as="section" className="hm-section hm-panel hm-odocs" aria-labelledby="hm-odocs-title">
                 <SectionHeader
@@ -1084,7 +1022,7 @@ export default function Home() {
             ) : null}
           </LazyBlock>
 
-          <LazyBlock blockRef={brandsRef} done={brandsSeen && !brandsLoading} minHeight={120} skeleton={<SectionHold label={T.brandsTitle} minHeight={120} variant="chips" />}>
+          <LazyBlock done={!brandsLoading} minHeight={120} skeleton={<SectionHold label={T.brandsTitle} minHeight={120} variant="chips" />}>
             {brands.length > 0 ? (
               <ComingSoonLayer active={brandsSoon}>
                 <Reveal as="section" className="hm-section hm-panel hm-brands-panel " aria-labelledby="hm-brands-title">
@@ -1117,7 +1055,7 @@ export default function Home() {
             ) : null}
           </LazyBlock>
 
-          <LazyBlock blockRef={doctorRowRef} done={doctorRowSeen} minHeight={360}>
+          <LazyBlock done minHeight={360}>
             {showVisitedDoctors || showSuggestedDoctors ? (
               // "hm-doctor-row--split"
               <div className={splitDoctorRow ? 'hm-doctor-row ' : 'hm-doctor-row'}>
@@ -1152,11 +1090,11 @@ export default function Home() {
                 {!isSectionDone('doctors') && !doctors.length ? (
                   <section className="hm-section" aria-busy="true">
                     <DoctorRailHeader
-                      title={"Our Doctors" || T.doctorsTitle}
+                      title="Our Doctors"
                       description={T.doctorsText}
                       onViewAll={() => navigate('/consult/doctors')}
                     />
-                    <SectionHold label={"Our Doctors" || T.doctorsTitle} minHeight={120} variant="list" count={3} />
+                    <SectionHold label="Our Doctors" minHeight={120} variant="list" count={3} />
                   </section>
                 ) : null}
 
@@ -1164,11 +1102,11 @@ export default function Home() {
                   <Reveal as="section" className="hm-section" delay={120} aria-labelledby="hm-doctors-title">
                     <DoctorRailHeader
                       id="hm-doctors-title"
-                      title={"Our Doctors" || T.doctorsTitle}
+                      title="Our Doctors"
                       description={T.doctorsText}
                       onViewAll={() => navigate('/consult/doctors')}
                     />
-                    <DoctorTable items={suggestedDoctors} label={"Our Doctors" || T.doctorsTitle} />
+                    <DoctorTable items={suggestedDoctors} label="Our Doctors" />
                   </Reveal>
                 ) : null}
               </div>
@@ -1206,7 +1144,7 @@ export default function Home() {
             </ComingSoonLayer>
           ) : null}
 
-          <LazyBlock blockRef={productsRef} done={isSectionDone('products')} minHeight={140} skeleton={<HomeProductsSkeleton label={T.productsTitle} />}>
+          <LazyBlock done={isSectionDone('products') || productPanels.length > 0} minHeight={140} skeleton={<HomeProductsSkeleton label={T.productsTitle} />}>
             {productPanels.length ? (
               <div className="hm-product-row hm-product-grid">
                 {productPanels.map((panel) => (
@@ -1229,7 +1167,15 @@ export default function Home() {
             ) : null}
           </LazyBlock>
 
-          <LazyBlock blockRef={wellnessRef} done={isSectionDone('yoga') && isSectionDone('diet')} minHeight={140} skeleton={<YogaPoseRailSkeleton label={T.yogaTitle} count={4} />}>
+          <LazyBlock
+            done={
+              (isSectionDone('yoga') && isSectionDone('diet')) ||
+              yogaSessions.length > 0 ||
+              dietProducts.length > 0
+            }
+            minHeight={140}
+            skeleton={<YogaPoseRailSkeleton label={T.yogaTitle} count={4} />}
+          >
             {yogaSessions.length > 0 || dietProducts.length > 0 ? (
               <div
                 className={`hm-wellness${yogaSessions.length > 0 && dietProducts.length > 0 ? ' hm-wellness--pair' : ''}`}

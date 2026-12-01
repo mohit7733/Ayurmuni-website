@@ -148,20 +148,42 @@ export default function BannerCarousel({
     const mark = () => {
       if (alive) setFrameReady(true);
     };
-    const preloaders = urls.map((src) => {
+    // The centre slide (and the visible peek) start immediately. Later slides wait for idle
+    // so they do not compete with the hero image.
+    const eager = urls.slice(0, count > 1 ? 2 : 1);
+    const preloaders = eager.map((src, index) => {
       const img = new Image();
+      if (index === 0) img.fetchPriority = 'high';
       img.onload = mark;
       img.onerror = mark;
       img.src = src;
       if (img.complete) mark();
       return img;
     });
+    let idleId = 0;
+    let timerId = 0;
+    const loadRest = () => {
+      urls.slice(eager.length).forEach((src) => {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = src;
+      });
+    };
+    if (urls.length > eager.length) {
+      if (typeof window.requestIdleCallback === 'function') {
+        idleId = window.requestIdleCallback(loadRest, { timeout: 1500 });
+      } else {
+        timerId = window.setTimeout(loadRest, 400);
+      }
+    }
     return () => {
       alive = false;
       preloaders.forEach((img) => {
         img.onload = null;
         img.onerror = null;
       });
+      if (idleId && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idleId);
+      if (timerId) window.clearTimeout(timerId);
     };
   }, [count, frameKey, items]);
 
@@ -326,8 +348,8 @@ export default function BannerCarousel({
                     src={item.image}
                     alt=""
                     decoding="async"
-                    loading="eager"
-                    fetchPriority={on ? 'high' : 'auto'}
+                    loading={Math.abs(d) > 1 ? 'lazy' : 'eager'}
+                    fetchPriority={on ? 'high' : 'low'}
                     onLoad={onImageLoad}
                   />
                 </button>

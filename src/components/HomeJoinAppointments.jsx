@@ -189,7 +189,7 @@ export default function HomeJoinAppointments({ appointments, loading }) {
       aria-labelledby="hm-appt-title"
     >
       <div className="am-diet-active__media hm-appt__media" aria-hidden>
-        {next.image ? <img src={next.image} alt="" loading="lazy" /> : <span>{nameInitials(name, 2, 'D')}</span>}
+        {next.image ? <img src={next.image} alt="" decoding="async" fetchPriority="high" /> : <span>{nameInitials(name, 2, 'D')}</span>}
       </div>
       <div className="am-diet-active__body">
         <p className="am-diet-active__eyebrow hm-appt__eyebrow">

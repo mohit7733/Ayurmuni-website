@@ -16,10 +16,6 @@ import { syncPushForSession } from "./services/pushNotificationService";
 import { trackMetaPageView } from "./services/metaPixel";
 import { trackGoogleAdsPageView } from "./services/googleAds";
 import { runWhenIdle } from "./hooks/useLazySection";
-import Splash from "./pages/Splash";
-import Welcome from "./pages/Welcome";
-import Login from "./pages/Login";
-import OtpVerify from "./pages/OtpVerify";
 import Home from "./pages/Home";
 import NetworkError from "./pages/NetworkError";
 import NotFound from "./pages/NotFound";
@@ -28,6 +24,10 @@ import { PageSkeleton } from "./components/skeletons";
 
 const loadPage = (loader) => lazy(loader);
 const loadVideoCall = () => import("./pages/VideoCall");
+
+const Welcome = loadPage(() => import("./pages/Welcome"));
+const Login = loadPage(() => import("./pages/Login"));
+const OtpVerify = loadPage(() => import("./pages/OtpVerify"));
 
 const AccessMode = loadPage(() => import("./pages/AccessMode"));
 const Onboarding = loadPage(() => import("./pages/Onboarding"));
@@ -292,7 +292,6 @@ export default function App() {
               <RouteErrorBoundary>
                 <Suspense fallback={<RouteFallback />}>
                   <Routes>
-                    {/* <Route path="/" element={<Splash />} /> */}
                     <Route element={<RedirectIfSignedIn />}>
                       <Route path="/welcome" element={<WelcomePage />} />
                       <Route path="/login" element={<LoginPage />} />
