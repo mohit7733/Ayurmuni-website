@@ -286,13 +286,32 @@ export const doctorDisplayName = (item) =>
       'Doctor',
   ).trim() || 'Doctor';
 
-export const doctorFeeLabel = (item) => {
-  const fee = Number(
-    item?.configurations?.consultation?.global_fee ?? item?.global_fee ?? item?.fee ?? item?.consult_fee,
-  );
-  if (!Number.isFinite(fee) || fee < 0) return '';
-  return formatConsultationAmount(fee);
+const toFeeNumber = (value) => {
+  if (value === undefined || value === null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
 };
+
+/** Global fee when it is above 0, otherwise the doctor's own consultation_fee. */
+export const consultationFeeAmount = (item) => {
+  const globalCandidates = [
+    item?.configurations?.consultation?.global_fee,
+    item?.configurations?.consultation?.fee?.global_fee,
+    item?.configuration?.consultation?.global_fee,
+    item?.configuration?.consultation?.fee?.global_fee,
+    item?.doctor?.configurations?.consultation?.global_fee,
+    item?.doctor?.configurations?.consultation?.fee?.global_fee,
+    item?.global_fee,
+  ];
+  for (const raw of globalCandidates) {
+    const fee = toFeeNumber(raw);
+    if (fee != null && fee > 0) return fee;
+  }
+  const own = toFeeNumber(item?.consultation_fee ?? item?.consult_fee ?? item?.fee);
+  return own != null && own >= 0 ? own : 0;
+};
+
+export const doctorFeeLabel = (item) => formatConsultationAmount(consultationFeeAmount(item));
 
 const readMediaField = (value) => {
   if (typeof value === 'string' && value.trim()) return value.trim();

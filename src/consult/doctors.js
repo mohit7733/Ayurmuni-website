@@ -1,5 +1,11 @@
 import { calculateFeeBreakdown, parseFeeQuoteConfig } from '../cart/feeQuote';
-import { doctorDisplayName, doctorFeeLabel, formatRupee, resolveImageUrl } from '../home/catalog';
+import {
+  consultationFeeAmount,
+  doctorDisplayName,
+  doctorFeeLabel,
+  formatRupee,
+  resolveImageUrl,
+} from '../home/catalog';
 
 export const CONSULT_BOOKING_KEY = 'ayurmuni_consult_booking';
 export const CONSULT_PAY_KEY = 'ayurmuni_consult_pay';
@@ -235,20 +241,9 @@ export const doctorExperience = (item) => {
 };
 
 /** Published global fee when set, otherwise the doctor's own consultation fee. Never a slot amount. */
-export const listedConsultationFee = (doctor) => {
-  const globalFee = readGlobalConsultationFee(doctor);
-  if (globalFee != null && globalFee > 0) return globalFee;
-  const own = toFeeNumber(doctor?.consultation_fee ?? doctor?.consult_fee);
-  if (own != null && own >= 0) return own;
-  return 0;
-};
+export const listedConsultationFee = (doctor) => consultationFeeAmount(doctor);
 
-export const doctorConsultFee = (item) => {
-  const fee = Number(
-    item?.consultation_fee ?? item?.global_fee ?? item?.fee ?? item?.consult_fee,
-  );
-  return Number.isFinite(fee) && fee >= 0 ? fee : 0;
-};
+export const doctorConsultFee = (item) => consultationFeeAmount(item);
 
 export const doctorQualification = (item) =>
   String(item?.qualification || item?.designation || item?.degree || '').trim();
