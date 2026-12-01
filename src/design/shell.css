@@ -551,7 +551,7 @@
 .site-nav-panel {
   position: fixed;
   top: 0;
-  right: 0;
+  left: 0;
   bottom: 0;
   z-index: 3;
   display: flex;
@@ -563,7 +563,7 @@
   border: 0;
   background: var(--am-green-900);
   color: #f6f1e6;
-  box-shadow: -16px 0 40px rgba(10, 47, 39, 0.28);
+  box-shadow: 16px 0 40px rgba(10, 47, 39, 0.28);
   animation: am-drawer-in var(--am-dur-base) var(--am-ease-out);
 }
 
@@ -693,7 +693,7 @@
 
 @keyframes am-drawer-in {
   from {
-    transform: translateX(24px);
+    transform: translateX(-24px);
     opacity: 0;
   }
 }
