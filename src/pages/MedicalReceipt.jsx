@@ -32,10 +32,10 @@ import {
   parseConsultationReceiptBreakdown,
   receiptBreakdownIsIncomplete,
 } from '../utils/consultationReceiptUtils';
-import { createPlainTextPdfBytes } from '../utils/plainPdf';
 import { saveBrowserFile } from '../utils/prescriptionDetailUtils';
 import { buildReceiptDocument } from '../documents/documentData';
 import { printDocumentHtml, renderDocumentHtml } from '../documents/documentHtml';
+import { createDocumentPdfBytes } from '../documents/documentPdf';
 
 const COMPANY = 'TruIndyaWellness Private Limited';
 
@@ -193,8 +193,23 @@ export default function MedicalReceipt() {
       '_',
     )}`;
 
-  /** Download PDF and Print both use the designed receipt → print dialog (Save as PDF). */
-  const openOfficialPdf = async () => {
+  const downloadReceipt = async () => {
+    if (!receipt || pdfBusy) {
+      if (!receipt) showSuccessToast('Receipt data not loaded yet', 'error');
+      return;
+    }
+    setPdfBusy(true);
+    try {
+      const bytes = createDocumentPdfBytes(buildReceiptDocument(receipt));
+      saveBrowserFile(new Blob([bytes], { type: 'application/pdf' }), `${receiptFileStem()}.pdf`);
+    } catch (error) {
+      showSuccessToast(error?.message || 'Unable to download receipt', 'error');
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
+  const printReceipt = async () => {
     if (!receipt || pdfBusy) {
       if (!receipt) showSuccessToast('Receipt data not loaded yet', 'error');
       return;
@@ -204,18 +219,9 @@ export default function MedicalReceipt() {
       const title = `Medical Receipt ${formatReceiptId(receipt?.consultation_id ?? receipt?.payment_id)}`;
       const html = renderDocumentHtml(buildReceiptDocument(receipt), title);
       if (await printDocumentHtml(html)) return;
-      if (receiptText) {
-        saveBrowserFile(
-          new Blob([createPlainTextPdfBytes(receiptText.replace(/₹/g, 'Rs.'))], {
-            type: 'application/pdf',
-          }),
-          `${receiptFileStem()}.pdf`,
-        );
-        return;
-      }
       window.print();
     } catch (error) {
-      showSuccessToast(error?.message || 'Unable to open receipt PDF', 'error');
+      showSuccessToast(error?.message || 'Unable to print receipt', 'error');
     } finally {
       setPdfBusy(false);
     }
@@ -257,7 +263,7 @@ export default function MedicalReceipt() {
                     <Button
                       leadingIcon={<Download size={16} aria-hidden />}
                       loading={pdfBusy}
-                      onClick={openOfficialPdf}
+                      onClick={downloadReceipt}
                     >
                       Download PDF
                     </Button>
@@ -265,7 +271,7 @@ export default function MedicalReceipt() {
                       variant="secondary"
                       leadingIcon={<Printer size={16} aria-hidden />}
                       loading={pdfBusy}
-                      onClick={openOfficialPdf}
+                      onClick={printReceipt}
                     >
                       Print
                     </Button>

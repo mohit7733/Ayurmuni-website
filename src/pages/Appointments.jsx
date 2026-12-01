@@ -55,8 +55,6 @@ const PAST_STATUS = [
   "past",
 ];
 
-const FOLLOW_UP_FILTERS = [{ key: "follow_up", label: "Follow-up" }];
-
 const followUpDetails = (item) => {
   const raw = item?.raw || {};
   const appointment = raw.appointment || {};
@@ -72,8 +70,6 @@ const followUpDetails = (item) => {
     dateLabel: date ? formatAppointmentDateFull(date) : "",
   };
 };
-
-const isFollowUpVisit = (item) => followUpDetails(item).scheduled;
 
 /** Same status chips as the app. None selected = show every status. */
 const STATUS_FILTERS = [
@@ -184,7 +180,6 @@ export default function Appointments() {
   const upcomingOnly = params.get("mode") === "upcoming";
   const [tab, setTab] = useState("upcoming");
   const [statusFilter, setStatusFilter] = useState("");
-  const [followUpFilter, setFollowUpFilter] = useState("");
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -246,15 +241,10 @@ export default function Appointments() {
   const handleTabChange = (nextTab) => {
     setTab(nextTab);
     setStatusFilter("");
-    setFollowUpFilter("");
   };
 
   const toggleStatusFilter = (key) => {
     setStatusFilter((prev) => (prev === key ? "" : key));
-  };
-
-  const toggleFollowUpFilter = (key) => {
-    setFollowUpFilter((prev) => (prev === key ? "" : key));
   };
 
   const visible = useMemo(
@@ -271,10 +261,9 @@ export default function Appointments() {
             return false;
           }
         }
-        if (followUpFilter === "follow_up" && !isFollowUpVisit(item)) return false;
         return true;
       }),
-    [items, statusFilter, followUpFilter],
+    [items, statusFilter],
   );
 
   const openDetails = (item, action) => {
@@ -320,12 +309,11 @@ export default function Appointments() {
   };
 
   const statusChips = STATUS_FILTERS;
-  const filtersOn = Boolean(followUpFilter || statusFilter);
+  const filtersOn = Boolean(statusFilter);
   const resultLabel = loading
     ? "Loading…"
     : `${visible.length} ${visible.length === 1 ? "appointment" : "appointments"}`;
   const clearFilters = () => {
-    setFollowUpFilter("");
     setStatusFilter("");
   };
 
@@ -378,7 +366,7 @@ export default function Appointments() {
             {!upcomingOnly ? (
               <section className="ap-refine__section" aria-labelledby="ap-when-label">
                 <p className="ap-refine__label" id="ap-when-label">
-                  When <em>one</em>
+                  When
                 </p>
                 <div className="ap-tabs" role="tablist" aria-labelledby="ap-when-label">
                   {TIMEFRAME_TABS.map((item) => (
@@ -397,29 +385,9 @@ export default function Appointments() {
               </section>
             ) : null}
 
-            <section className="ap-refine__section" aria-labelledby="ap-visit-label">
-              <p className="ap-refine__label" id="ap-visit-label">
-                Visit <em>optional</em>
-              </p>
-              <div className="ap-checks" role="group" aria-labelledby="ap-visit-label">
-                {FOLLOW_UP_FILTERS.map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    aria-pressed={followUpFilter === item.key}
-                    className={`ap-check${followUpFilter === item.key ? " is-on" : ""}`}
-                    onClick={() => toggleFollowUpFilter(item.key)}
-                  >
-                    <span className="ap-check__box" aria-hidden />
-                    <span>{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-
             <section className="ap-refine__section" aria-labelledby="ap-status-label">
               <p className="ap-refine__label" id="ap-status-label">
-                Status <em>optional</em>
+                Status
               </p>
               <div className="ap-opts" role="group" aria-labelledby="ap-status-label">
                 {statusChips.map((item) => (
@@ -462,7 +430,7 @@ export default function Appointments() {
             </strong>
             <p>
               {filtersOn
-                ? "Clear Visit or Status to see the rest of this list."
+                ? "Clear Status to see the rest of this list."
                 : listScope === "upcoming"
                   ? "Book a doctor to schedule your next consultation."
                   : listScope === "past"
