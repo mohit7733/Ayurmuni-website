@@ -53,6 +53,7 @@ import {
   getAppointmentIds,
   getAppointmentPatientId,
   isAppointmentInPast,
+  isCancelledConsultation,
   isJoinClosedAppointmentStatus,
   resolveAppointmentDateTime,
   resolveAppointmentLookupId,
@@ -243,7 +244,8 @@ export default function AppointmentDetails() {
   );
   const isRescheduleRequest = status === 'reschedule';
   const showAddToCalendar = detail?.appointment
-    ? !isAppointmentInPast({
+    ? !isCancelledConsultation({ appointment, rawData: detail }) &&
+      !isAppointmentInPast({
         appointment,
         date: schedule.date || appointment?.appointment_date,
         time: schedule.time || appointment?.start_time,

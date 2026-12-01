@@ -390,6 +390,29 @@ export const isActiveAppointmentStatus = (status) =>
 export const isJoinClosedAppointmentStatus = (status) =>
   JOIN_CLOSED_APPOINTMENT_STATUSES.has(String(status || '').trim().toLowerCase());
 
+/** Cancelled by the patient, doctor, or admin. A pending cancellation request is still a visit. */
+export const isCancelledAppointmentStatus = (status) => {
+  const value = normalizeApptStatus(status).replace(/[\s-]+/g, '_');
+  if (!value || value === 'cancellation_requested') return false;
+  return value === 'cancelled' || value === 'canceled' || value === 'cancel';
+};
+
+export const isCancelledConsultation = (source) => {
+  if (!source || typeof source !== 'object') return false;
+  const root = source.rawData ?? source;
+  const appt = source.appointment ?? root.appointment ?? {};
+  return [
+    source.status,
+    source.appointment_status,
+    appt.status,
+    appt.appointment_status,
+    root.status,
+    root.appointment_status,
+    root.consultation_status,
+    appt.consultation_status,
+  ].some(isCancelledAppointmentStatus);
+};
+
 /** Date / start / end from list items, raw API rows or detail payloads. */
 export function resolveAppointmentSlot(source) {
   if (!source) return {};

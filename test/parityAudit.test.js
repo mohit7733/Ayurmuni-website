@@ -40,6 +40,8 @@ import {
   canRescheduleAppointment,
   canShowConsultationReceipt,
   hasAlreadyRescheduled,
+  isCancelledAppointmentStatus,
+  isCancelledConsultation,
 } from '../src/consult/appointmentUtils';
 import {
   flattenDoctorSpecializations,
@@ -185,6 +187,25 @@ describe('appointment gating', () => {
       expect(canOfferCancel(s, '2026-10-28', '10:00')).toBe(false);
     });
     expect(canRescheduleAppointment('')).toBe(false);
+  });
+
+  it('treats a cancelled visit as cancelled no matter who cancelled it', () => {
+    expect(isCancelledAppointmentStatus('cancelled')).toBe(true);
+    expect(isCancelledAppointmentStatus('Canceled')).toBe(true);
+    expect(isCancelledAppointmentStatus('cancellation_requested')).toBe(false);
+    expect(isCancelledAppointmentStatus('confirmed')).toBe(false);
+    ['patient', 'doctor', 'admin'].forEach((cancelledBy) => {
+      expect(
+        isCancelledConsultation({
+          appointment: { appointment_status: 'cancelled', cancelled_by: cancelledBy },
+        }),
+      ).toBe(true);
+    });
+    expect(
+      isCancelledConsultation({
+        appointment: { appointment_status: 'confirmed', cancelled_by: 'doctor' },
+      }),
+    ).toBe(false);
   });
 
   it('shows receipt when a consultation id exists or the status is terminal', () => {

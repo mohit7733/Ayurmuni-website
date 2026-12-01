@@ -8,6 +8,7 @@ import {
   formatAppointmentTimeLabel,
   formatAppointmentWeekday,
   formatDoctorDisplayName,
+  isCancelledAppointmentStatus,
 } from '../consult/appointmentUtils';
 import {
   CONSULT_BOOKING_KEY,
@@ -167,13 +168,16 @@ export default function AddCalendar() {
   const statusTone = BOOKING_STATUS_TONE[statusKey] || 'success';
   const statusLabel = bookingStatusLabel(display.status);
 
-  if (!hasAppointment) {
+  const cancelled = isCancelledAppointmentStatus(display.status);
+
+  if (!hasAppointment || cancelled) {
     return (
       <AppShell tab="consult">
         <div className="bk-page">
           <PageHeader title={T.calTitle} subtitle={T.calSubtitle} />
           <EmptyState
-            title={T.calMissing}
+            title={cancelled ? 'This consultation was cancelled' : T.calMissing}
+            description={cancelled ? "A cancelled visit can't be added to your calendar." : undefined}
             action={
               <>
                 <Button variant="secondary" onClick={() => navigate('/consult')}>
