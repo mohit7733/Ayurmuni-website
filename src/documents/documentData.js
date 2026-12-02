@@ -62,9 +62,9 @@ const PAYMENT_DATE_KEYS = [
   'created_at',
 ];
 
-const dateOn = (node) => {
+const dateOn = (node, keys = PAYMENT_DATE_KEYS) => {
   if (!node || typeof node !== 'object') return '';
-  for (const key of PAYMENT_DATE_KEYS) {
+  for (const key of keys) {
     const value = node[key];
     if (value == null || typeof value === 'object') continue;
     const text = String(value).trim();
@@ -72,6 +72,17 @@ const dateOn = (node) => {
   }
   return '';
 };
+
+const PACKAGE_BOOKED_KEYS = [
+  'booked_at',
+  'booked_on',
+  'booking_date',
+  'booking_time',
+  'purchased_at',
+  'paid_at',
+  'created_at',
+  'starts_at',
+];
 
 /** Day the payment was completed. The visit date on `receipt.date` is not the invoice date. */
 export const consultationInvoiceDate = (receipt) => {
@@ -82,17 +93,9 @@ export const consultationInvoiceDate = (receipt) => {
       : null;
   const entity = info?.payload?.payment?.entity || info?.payment?.entity || null;
   const plan = receipt?.package && typeof receipt.package === 'object' ? receipt.package : null;
-  const nodes = [
-    payment,
-    info,
-    info?.payment,
-    info?.order,
-    entity,
-    plan,
-    info?.payload?.payment,
-    info?.payload?.order,
-    receipt,
-  ];
+  const booked = dateOn(plan, PACKAGE_BOOKED_KEYS);
+  if (booked) return booked;
+  const nodes = [payment, info, info?.payment, info?.order, entity, info?.payload?.payment, info?.payload?.order, receipt];
   for (const node of nodes) {
     const found = dateOn(node);
     if (found) return found;

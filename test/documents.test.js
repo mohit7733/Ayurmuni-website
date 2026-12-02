@@ -88,9 +88,15 @@ describe('document html', () => {
     expect(
       consultationInvoiceDate({
         date: '07-Dec-2026',
-        package: { paid_at: '2026-11-02T04:00:00.000Z' },
+        package: { booked_at: '2026-11-02T04:00:00.000Z' },
       }),
     ).toBe('2026-11-02T04:00:00.000Z');
+    expect(
+      consultationInvoiceDate({
+        date: '07-Dec-2026',
+        package: { starts_at: '2026-11-15T09:00:00.000Z' },
+      }),
+    ).toBe('2026-11-15T09:00:00.000Z');
   });
 
   it('builds the prescription document like the app (medicines, sections, physician)', () => {

@@ -24,6 +24,7 @@ import { showSuccessToast } from '../config/key';
 import { requireAuth } from '../services/guestAuth';
 import { getAppointmentDetail, getMedicalReceipt } from '../services/consultService';
 import { getMyPackages, loadConsultPackages } from '../services/packageService';
+import { readPlanPage } from '../utils/planUtils';
 import {
   buildConsultationReceiptBillRows,
   extractConsultationPayment,
@@ -150,15 +151,34 @@ export default function MedicalReceipt() {
           ) {
             try {
               const planRes = named.packageId ? await getMyPackages({ id: named.packageId }) : null;
-              const plan =
+              const purchases = readPlanPage(planRes).list;
+              const single =
                 planRes?.success !== false &&
                 planRes?.data &&
                 typeof planRes.data === 'object' &&
-                !Array.isArray(planRes.data)
+                !Array.isArray(planRes.data) &&
+                !Array.isArray(planRes.data.results)
                   ? planRes.data
                   : null;
+              const plan =
+                purchases.find(
+                  (item) =>
+                    String(item?.id || '') === String(named.packageId) ||
+                    String(item?.package_purchase_id || '') === String(named.packageId) ||
+                    (catalogId && String(item?.package_id || '') === catalogId),
+                ) ||
+                purchases[0] ||
+                single;
               const name = String(plan?.name || plan?.package_name_snapshot || '').trim();
-              const paidOn = plan?.paid_at || plan?.purchased_at || plan?.created_at || '';
+              const bookedOn =
+                plan?.booked_at ||
+                plan?.booked_on ||
+                plan?.booking_date ||
+                plan?.purchased_at ||
+                plan?.paid_at ||
+                plan?.created_at ||
+                plan?.starts_at ||
+                '';
               let percent = Number(plan?.fees?.gst_percent ?? plan?.fees?.gstPercent);
               if (!(percent > 0) && catalogId) {
                 const catalog = await loadConsultPackages().catch(() => []);
@@ -172,14 +192,14 @@ export default function MedicalReceipt() {
                   : percent > 0 && fee > 0
                     ? Math.round(fee * percent) / 100
                     : 0;
-              if (name || gst > 0 || paidOn) {
+              if (name || gst > 0 || bookedOn) {
                 data = {
                   ...data,
-                  ...(!consultationInvoiceDate(data) && paidOn ? { paid_at: paidOn } : {}),
                   ...(gst > 0 ? { gst_amount: gst, gst_percent: percent > 0 ? percent : data?.gst_percent } : {}),
                   package: {
                     ...(data.package && typeof data.package === 'object' ? data.package : {}),
                     ...(name ? { name } : {}),
+                    ...(bookedOn ? { booked_at: bookedOn } : {}),
                     package_purchase_id: named.packageId,
                   },
                 };
