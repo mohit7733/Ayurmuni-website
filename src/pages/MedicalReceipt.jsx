@@ -127,7 +127,8 @@ export default function MedicalReceipt() {
           const first = parseConsultationReceiptBreakdown(data);
           const needsFees = receiptBreakdownIsIncomplete(first);
           const needsName = Boolean(first.packageId) && !first.packageName;
-          if (needsFees || needsName) {
+          const needsPaymentDate = !consultationInvoiceDate(data);
+          if (needsFees || needsName || needsPaymentDate) {
             try {
               const extra = await getAppointmentDetail(consultationId);
               const payment = extractConsultationPayment(extra);
@@ -143,7 +144,10 @@ export default function MedicalReceipt() {
               data?.payment?.package_id ||
               '',
           ).trim();
-          if (named.packageId && (!named.packageName || (named.packageVisit && !(named.gstAmount > 0)))) {
+          if (
+            named.packageId &&
+            (!named.packageName || (named.packageVisit && !(named.gstAmount > 0)) || !consultationInvoiceDate(data))
+          ) {
             try {
               const planRes = named.packageId ? await getMyPackages({ id: named.packageId }) : null;
               const plan =
@@ -154,6 +158,7 @@ export default function MedicalReceipt() {
                   ? planRes.data
                   : null;
               const name = String(plan?.name || plan?.package_name_snapshot || '').trim();
+              const paidOn = plan?.paid_at || plan?.purchased_at || plan?.created_at || '';
               let percent = Number(plan?.fees?.gst_percent ?? plan?.fees?.gstPercent);
               if (!(percent > 0) && catalogId) {
                 const catalog = await loadConsultPackages().catch(() => []);
@@ -167,9 +172,10 @@ export default function MedicalReceipt() {
                   : percent > 0 && fee > 0
                     ? Math.round(fee * percent) / 100
                     : 0;
-              if (name || gst > 0) {
+              if (name || gst > 0 || paidOn) {
                 data = {
                   ...data,
+                  ...(!consultationInvoiceDate(data) && paidOn ? { paid_at: paidOn } : {}),
                   ...(gst > 0 ? { gst_amount: gst, gst_percent: percent > 0 ? percent : data?.gst_percent } : {}),
                   package: {
                     ...(data.package && typeof data.package === 'object' ? data.package : {}),

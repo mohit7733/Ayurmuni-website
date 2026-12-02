@@ -49,7 +49,31 @@ export const pick = (...values) => {
   return '';
 };
 
-/** Payment date first. `receipt.date` is the visit date and is only a fallback. */
+const PAYMENT_DATE_KEYS = [
+  'paid_at',
+  'payment_paid_at',
+  'payment_time',
+  'payment_date',
+  'payment_completed_at',
+  'payment_completion_time',
+  'captured_at',
+  'purchased_at',
+  'purchase_date',
+  'created_at',
+];
+
+const dateOn = (node) => {
+  if (!node || typeof node !== 'object') return '';
+  for (const key of PAYMENT_DATE_KEYS) {
+    const value = node[key];
+    if (value == null || typeof value === 'object') continue;
+    const text = String(value).trim();
+    if (text && text !== 'null' && text !== 'undefined') return text;
+  }
+  return '';
+};
+
+/** Day the payment was completed. The visit date on `receipt.date` is not the invoice date. */
 export const consultationInvoiceDate = (receipt) => {
   const payment = receipt?.payment && typeof receipt.payment === 'object' ? receipt.payment : null;
   const info =
@@ -57,18 +81,23 @@ export const consultationInvoiceDate = (receipt) => {
       ? receipt.payment_information
       : null;
   const entity = info?.payload?.payment?.entity || info?.payment?.entity || null;
-  return pick(
-    receipt?.invoice_date,
-    receipt?.invoiced_at,
-    receipt?.paid_at,
-    payment?.paid_at,
-    payment?.created_at,
-    info?.paid_at,
-    info?.payment_time,
-    entity?.created_at,
-    receipt?.created_at,
-    receipt?.date,
-  );
+  const plan = receipt?.package && typeof receipt.package === 'object' ? receipt.package : null;
+  const nodes = [
+    payment,
+    info,
+    info?.payment,
+    info?.order,
+    entity,
+    plan,
+    info?.payload?.payment,
+    info?.payload?.order,
+    receipt,
+  ];
+  for (const node of nodes) {
+    const found = dateOn(node);
+    if (found) return found;
+  }
+  return '';
 };
 
 export const money = (value) => {

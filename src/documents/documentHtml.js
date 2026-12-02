@@ -105,9 +105,10 @@ body { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; line-height: 1
 .doc-invoice .doc-closing .doc-sign { width: auto; flex: 1 1 0; margin: 0; min-height: 78px; }
 .doc-invoice .doc-footer { margin: 0; padding: 6px; border: 0.8pt solid #000; text-align: center; }
 .doc-tax__title { margin: 10px 0 0; font-size: 10pt; font-weight: 700; }
-.doc-tax { margin-top: 0; }
-.doc-grand { margin: 8px 0 0; text-align: right; font-size: 10pt; font-weight: 700; }
-.doc-due { margin: 2px 0 0; text-align: right; font-size: 9pt; font-weight: 700; }
+.doc-tax { width: calc(100% - 8px); margin-top: 0; }
+.doc-tax th, .doc-tax td { overflow: hidden; }
+.doc-grand { margin: 8px 8px 0 0; text-align: right; font-size: 10pt; font-weight: 700; }
+.doc-due { margin: 2px 8px 0 0; text-align: right; font-size: 9pt; font-weight: 700; }
 `;
 
 /** @param {import('./documentData').StructuredDocumentInput} input */
@@ -210,7 +211,7 @@ ${
 }</table>
 ${
   invoice && Array.isArray(input.taxBreakdown) && input.taxBreakdown.length
-    ? `<h2 class="doc-tax__title">Tax Breakdown</h2><table class="doc-table doc-tax"><colgroup><col style="width:40%"><col style="width:30%"><col style="width:30%"></colgroup><thead><tr><th>Tax Type</th><th class="num">Tax Rate</th><th class="num">Tax Amount</th></tr></thead><tbody>${input.taxBreakdown
+    ? `<h2 class="doc-tax__title">Tax Breakdown</h2><table class="doc-table doc-tax"><colgroup><col style="width:34%"><col style="width:30%"><col style="width:36%"></colgroup><thead><tr><th>Tax Type</th><th class="num">Tax Rate</th><th class="num">Tax Amount</th></tr></thead><tbody>${input.taxBreakdown
         .map(
           (row) =>
             `<tr><td>${cell(row.type || 'IGST')}</td><td class="num">${cell(row.rate)}</td><td class="num">${cell(row.amount)}</td></tr>`,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { escapeHtml, renderDocumentHtml } from '../src/documents/documentHtml.js';
-import { buildPrescriptionDocument, buildReceiptDocument } from '../src/documents/documentData.js';
+import { buildPrescriptionDocument, buildReceiptDocument, consultationInvoiceDate } from '../src/documents/documentData.js';
 
 const receipt = {
   consultation_id: 'c-123',
@@ -70,6 +70,22 @@ describe('document html', () => {
     expect(html).not.toContain('For Dr. Rao');
     expect(html).not.toContain('Declaration-');
     expect(html).toContain('@page { size: A4');
+  });
+
+  it('uses the payment date, not the 7 December visit date', () => {
+    expect(consultationInvoiceDate({ date: '07-Dec-2026' })).toBe('');
+    expect(
+      consultationInvoiceDate({
+        date: '07-Dec-2026',
+        payment: { paid_at: '2026-11-20T08:30:00.000Z' },
+      }),
+    ).toBe('2026-11-20T08:30:00.000Z');
+    expect(
+      consultationInvoiceDate({
+        date: '07-Dec-2026',
+        package: { paid_at: '2026-11-02T04:00:00.000Z' },
+      }),
+    ).toBe('2026-11-02T04:00:00.000Z');
   });
 
   it('builds the prescription document like the app (medicines, sections, physician)', () => {

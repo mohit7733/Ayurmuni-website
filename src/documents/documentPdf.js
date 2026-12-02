@@ -327,9 +327,9 @@ export const createDocumentPdfBytes = (input) => {
         lines.forEach((line, lineIndex) => {
           const baseline = top - rowPad - rowSize - lineIndex * rowLeading;
           if (numeric) {
-            const tw = line.length * charWidth(rowSize);
-            const left = x + 4;
-            const preferred = x + colWidths[index] - 4 - tw;
+            const tw = line.length * rowSize * 0.62;
+            const left = x + 6;
+            const preferred = x + colWidths[index] - 8 - tw;
             fillText(line, Math.max(left, preferred), baseline, rowSize, bold);
           } else {
             fillText(line, x + 4, baseline, rowSize, bold);
@@ -362,15 +362,17 @@ export const createDocumentPdfBytes = (input) => {
       drawTableRow(totalRow, y, 24, true);
       y -= 24;
       const taxes = invoice && Array.isArray(input?.taxBreakdown) ? input.taxBreakdown : [];
+      const taxTableW = CONTENT_W - 16;
       if (taxes.length) {
         y -= 16;
         fillText('Tax Breakdown', MARGIN, y, 9, true);
         y -= 6;
         const taxHeads = ['Tax Type', 'Tax Rate', 'Tax Amount'];
-        const taxWidths = [CONTENT_W * 0.4, CONTENT_W * 0.3, CONTENT_W * 0.3];
+        const taxWidths = [taxTableW * 0.34, taxTableW * 0.3, taxTableW * 0.36];
+        const textWidth = (value, size) => String(value).length * size * 0.62;
         const drawTaxRow = (values, bold) => {
           const height = 22;
-          strokeRect(MARGIN, y, CONTENT_W, height);
+          strokeRect(MARGIN, y, taxTableW, height);
           let cellX = MARGIN;
           values.forEach((value, index) => {
             if (index > 0) {
@@ -382,12 +384,11 @@ export const createDocumentPdfBytes = (input) => {
             }
             const line = text(value);
             const baseline = y - 5 - 8;
-            if (index === 0) fillText(line, cellX + 4, baseline, 8, bold);
-            else {
-              const tw = line.length * charWidth(8);
-              const left = cellX + 4;
-              fillText(line, Math.max(left, cellX + taxWidths[index] - 4 - tw), baseline, 8, bold);
-            }
+            const pad = 8;
+            const tw = textWidth(line, 8);
+            const right = cellX + taxWidths[index] - pad - tw;
+            const left = cellX + pad;
+            fillText(line, index === 0 ? left : Math.max(left, right), baseline, 8, bold);
             cellX += taxWidths[index];
           });
           y -= height;
@@ -398,12 +399,14 @@ export const createDocumentPdfBytes = (input) => {
       if (invoice && input?.grandTotal != null && input.grandTotal !== '') {
         y -= 16;
         const label = `Grand Total: ${text(input.grandTotal)}`;
-        fillText(label, PAGE_W - MARGIN - label.length * charWidth(10), y, 10, true);
+        const grandX = MARGIN + taxTableW - label.length * 10 * 0.62;
+        fillText(label, Math.max(MARGIN, grandX), y, 10, true);
       }
       if (invoice && input?.amountDue != null && String(input.amountDue) !== '') {
         y -= 14;
         const label = `Amount due: ${text(input.amountDue)}`;
-        fillText(label, PAGE_W - MARGIN - label.length * charWidth(9), y, 9, true);
+        const dueX = MARGIN + (CONTENT_W - 16) - label.length * 9 * 0.62;
+        fillText(label, Math.max(MARGIN, dueX), y, 9, true);
       }
       (input?.afterTotals || []).forEach((row) => {
         const values = Array.isArray(row?.values) ? row.values.slice(0, columns.length) : [];
