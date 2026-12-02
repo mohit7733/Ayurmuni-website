@@ -10,6 +10,8 @@ import {
   INVOICE_SELLER_FALLBACK,
   invoiceSellerBlock,
   money,
+  RECEIPT_BRAND,
+  taxRateLabel,
 } from './documentData';
 
 const round2 = (value) => Math.round((Number(value) || 0) * 100) / 100;
@@ -177,15 +179,9 @@ const lineQuantity = (item) => {
   return n != null && n > 0 ? n : 1;
 };
 
-const percentLabel = (percent) => {
-  if (!(percent > 0)) return '';
-  const shown = Math.abs(percent - Math.round(percent)) < 0.05 ? Number(percent).toFixed(1) : Number(percent.toFixed(2));
-  return `(${shown}%)`;
-};
-
-const taxCell = (tax, percent) => {
-  const label = percentLabel(percent);
-  return label ? `${money(tax)}\n${label}` : money(tax);
+const moneyOrZero = (value) => {
+  const text = money(value);
+  return text === '' ? '0.00' : text;
 };
 
 const addressText = (address) => formatDeliveryAddress(address);
@@ -217,11 +213,38 @@ const customerPhone = (order, address) =>
 const discountCode = (order) =>
   firstUseful(order?.coupon_code, order?.coupon?.code, order?.promo_code, order?.offer_code);
 
+/** Order status is not a payment status. A placed, paid order is Paid. */
+const paymentStatusLabel = (order) => {
+  const detail = String(
+    order?.payment_status || order?.payment?.status || order?.payment?.payment_status || '',
+  )
+    .trim()
+    .toLowerCase();
+  if (['success', 'captured', 'paid', 'completed'].includes(detail)) return 'Paid';
+  if (detail === 'pending') return 'Pending';
+  if (/fail|declin|reject/.test(detail)) return 'Failed';
+  if (detail === 'refunded') return 'Refunded';
+  const method = String(order?.payment_method || order?.payment_type || order?.payment?.method || '')
+    .trim()
+    .toLowerCase();
+  if (method.includes('cod') || method === 'cash') return 'Cash on delivery';
+  const state = String(order?.order_status || order?.status || '').trim().toLowerCase();
+  if (state === 'cancelled' || state === 'canceled') return 'Cancelled';
+  if (state && state !== 'pending') return 'Paid';
+  return 'Pending';
+};
+
 const invoiceCode = (order) =>
   firstUseful(
     order?.invoice_code,
+    order?.purchase?.invoice_code,
+    order?.checkout?.invoice_code,
+    order?.payment?.invoice_code,
+    order?.fees?.invoice_code,
     order?.invoice_number,
     order?.invoice_no,
+    order?.purchase?.invoice_no,
+    order?.payment?.invoice_no,
     order?.unicommerce_invoice_code,
     order?.unicommerce_invoice_number,
   );
@@ -230,8 +253,13 @@ const invoiceCode = (order) =>
  * Decide whether stored line prices already include GST and whether they are
  * before or after the order discount. The paid total picks the closest reading.
  */
-const choosePriceMode = ({ list, discount, ship, percent, orderGst, grand }) => {
-  const gstOn = (base) => (percent > 0 ? round2(Math.max(0, base) * percent / 100) : orderGst);
+const choosePriceMode = ({ list, discount, ship, percent, orderGst, gstExplicit, grand }) => {
+  const gstOn = (base) =>
+    gstExplicit || orderGst > 0
+      ? orderGst
+      : percent > 0
+        ? round2((Math.max(0, base) * percent) / 100)
+        : 0;
   const netBase = Math.max(0, list - discount);
   const candidates = [
     { mode: 'exclusive-pre', total: round2(netBase + gstOn(netBase) + ship) },
@@ -252,12 +280,12 @@ const splitInclusive = (amount, percent) => {
   return { taxable, tax: round2(amount - taxable) };
 };
 
-const buildProductLines = (items, { mode, discount, percentFallback, orderGst }) => {
+const buildProductLines = (items, { mode, discount, percentFallback, orderGst, gstExplicit }) => {
   const drafts = items.map((item, index) => {
     const qty = lineQuantity(item);
     const unit = unitPrice(item);
     const list = round2(unit * qty);
-    const percent = lineGstPercent(item) || percentFallback || 0;
+    const percent = gstExplicit ? 0 : lineGstPercent(item) || percentFallback || 0;
     return {
       name: orderItemName(item, index),
       qty,
@@ -315,7 +343,6 @@ const buildProductLines = (items, { mode, discount, percentFallback, orderGst })
     }
     const amount = round2(taxable + tax);
     const rate = line.qty > 0 ? round2(taxable / line.qty) : taxable;
-    const shownPercent = line.percent || (taxable > 0 && tax > 0 ? (tax / taxable) * 100 : 0);
     return {
       sno: index + 1,
       description: line.name,
@@ -324,12 +351,26 @@ const buildProductLines = (items, { mode, discount, percentFallback, orderGst })
       rate: money(rate),
       taxableValue: money(taxable),
       taxableNum: taxable,
-      tax: taxCell(tax, shownPercent),
       taxNum: tax,
-      total: money(amount),
+      ratePercent: line.percent || 0,
+      total: money(taxable),
       totalNum: amount,
     };
   });
+};
+
+const taxBreakdownOf = (rows) => {
+  const buckets = new Map();
+  rows.forEach((row) => {
+    if (!(row.taxNum > 0)) return;
+    const rate = row.ratePercent > 0 ? taxRateLabel(row.ratePercent) : '-';
+    buckets.set(rate, round2((buckets.get(rate) || 0) + row.taxNum));
+  });
+  return [...buckets.entries()].map(([rate, amount]) => ({
+    type: 'IGST',
+    rate,
+    amount: moneyOrZero(amount),
+  }));
 };
 
 const chargeRow = (sno, description, amount) => ({
@@ -362,18 +403,20 @@ export const buildOrderInvoiceDocument = (order = {}) => {
   const percents = items.map(lineGstPercent).filter((value) => value > 0);
   const percentFallback = percents.length === 1 ? percents[0] : percents.length > 1 ? 0 : 0;
   const orderGst = round2(payment.gst || 0);
+  const gstExplicit = payment.gstExplicit === true;
   const grand = num(order?.total_amount ?? order?.payable_amount ?? order?.grand_total);
   const mode = choosePriceMode({
     list,
     discount,
     ship,
-    percent: percentFallback || (percents[0] ?? 0),
+    percent: gstExplicit ? 0 : percentFallback || (percents[0] ?? 0),
     orderGst,
+    gstExplicit,
     grand: grand ?? 0,
   });
 
   const productLines = items.length
-    ? buildProductLines(items, { mode, discount, percentFallback, orderGst })
+    ? buildProductLines(items, { mode, discount, percentFallback, orderGst, gstExplicit })
     : [
         {
           sno: 1,
@@ -438,6 +481,8 @@ export const buildOrderInvoiceDocument = (order = {}) => {
 
   return {
     variant: 'invoice',
+    brand: RECEIPT_BRAND,
+    documentHeading: 'INVOICE',
     from: invoiceSellerBlock(order),
     billTo,
     shipTo: shipLines.length ? { title: 'Ship To', lines: shipLines } : null,
@@ -447,17 +492,19 @@ export const buildOrderInvoiceDocument = (order = {}) => {
       { label: 'Invoice Code', value: invoiceCode(order) || '-' },
     ],
     rightMeta: [
+      { label: 'Payment Status', value: paymentStatusLabel(order) },
       { label: 'Order No', value: orderNo || '-' },
       { label: 'Order Date', value: orderDate },
     ],
-    lineItems: rows.map(({ qtyNum, taxableNum, taxNum, totalNum, ...row }) => row),
+    lineItems: rows.map(({ qtyNum, taxableNum, taxNum, totalNum, ratePercent, ...row }) => row),
     totals: [
       { label: 'Qty', value: String(qty || rows.length) },
       { label: 'Rate', value: '' },
-      { label: 'Taxable', value: money(taxable) },
-      { label: 'IGST', value: money(tax) },
-      { label: 'Grand Total', value: money(paid) },
+      { label: 'Taxable', value: moneyOrZero(taxable) },
+      { label: 'Amount', value: moneyOrZero(taxable) },
     ],
+    taxBreakdown: tax ? taxBreakdownOf(rows) : [{ type: 'IGST', rate: '-', amount: '0.00' }],
+    grandTotal: moneyOrZero(paid),
     signatoryFor: INVOICE_SELLER_FALLBACK.wellness_name,
     showSignature: true,
     declaration: INVOICE_DECLARATION,

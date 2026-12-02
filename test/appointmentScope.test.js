@@ -26,12 +26,17 @@ describe('appointment upcoming and past filters', () => {
       'reschedule',
     ]);
     expect(statusFiltersForScope('past').map((item) => item.key)).toEqual([
-      'pending',
       'completed',
       'cancelled',
       'missed',
     ]);
-    expect(statusFiltersForScope('all').map((item) => item.key)).toContain('confirmed');
-    expect(statusFiltersForScope('today').map((item) => item.key)).toContain('cancelled');
+    expect(statusFiltersForScope('all').map((item) => item.key)).toEqual([
+      'confirmed',
+      'reschedule',
+      'completed',
+      'cancelled',
+      'missed',
+    ]);
+    expect(statusFiltersForScope('today').map((item) => item.key)).toContain('pending');
   });
 });

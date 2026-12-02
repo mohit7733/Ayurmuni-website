@@ -145,7 +145,7 @@ export default function PackageDetails() {
               <h2 className="pp-detail__name">{item.name}</h2>
               <p className="pp-detail__dur">{planDuration(item)}</p>
               <div className="pp-detail__price-row">
-                <strong>{formatPlanMoney(payable)}</strong>
+                <strong>{formatPlanMoney(item.price)}</strong>
                 {item.mrp > item.price ? <s>{formatPlanMoney(item.mrp)}</s> : null}
               </div>
               {saving > 0 ? <p className="pp-detail__note">You save {formatPlanMoney(saving)}</p> : null}

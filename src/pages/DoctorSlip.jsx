@@ -397,7 +397,7 @@ export default function DoctorSlip() {
                 <p className="dx-note no-print">
                   <ShieldCheck size={14} aria-hidden />
                   Official computer-generated slip. Download PDF and Print PDF open the same legal
-                  document. Keep with your prescription and payment receipt.
+                  document. Keep with your prescription and invoice.
                 </p>
               </>
             }

@@ -34,23 +34,47 @@ const moneyRow = (key, label, value, { deduct = false } = {}) => {
   const n = toNumber(value);
   if (n == null) return null;
   if (deduct && n <= 0) return null;
-  const shown = deduct ? `− ${formatServerMoney(n)}` : formatServerMoney(n);
+  const shown = deduct
+    ? `− ${formatServerMoney(n)}`
+    : Math.round(Math.abs(n) * 100) === 0
+      ? formatRupee(0, { showZero: true })
+      : formatServerMoney(n);
   return { key, label, value: shown, deduct };
 };
 
+/** Listed charge on a catalog plan, from whichever price field the API sent. */
+export const dietPlanPriceAmount = (plan) =>
+  toNumber(
+    plan?.price ??
+      plan?.selling_price ??
+      plan?.listed_price ??
+      plan?.amount ??
+      plan?.paid_price ??
+      plan?.fees?.selling_price ??
+      plan?.fees?.listed_price ??
+      plan?.fees?.total_payable_amount,
+  );
+
 /**
  * A catalog plan that must be paid before the first start.
- * Paused, stopped, and completed runs already went through start, so they are not charged again.
- * Price 0, or is_paid explicitly false, starts directly.
+ * A price above 0 is a purchase, even if `is_paid` was left off.
+ * Already purchased, or a later resume / repeat / start-again, is not charged again.
  */
 export const dietPlanNeedsPurchase = (plan, status = 'not_started') => {
   if (!plan) return false;
   const state = String(status || 'not_started').toLowerCase();
   if (state && state !== 'not_started' && state !== 'none') return false;
-  if (flagFalse(plan.is_paid)) return false;
-  const price = toNumber(plan.price ?? plan.selling_price ?? plan.amount ?? plan.paid_price);
-  if (flagTrue(plan.is_paid)) return !(price != null && price <= 0);
-  return price != null && price > 0;
+  if (flagTrue(plan.is_purchased)) return false;
+  const price = dietPlanPriceAmount(plan);
+  if (price != null && price > 0) return true;
+  if (price != null && price <= 0) return false;
+  return flagTrue(plan.is_paid);
+};
+
+export const dietPlanPriceLabel = (plan) => {
+  const price = dietPlanPriceAmount(plan);
+  if (price != null && price > 0) return formatRupee(price);
+  return 'Free';
 };
 
 export const isDietAlreadyPurchasedMessage = (message) =>

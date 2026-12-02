@@ -76,8 +76,9 @@ describe('who pays before start', () => {
     expect(dietPlanNeedsPurchase({ price: 499 }, 'not_started')).toBe(true);
   });
 
-  it('starts free plans directly', () => {
-    expect(dietPlanNeedsPurchase({ is_paid: false, price: 499 }, 'not_started')).toBe(false);
+  it('starts free plans directly and skips a plan that is already bought', () => {
+    expect(dietPlanNeedsPurchase({ is_paid: false, price: 499 }, 'not_started')).toBe(true);
+    expect(dietPlanNeedsPurchase({ is_paid: true, price: 499, is_purchased: true }, 'not_started')).toBe(false);
     expect(dietPlanNeedsPurchase({ is_paid: true, price: 0 }, 'not_started')).toBe(false);
     expect(dietPlanNeedsPurchase({ price: 0 }, 'not_started')).toBe(false);
   });
@@ -102,6 +103,7 @@ describe('invoice rows', () => {
     ]);
     expect(mapped.rows[1].value).toContain('50');
     expect(mapped.rows[1].deduct).toBe(true);
+    expect(mapped.rows.find((row) => row.key === 'platform').value).toBe('₹0');
     expect(mapped.total).toContain('529.82');
     expect(mapped.totalRaw).toBe('529.82');
   });

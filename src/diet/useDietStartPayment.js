@@ -22,6 +22,8 @@ export default function useDietStartPayment({ plan, planId, status, startPlan, o
   const [review, setReview] = useState(null);
   const [settled, setSettled] = useState(() => isDietPaymentSettled(planId));
   const requestRef = useRef(0);
+  const quoteRef = useRef(null);
+  const paymentBounceRef = useRef(false);
   const onConflictRef = useRef(onConflict);
   onConflictRef.current = onConflict;
 
@@ -32,6 +34,14 @@ export default function useDietStartPayment({ plan, planId, status, startPlan, o
   const finish = useCallback(
     async (options) => {
       const result = await startPlan(planId, options);
+      if (result?.paymentRequired) {
+        if (!paymentBounceRef.current) {
+          paymentBounceRef.current = true;
+          quoteRef.current?.(plan, options);
+        }
+        return 'payment';
+      }
+      paymentBounceRef.current = false;
       if (result === true) {
         clearDietPaymentSettled(planId);
         setSettled(false);
@@ -90,9 +100,11 @@ export default function useDietStartPayment({ plan, planId, status, startPlan, o
     },
     [finish, planId],
   );
+  quoteRef.current = quote;
 
   const begin = useCallback(
     async (options) => {
+      paymentBounceRef.current = false;
       if (!dietPlanNeedsPurchase(plan, status) || isDietPaymentSettled(planId)) {
         return finish(options);
       }
@@ -147,6 +159,7 @@ export default function useDietStartPayment({ plan, planId, status, startPlan, o
 
   const closeReview = useCallback(() => {
     if (review?.paying) return;
+    paymentBounceRef.current = false;
     requestRef.current += 1;
     setReview(null);
   }, [review]);

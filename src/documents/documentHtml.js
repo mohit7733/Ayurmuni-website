@@ -55,13 +55,28 @@ export const DOCUMENT_COLUMNS = [
   'Total (INR)',
 ];
 
+/** Invoice item table. GST is not a column here; it is the tax breakdown under the table. */
+export const INVOICE_COLUMNS = [
+  'S.No',
+  'Description of Goods',
+  'Qty',
+  'Rate',
+  'Taxable Value (INR)',
+  'Amount (INR)',
+];
+
+export const INVOICE_WIDTHS = [6, 34, 8, 14, 19, 19];
+
 const STYLES = `
 @page { size: A4; margin: 10mm; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: #fff; color: #000; }
 body { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; line-height: 1.35; }
 .doc { width: 100%; }
-.doc-heading { margin: 0 0 8px; font-size: 12pt; font-weight: 700; letter-spacing: 0.02em; }
+.doc-brand { margin: 0 0 8px; text-align: center; }
+.doc-brand__name { margin: 0; font-size: 14pt; font-weight: 700; letter-spacing: 0.14em; }
+.doc-heading { margin: 0 0 8px; font-size: 12pt; font-weight: 700; letter-spacing: 0.08em; }
+.doc-brand .doc-heading { margin: 2px 0 0; font-size: 11pt; }
 .doc-box { border: 0.8pt solid #000; padding: 6px; }
 .doc-box h3 { margin: 0 0 3px; font-size: 10pt; }
 .doc-row { display: flex; }
@@ -83,14 +98,17 @@ body { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; line-height: 1
 .doc-sign span { font-size: 8pt; }
 .doc-footer { margin: 12px 0 0; font-size: 8pt; }
 .doc-invoice .doc-table th, .doc-invoice .doc-table td { white-space: pre-line; }
+.doc-table th.num, .doc-table td.num { white-space: nowrap; }
 .doc-invoice .doc-eoe { margin: 6px 2px 0; text-align: right; font-size: 8pt; line-height: 1.45; }
 .doc-invoice .doc-closing { margin-top: 8px; align-items: stretch; }
 .doc-invoice .doc-closing .doc-section { margin-top: 0; flex: 1.6 1 0; }
 .doc-invoice .doc-closing .doc-sign { width: auto; flex: 1 1 0; margin: 0; min-height: 78px; }
 .doc-invoice .doc-footer { margin: 0; padding: 6px; border: 0.8pt solid #000; text-align: center; }
+.doc-tax__title { margin: 10px 0 0; font-size: 10pt; font-weight: 700; }
+.doc-tax { margin-top: 0; }
+.doc-grand { margin: 8px 0 0; text-align: right; font-size: 10pt; font-weight: 700; }
+.doc-due { margin: 2px 0 0; text-align: right; font-size: 9pt; font-weight: 700; }
 `;
-
-const COLUMN_WIDTHS = [6, 31, 7, 10, 16, 14, 16];
 
 /** @param {import('./documentData').StructuredDocumentInput} input */
 export const renderDocumentHtml = (input, title = 'Document') => {
@@ -103,11 +121,13 @@ export const renderDocumentHtml = (input, title = 'Document') => {
   const columns = customColumns
     ? customColumns.map((column) => column.label)
     : invoice
-      ? DOCUMENT_COLUMNS.map((head, index) => (index === DOCUMENT_COLUMNS.length - 1 ? 'Amount (INR)' : head))
+      ? INVOICE_COLUMNS
       : DOCUMENT_COLUMNS;
   const widths = customColumns
     ? customColumns.map((column) => column.width || Math.floor(100 / customColumns.length))
-    : COLUMN_WIDTHS;
+    : invoice
+      ? INVOICE_WIDTHS
+      : [6, 31, 7, 10, 16, 14, 16];
   const totalCells = columns.slice(2).map((_, index) => {
     const value = input.totals?.[index]?.value ?? '-';
     return `<td class="num">${cell(value)}</td>`;
@@ -135,10 +155,20 @@ export const renderDocumentHtml = (input, title = 'Document') => {
   const closing = invoice ? `<div class="doc-row doc-closing">${declaration}${signature}</div>` : `${signature}${declaration}`;
   const metaRow = `${metaColumn(input.leftMeta, invoice ? input.leftMetaTitle || 'Invoice Details-' : '')}${metaColumn(
     input.rightMeta,
-  )}${hasShip ? '<div class="doc-box doc-meta"></div>' : ''}`;
+  )}`;
+
+  const brand = String(input.brand || (invoice ? 'AyurMuni' : '')).trim();
+  const heading = String(input.documentHeading || (invoice ? 'INVOICE' : '')).trim();
+  const masthead = invoice
+    ? `<header class="doc-brand">${brand ? `<p class="doc-brand__name">${escapeHtml(brand)}</p>` : ''}${
+        heading ? `<h1 class="doc-heading">${escapeHtml(heading)}</h1>` : ''
+      }</header>`
+    : heading
+      ? `<h1 class="doc-heading">${escapeHtml(heading)}</h1>`
+      : '';
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>${STYLES}</style></head><body><main class="doc${invoice ? ' doc-invoice' : ''}">
-${input.documentHeading && !invoice ? `<h1 class="doc-heading">${escapeHtml(input.documentHeading)}</h1>` : ''}
+${masthead}
 <div class="doc-row">${partyBlock(input.from, invoice)}${partyBlock(input.billTo, invoice)}${hasShip ? partyBlock(input.shipTo, invoice) : ''}</div>
 <div class="doc-row">${metaRow}</div>
 <table class="doc-table"><colgroup>${widths.map((w) => `<col style="width:${w}%">`).join('')}</colgroup>
@@ -152,7 +182,9 @@ ${input.documentHeading && !invoice ? `<h1 class="doc-heading">${escapeHtml(inpu
     .map((item) => {
       const values = customColumns
         ? customColumns.map((column) => item[column.key])
-        : [item.sno, item.description, item.qty, item.rate, item.taxableValue, item.tax, item.total];
+        : invoice
+          ? [item.sno, item.description, item.qty, item.rate, item.taxableValue, item.total]
+          : [item.sno, item.description, item.qty, item.rate, item.taxableValue, item.tax, item.total];
       return `<tr>${values
         .map((value, index) => {
           const numeric = customColumns ? Boolean(customColumns[index]?.numeric) : index >= 2;
@@ -164,8 +196,38 @@ ${input.documentHeading && !invoice ? `<h1 class="doc-heading">${escapeHtml(inpu
 ${
   input.hideTotals
     ? ''
-    : `<tfoot><tr><td colspan="2">${invoice ? 'Total:' : 'Total'}</td>${totalCells.join('')}</tr></tfoot>`
+    : `<tfoot><tr><td colspan="2">${invoice ? 'Total:' : 'Total'}</td>${totalCells.join('')}</tr>${(
+        input.afterTotals || []
+      )
+        .map((row) => {
+          const values = Array.isArray(row.values) ? row.values : [];
+          return `<tr><td colspan="2">${escapeHtml(row.label || '')}</td>${values
+            .slice(2)
+            .map((value) => `<td class="num">${cell(value)}</td>`)
+            .join('')}</tr>`;
+        })
+        .join('')}</tfoot>`
 }</table>
+${
+  invoice && Array.isArray(input.taxBreakdown) && input.taxBreakdown.length
+    ? `<h2 class="doc-tax__title">Tax Breakdown</h2><table class="doc-table doc-tax"><colgroup><col style="width:40%"><col style="width:30%"><col style="width:30%"></colgroup><thead><tr><th>Tax Type</th><th class="num">Tax Rate</th><th class="num">Tax Amount</th></tr></thead><tbody>${input.taxBreakdown
+        .map(
+          (row) =>
+            `<tr><td>${cell(row.type || 'IGST')}</td><td class="num">${cell(row.rate)}</td><td class="num">${cell(row.amount)}</td></tr>`,
+        )
+        .join('')}</tbody></table>`
+    : ''
+}
+${
+  invoice && input.grandTotal != null && input.grandTotal !== ''
+    ? `<p class="doc-grand">Grand Total: ${cell(input.grandTotal)}</p>`
+    : ''
+}
+${
+  invoice && input.amountDue != null && String(input.amountDue) !== ''
+    ? `<p class="doc-due">Amount due: ${cell(input.amountDue)}</p>`
+    : ''
+}
 ${(input.sections || []).map(section).join('')}
 ${eoe}
 ${closing}

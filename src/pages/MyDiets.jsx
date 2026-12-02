@@ -5,7 +5,7 @@ import dietCoverImg from '/images/login/14.webp';
 import AppShell from '../components/AppShell';
 import PageHeader from '../components/PageHeader';
 import { Badge, Button, EmptyState } from '../components/ui';
-import { formatRupee } from '../home/catalog';
+import { dietPlanPriceLabel } from '../payment/dietPurchase';
 import { requireAuth } from '../services/guestAuth';
 import { getMyDietPlans } from '../services/dietService';
 import {
@@ -41,8 +41,7 @@ const durationLabel = (plan) => {
   return Number.isFinite(days) && days > 0 ? `${days} days` : '';
 };
 
-const priceLabel = (plan) =>
-  plan?.is_paid === false || Number(plan?.price) === 0 ? 'Free' : formatRupee(plan?.price);
+const priceLabel = (plan) => dietPlanPriceLabel(plan);
 
 const statusTone = (status) => {
   if (status === 'active' || status === 'in_progress') return 'success';

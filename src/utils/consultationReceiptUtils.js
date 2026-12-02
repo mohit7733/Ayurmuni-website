@@ -21,6 +21,20 @@ const amountFromPaymentEntity = (entity, fallbackRupees) => {
   return raw;
 };
 
+const firstPresentNumber = (sources, keys) => {
+  for (const source of sources) {
+    const object = asObject(source);
+    if (!object) continue;
+    for (const key of keys) {
+      const raw = object[key];
+      if (raw == null || raw === '' || typeof raw === 'object') continue;
+      const n = Number(raw);
+      if (Number.isFinite(n)) return n;
+    }
+  }
+  return null;
+};
+
 const firstFinite = (sources, keys) => {
   for (const source of sources) {
     const object = asObject(source);
@@ -28,7 +42,13 @@ const firstFinite = (sources, keys) => {
     for (const key of keys) {
       const raw = object[key];
       if (raw == null || raw === '') continue;
-      if (typeof raw === 'object') continue;
+      if (typeof raw === 'object') {
+        const nested = raw.amount ?? raw.flat ?? raw.value ?? raw.gst_amount ?? raw.fee;
+        if (nested == null || nested === '' || typeof nested === 'object') continue;
+        const nestedNumber = Number(nested);
+        if (Number.isFinite(nestedNumber)) return nestedNumber;
+        continue;
+      }
       const n = Number(raw);
       if (Number.isFinite(n)) return n;
     }
@@ -65,7 +85,12 @@ const collectFeeSources = (receipt, notes, entity, info) => {
     asObject(info?.fee_snapshot) ||
     asObject(info?.breakdown) ||
     asObject(info?.fee_breakdown);
-  return [summary, payment, receipt, notes, infoNotes, snapshot, entity, asObject(info)];
+  const fees =
+    asObject(receipt?.fees) ||
+    asObject(payment?.fees) ||
+    asObject(summary?.fees) ||
+    asObject(info?.fees);
+  return [summary, fees, payment, receipt, notes, infoNotes, snapshot, entity, asObject(info)];
 };
 
 export const getConsultationPaymentEntity = (receipt) => {
@@ -154,8 +179,8 @@ const methodFromNode = (node) => {
   return '';
 };
 
-/** A package credit settles the visit, so the customer pays nothing at checkout. */
-const isPackageFunded = (receipt, info, payment) => {
+/** The visit was booked against a plan. That alone is not a rupee payment. */
+const isPackageVisit = (receipt, info, payment) => {
   if (receipt?.funded_by_package === true || payment?.funded_by_package === true) return true;
   const source = String(info?.source || payment?.source || receipt?.source || '').toLowerCase();
   if (source === 'package_entitlement') return true;
@@ -167,7 +192,7 @@ const isPackageFunded = (receipt, info, payment) => {
   return method === 'package' || method === 'package_entitlement';
 };
 
-/** Purchase id and plan name when this visit was covered by a package. */
+/** Purchase id and plan name when the receipt includes a package. */
 const readReceiptPackage = (receipt, info, payment) => {
   const pkg = asObject(receipt?.package) || asObject(info?.package) || asObject(payment?.package) || {};
   const sources = [pkg, info, payment];
@@ -234,13 +259,19 @@ export const parseConsultationReceiptBreakdown = (receipt) => {
   const convenienceFee =
     convenienceFeeRaw ||
     (platformFee > 0 && serviceFee === platformFee ? 0 : serviceFee);
-  const gstAmount = firstFinite(sources, ['gst_amount', 'gstAmount', 'gst', 'tax_amount']);
-  const gstPercent = firstFinite(sources, [
+  const packageVisit = isPackageVisit(receipt, info, payment);
+  let gstAmount = firstFinite(sources, ['gst_amount', 'gstAmount', 'gst', 'tax_amount']);
+  let gstPercent = firstFinite(sources, [
     'gst_percent',
     'gst_percentage',
     'gstPercent',
     'tax_percent',
   ]);
+  // A plan visit often stores GST as 0 because the patient pays nothing now.
+  // The rate on the same payment still applies to the consultation fee.
+  if (packageVisit && gstAmount <= 0 && gstPercent > 0 && consultationFee > 0) {
+    gstAmount = Math.round(consultationFee * gstPercent) / 100;
+  }
   const discount = firstFinite(sources, [
     'coupon_discount',
     'discount',
@@ -264,18 +295,15 @@ export const parseConsultationReceiptBreakdown = (receipt) => {
     'digitalReportAccess',
   ]);
 
-  const totalFromApi = firstFinite(
+  const apiAmount = firstPresentNumber(
     [summary, payment, receipt],
     ['total_payable_amount', 'total_amount', 'amount', 'totalPaid', 'grand_total'],
   );
   const totalFromParts =
     consultationFee - discount + platformFee + convenienceFee + gstAmount + administrativeCharges + digitalReportAccess;
-  const packageFunded = isPackageFunded(receipt, info, payment);
-  const totalPaid = packageFunded
-    ? 0
-    : totalFromApi > 0
-      ? totalFromApi
-      : amountFromPaymentEntity(entity, totalFromParts > 0 ? totalFromParts : consultationFee);
+  const payable = totalFromParts > 0 ? totalFromParts : consultationFee;
+  const totalPaid =
+    apiAmount != null ? apiAmount : amountFromPaymentEntity(entity, payable);
 
   const methodLabel = readPaymentMethodLabel(receipt, entity, info, payment);
   const packageInfo = readReceiptPackage(receipt, info, payment);
@@ -309,7 +337,8 @@ export const parseConsultationReceiptBreakdown = (receipt) => {
     digitalReportAccess,
     listedAmount: firstFinite(sources, ['listed_amount']) || consultationFee,
     totalPaid,
-    packageFunded,
+    apiAmount,
+    packageVisit,
     partsSum,
     totalsMatch: rupeesToPaise(partsSum) === rupeesToPaise(totalPaid),
     apiLines,
@@ -342,7 +371,10 @@ export const parseConsultationReceiptBreakdown = (receipt) => {
 
 /** True when the receipt total is unexplained by the fee lines we could read. */
 export const receiptBreakdownIsIncomplete = (breakdown) => {
-  if (!breakdown || breakdown.packageFunded) return false;
+  if (!breakdown) return false;
+  if (breakdown.packageVisit) {
+    return rupeesToPaise(breakdown.gstAmount) === 0 && rupeesToPaise(breakdown.consultationFee) > 0;
+  }
   const extras =
     breakdown.platformFee +
     breakdown.convenienceFee +
@@ -377,6 +409,32 @@ export const buildConsultationReceiptBillRows = (breakdown) => {
       }
       rows.push({ key: line.key || label, label, amount: line.amount, effect: line.effect });
     });
+    const hasKey = (...keys) =>
+      rows.some((row) => keys.includes(row.key) || keys.some((key) => row.key === key));
+    if (!hasKey('consultation_fee', 'consultation_fees')) {
+      push('consultation_fee', 'Consultation fee', breakdown.consultationFee);
+    }
+    if (!hasKey('coupon_discount', 'discount')) {
+      const discountLabel = breakdown.couponCode
+        ? `Coupon discount (${breakdown.couponCode})`
+        : 'Coupon discount';
+      push('coupon_discount', discountLabel, breakdown.discount, 'subtract');
+    }
+    if (!hasKey('platform_fee', 'platform')) {
+      push('platform_fee', percentLabel('Platform fee', breakdown.platformFeePercent), breakdown.platformFee);
+    }
+    if (!hasKey('convenience', 'convenience_fee')) {
+      push('convenience', 'Convenience fee', breakdown.convenienceFee);
+    }
+    if (!hasKey('gst', 'gst_amount')) {
+      push('gst', percentLabel('GST', breakdown.gstPercent), breakdown.gstAmount);
+    }
+    if (!hasKey('administrative_charges')) {
+      push('administrative_charges', 'Administrative charges', breakdown.administrativeCharges);
+    }
+    if (!hasKey('digital_report_access')) {
+      push('digital_report_access', 'Digital report access', breakdown.digitalReportAccess);
+    }
   } else {
     push('consultation_fee', 'Consultation fee', breakdown.consultationFee);
     const discountLabel = breakdown.couponCode
@@ -392,21 +450,6 @@ export const buildConsultationReceiptBillRows = (breakdown) => {
     push('gst', percentLabel('GST', breakdown.gstPercent), breakdown.gstAmount);
     push('administrative_charges', 'Administrative charges', breakdown.administrativeCharges);
     push('digital_report_access', 'Digital report access', breakdown.digitalReportAccess);
-  }
-
-  if (breakdown.packageFunded) {
-    const covered = rows.reduce(
-      (sum, row) => sum + (row.effect === 'subtract' ? -Number(row.amount) : Number(row.amount)),
-      0,
-    );
-    if (rupeesToPaise(covered) > 0) {
-      rows.push({
-        key: 'package',
-        label: 'Covered by package',
-        amount: covered,
-        effect: 'subtract',
-      });
-    }
   }
 
   const alreadyHasWallet = rows.some((row) => /wallet/i.test(row.key) || /wallet/i.test(row.label));

@@ -610,6 +610,10 @@ export default function useDietPlans(options = {}) {
         const res = await startDietPlan(id, options);
         if (res?.success === false) {
           const errMsg = extractDietApiError(res, 'Unable to start diet plan');
+          const errCode = String(res?.data?.code || res?.code || '').toLowerCase();
+          if (errCode === 'payment_required' || /payment is required|complete payment before starting/i.test(errMsg)) {
+            return { paymentRequired: true };
+          }
           if (isAlreadyActiveDietPlanError(errMsg)) {
             await loadList();
             return { conflict: true, activePlan: await resolveActiveAssignment() };
@@ -623,6 +627,10 @@ export default function useDietPlans(options = {}) {
         return true;
       } catch (e) {
         const errMsg = extractDietApiError(e, e?.message || 'Unable to start plan');
+        const errCode = String(e?.data?.code || e?.code || '').toLowerCase();
+        if (errCode === 'payment_required' || /payment is required|complete payment before starting/i.test(errMsg)) {
+          return { paymentRequired: true };
+        }
         if (isAlreadyActiveDietPlanError(errMsg)) {
           await loadList();
           return { conflict: true, activePlan: await resolveActiveAssignment() };

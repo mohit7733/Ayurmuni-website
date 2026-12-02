@@ -33,12 +33,42 @@ describe('document html', () => {
   it('renders a bordered receipt with line items, totals and signature', () => {
     const html = renderDocumentHtml(buildReceiptDocument(receipt), 'Receipt');
     expect(html).toContain('Sender:');
-    expect(html).toContain('Online Consultation - Ayurveda, Panchakarma');
+    expect(html).toContain('Online Consultation');
+    expect(html).not.toContain('Online Consultation -');
+    const withGst = buildReceiptDocument({
+      ...receipt,
+      consultation_fees: 0.99,
+      gst_amount: 0.18,
+      gst_percent: 18,
+      amount: 1.17,
+      administrative_charges: 0,
+    });
+    expect(withGst.lineItems[0].total).toBe('0.99');
+    expect(withGst.lineItems[0].taxableValue).toBe('0.99');
+    expect(withGst.taxBreakdown).toEqual([{ type: 'IGST', rate: '18%', amount: '0.18' }]);
+    expect(withGst.grandTotal).toBe('1.17');
+    const covered = buildReceiptDocument({
+      consultation_fees: 199,
+      gst_amount: 0,
+      gst_percent: 18,
+      amount: 0,
+      payment_method: 'package',
+      payment_information: { source: 'package_entitlement' },
+      package: { name: 'AyurMuni 3-Month Wellness Journey' },
+    });
+    expect(covered.lineItems[0].total).toBe('199.00');
+    expect(covered.lineItems[0].taxableValue).toBe('199.00');
+    expect(covered.taxBreakdown).toEqual([{ type: 'IGST', rate: '18%', amount: '35.82' }]);
+    expect(covered.grandTotal).toBe('234.82');
+    expect(covered.amountDue).toBe('0.00');
     expect(html).toContain('Administrative charges');
     expect(html).toContain('<th>S.No</th>');
     expect(html).toContain('Amount (INR)');
+    expect(html).toContain('Tax Breakdown');
+    expect(html).not.toContain('IGST (INR)');
     expect(html).toContain('This is a computer generated Invoice');
-    expect(html).toContain('For Dr. Rao');
+    expect(html).not.toContain('For Dr. Rao');
+    expect(html).not.toContain('Declaration-');
     expect(html).toContain('@page { size: A4');
   });
 

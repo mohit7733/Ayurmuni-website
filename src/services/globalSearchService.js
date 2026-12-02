@@ -119,7 +119,7 @@ const pickSubtitle = (item, type) => {
       item?.prakriti,
       diseases,
       item?.total_days != null ? `${item.total_days} days` : "",
-      item?.is_paid === false || Number(item?.price) === 0 ? "Free" : ""
+      Number(item?.price ?? item?.selling_price ?? item?.listed_price) > 0 ? "" : "Free"
     ].filter(Boolean).join(" \xB7 ") || "Diet plan";
   }
   return String(item?.description || item?.subtitle || "").trim();

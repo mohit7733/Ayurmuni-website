@@ -10,6 +10,7 @@ import { nameInitials } from '../../utils/initials';
 import Badge from '../ui/Badge';
 import DietitianBadge from '../DietitianBadge';
 import Button from '../ui/Button';
+import { resolveDocumentAccess } from '../../payment/documentAccess';
 
 const PAST_STATUSES = ['completed', 'cancelled', 'missed', 'expired', 'no_show', 'noshow'];
 
@@ -93,6 +94,7 @@ export default function ConsultationCard({ item, onOpen, onReceipt, onBook }) {
   const showReschedule = canOfferReschedule(status, item.date, item.time, item);
   const showBookAgain = !showReschedule && PAST_STATUSES.includes(status) && Boolean(item.doctorId);
   const name = formatDoctorDisplayName(item.doctorName);
+  const documentAccess = resolveDocumentAccess(item, { kind: 'consultation' });
   const photoUrl = consultationDoctorPhoto(item);
 
   return (
@@ -139,9 +141,9 @@ export default function ConsultationCard({ item, onOpen, onReceipt, onBook }) {
 
       {item.consultationId || showReschedule || showBookAgain ? (
         <div className="am-consult-card__actions">
-          {item.consultationId ? (
+          {item.consultationId && documentAccess.showInvoice ? (
             <Button variant="secondary" size="sm" onClick={() => onReceipt(item)}>
-              Receipt
+              Download invoice
             </Button>
           ) : null}
           {showReschedule ? (
