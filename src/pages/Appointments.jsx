@@ -103,7 +103,12 @@ export const statusFiltersForScope = (scope) => {
     return STATUS_FILTERS.filter((item) => item.key === "confirmed" || item.key === "reschedule");
   }
   if (scope === "past") {
-    return STATUS_FILTERS.filter((item) => item.key !== "confirmed" && item.key !== "reschedule");
+    return STATUS_FILTERS.filter(
+      (item) => item.key !== "confirmed" && item.key !== "reschedule" && item.key !== "pending",
+    );
+  }
+  if (scope === "all") {
+    return STATUS_FILTERS.filter((item) => item.key !== "pending");
   }
   return STATUS_FILTERS;
 };
