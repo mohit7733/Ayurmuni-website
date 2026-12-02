@@ -325,31 +325,71 @@ export const resolveOrderItemsTotal = (order) => {
   return derived > 0 ? derived : grand;
 };
 
-export const buildPaymentRows = (order) => {
-  const num = (...keys) => {
+const feeBlocks = (order) =>
+  [
+    order,
+    order?.summary,
+    order?.fees,
+    order?.charges,
+    order?.fee_breakup,
+    order?.fee_breakdown,
+    order?.payment?.summary,
+    order?.payment?.fees,
+  ].filter((block) => block && typeof block === 'object' && !Array.isArray(block));
+
+const readFeeAmount = (order, keys) => {
+  for (const block of feeBlocks(order)) {
     for (const key of keys) {
-      const n = Number(order?.[key]);
-      if (Number.isFinite(n) && n !== 0) return n;
+      if (!Object.prototype.hasOwnProperty.call(block, key)) continue;
+      const raw = block[key];
+      if (raw == null || raw === '') continue;
+      const value =
+        typeof raw === 'object'
+          ? raw.amount ?? raw.flat ?? raw.value ?? raw.charge ?? raw.charges ?? raw.fee
+          : raw;
+      const n = Number(value);
+      if (Number.isFinite(n)) return n;
     }
-    return 0;
-  };
+  }
+  return null;
+};
+
+const feeOrZero = (order, keys) => {
+  const value = readFeeAmount(order, keys);
+  return value != null && value !== 0 ? value : 0;
+};
+
+export const buildPaymentRows = (order) => {
   const itemsTotal = resolveOrderItemsTotal(order);
   const discount = Math.abs(
-    num('total_discount', 'discount', 'coupon_discount', 'promo_discount', 'discount_amount'),
+    feeOrZero(order, ['total_discount', 'discount', 'coupon_discount', 'promo_discount', 'discount_amount']),
   );
-  const giftWrap = num('gift_wrap_charges', 'gift_wrap_amount', 'gift_wrap_fee', 'gift_wrap');
-  const platformFee = num('platform_fee', 'platform_charges', 'convenience_fee', 'service_fee');
-  const gstDirect = num('gst', 'gst_amount', 'tax', 'tax_amount', 'igst');
-  const gstSplit = (Number(order?.cgst) || 0) + (Number(order?.sgst) || 0) + (Number(order?.ugst) || 0);
-  const gst = gstDirect > 0 ? gstDirect : gstSplit > 0 ? gstSplit : 0;
-  const shipping = num('shipping_charges', 'shipping', 'delivery_charges');
-  const cod = num('cod_charges', 'cod_fee', 'cod_amount');
+  const giftWrap = feeOrZero(order, ['gift_wrap_charges', 'gift_wrap_amount', 'gift_wrap_fee', 'gift_wrap']);
+  const platformFee = feeOrZero(order, [
+    'platform_fee',
+    'platform_charges',
+    'convenience_fee',
+    'service_fee',
+  ]);
+  const gstDirect = readFeeAmount(order, ['product_gst', 'gst_amount', 'gst', 'tax_amount', 'tax', 'igst']);
+  const gstSplit =
+    feeOrZero(order, ['cgst']) + feeOrZero(order, ['sgst']) + feeOrZero(order, ['ugst']);
+  const gst = gstDirect != null ? gstDirect : gstSplit;
+  const shipping = feeOrZero(order, [
+    'delivery_amount',
+    'delivery_charge',
+    'delivery_charges',
+    'shipping_charges',
+    'shipping',
+  ]);
+  const cod = feeOrZero(order, ['cod_charges', 'cod_charge', 'cod_fee', 'cod_amount', 'cod']);
   return {
     itemsTotal,
     discount,
     giftWrap,
     platformFee,
-    gst,
+    gst: gst > 0 ? gst : 0,
+    gstExplicit: gstDirect != null,
     shipping,
     cod,
   };

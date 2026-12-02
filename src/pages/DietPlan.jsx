@@ -6,7 +6,6 @@ import {
   Check,
   ChevronRight,
   CircleCheck,
-  Download,
   Flame,
   Leaf,
   Lock,
@@ -34,14 +33,16 @@ import {
   StatusPill,
 } from '../components/detail/Detail';
 import dietCoverImg from '/images/login/14.webp';
-import { formatRupee } from '../home/catalog';
+import { dietPlanPriceLabel } from '../payment/dietPurchase';
 import { showSuccessToast } from '../config/key';
 import useDietPlans from '../diet/useDietPlans';
 import useDietStartPayment from '../diet/useDietStartPayment';
 import DietPaymentModal from '../components/DietPaymentModal';
 import { buildDietInvoiceDocument } from '../documents/dietInvoice';
-import { printDocumentHtml, renderDocumentHtml } from '../documents/documentHtml';
-import { isDietPaymentSettled } from '../payment/dietCheckout';
+import { createDocumentPdfBytes } from '../documents/documentPdf';
+import { saveBrowserFile } from '../utils/prescriptionDetailUtils';
+import { resolveDocumentAccess } from '../payment/documentAccess';
+import PaymentDocumentActions from '../components/payment/PaymentDocumentActions';
 import { getDietFeeQuote } from '../services/dietService';
 import { getPatientList, listPatients } from '../services/patientService';
 import { user_profile } from '../services/profileService';
@@ -126,7 +127,20 @@ export default function DietPlan() {
     resolveActiveAssignment,
   } = useDietPlans({ initialPlanId: planId || routeItem?.id || null });
 
-  const plan = planDetail || selectedSummary || routeItem;
+  const plan = useMemo(() => {
+    const base = planDetail || selectedSummary || routeItem;
+    if (!base) return null;
+    const merged = { ...base };
+    [selectedSummary, routeItem].forEach((source) => {
+      if (!source) return;
+      ['price', 'selling_price', 'listed_price', 'amount', 'paid_price', 'is_paid', 'is_purchased'].forEach((key) => {
+        if ((merged[key] == null || merged[key] === '') && source[key] != null && source[key] !== '') {
+          merged[key] = source[key];
+        }
+      });
+    });
+    return merged;
+  }, [planDetail, selectedSummary, routeItem]);
   const gallery = useMemo(() => getDietPlanGallery(plan), [plan]);
   const previewMeals = useMemo(() => {
     if (isStarted) return meals;
@@ -136,8 +150,7 @@ export default function DietPlan() {
   }, [isStarted, meals, planDetail]);
   const cover = gallery[galleryIndex]?.image_url || gallery[0]?.image_url || dietCoverImg;
   const rating = getDietPlanRatingLabel(plan);
-  const price =
-    plan?.is_paid === false || Number(plan?.price) === 0 ? 'Free' : formatRupee(plan?.price);
+  const price = dietPlanPriceLabel(plan);
   const status = getDietListStatus(plan);
   const waterGoalMl = getWaterGoalMl(plan);
   const dayLabel = planDays.find((day) => day.dayKey === currentDayKey)?.label || '';
@@ -155,7 +168,7 @@ export default function DietPlan() {
   useEffect(() => {
     const id = plan?.id || planId;
     if (!id || loadingDetail) return;
-    const paid = plan?.is_paid === false || Number(plan?.price) === 0 ? 0 : Number(plan?.price);
+    const paid = dietPlanPriceLabel(plan) === 'Free' ? 0 : Number(plan?.price);
     trackMetaViewContent({
       contentIds: [String(id)],
       contentType: 'product',
@@ -288,17 +301,20 @@ export default function DietPlan() {
 
   const payment = useDietStartPayment({
     plan,
-    planId,
+    planId: plan?.diet_plan_id || plan?.id || planId,
     status,
     startPlan,
     onConflict: setConflict,
   });
 
-  const purchased =
-    plan?.is_purchased === true ||
-    plan?.is_purchased === 1 ||
-    String(plan?.is_purchased || '').toLowerCase() === 'true' ||
-    isDietPaymentSettled(planId);
+  const documentAccess = useMemo(
+    () =>
+      resolveDocumentAccess(plan, {
+        kind: 'diet',
+        amount: Number(plan?.price ?? plan?.paid_price ?? plan?.amount),
+      }),
+    [plan],
+  );
 
   const downloadInvoice = async () => {
     if (!planId || invoiceLoading) return;
@@ -312,17 +328,17 @@ export default function DietPlan() {
       if (quoteRes?.success === false) {
         throw new Error(quoteRes?.message || 'Could not load the invoice.');
       }
-      const html = renderDocumentHtml(
+      const bytes = createDocumentPdfBytes(
         buildDietInvoiceDocument({
           quote: quoteRes?.data ?? quoteRes,
           plan,
           profile: profileRes?.data ?? profileRes,
           patients: listPatients(patientRes),
         }),
-        `Diet invoice ${plan?.title || plan?.name || 'Diet plan'}`,
       );
-      const opened = await printDocumentHtml(html);
-      if (!opened) showSuccessToast('Allow pop-ups to save the invoice.', 'error');
+      const stem = String(plan?.title || plan?.name || planId).replace(/[^a-zA-Z0-9._-]/g, '_');
+      saveBrowserFile(new Blob([bytes], { type: 'application/pdf' }), `Diet_Invoice_${stem}.pdf`);
+      showSuccessToast('Invoice downloaded', 'success');
     } catch (error) {
       showSuccessToast(error?.message || 'Could not download the invoice.', 'error');
     } finally {
@@ -439,16 +455,12 @@ export default function DietPlan() {
                   >
                     Weekly planner
                   </Button>
-                  {purchased ? (
-                    <Button
-                      variant="secondary"
-                      leadingIcon={<Download size={16} aria-hidden />}
-                      loading={invoiceLoading}
-                      onClick={downloadInvoice}
-                    >
-                      Download invoice
-                    </Button>
-                  ) : null}
+                  <PaymentDocumentActions
+                    access={documentAccess}
+                    onInvoice={downloadInvoice}
+                    invoiceLoading={invoiceLoading}
+                    size="md"
+                  />
                   {isStarted && isPlanFullyComplete ? (
                     <Button
                       leadingIcon={<CircleCheck size={16} aria-hidden />}

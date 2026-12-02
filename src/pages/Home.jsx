@@ -26,6 +26,7 @@ import DiseaseSelectionModal from '../components/DiseaseSelectionModal';
 // import LabHomeBanner from '../components/LabHomeBanner';
 import { Utils } from '../common/utils';
 import { formatRupee, getBannerImageUri, resolveImageUrl } from '../home/catalog';
+import { dietPlanPriceLabel } from '../payment/dietPurchase';
 import useBrands from '../hooks/useBrands';
 import {
   mapAppScreenToPath,
@@ -482,9 +483,9 @@ function DietPlanCard({ item, onClick }) {
   const prakriti = shortLabel(item.prakriti);
   const duration = dietDurationLabel(item);
   const calories = dietCaloriesLabel(item);
-  const free = item.is_paid === false || Number(item.price) === 0;
+  const price = dietPlanPriceLabel(item);
+  const free = price === 'Free';
   const rating = getDietPlanRatingLabel(item);
-  const price = free ? 'Free' : item.price ? formatRupee(item.price) : '';
   const facts = [
     prakriti ? { key: 'p', icon: Leaf, text: prakriti } : null,
     duration ? { key: 'd', icon: CalendarDays, text: duration } : null,

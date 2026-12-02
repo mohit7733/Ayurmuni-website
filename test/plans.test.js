@@ -27,6 +27,32 @@ describe('getMyPackages', () => {
   });
 });
 
+describe('catalog price', () => {
+  it('shows the plan price without GST when GST is already inside the selling price', () => {
+    const plan = svc.mapConsultPackage({
+      id: 'pkg-1',
+      name: 'AyurMuni 3-Month Wellness Journey',
+      selling_price: '1.18',
+      original_price: '10',
+      fees: { selling_price: '1.18', gst_percent: '18', gst_amount: '0.18', total_payable_amount: '1.18' },
+      purchase_type: 'prepaid_package',
+      can_be_purchased: true,
+    });
+    expect(plan.price).toBe(1);
+    expect(plan.fees.gstAmount).toBe(0.18);
+    expect(plan.fees.totalPayable).toBe(1.18);
+  });
+
+  it('keeps a selling price that does not already include GST', () => {
+    const plan = svc.mapConsultPackage({
+      id: 'pkg-2',
+      name: 'Care',
+      fees: { selling_price: '1.00', gst_amount: '0.18', total_payable_amount: '1.18' },
+    });
+    expect(plan.price).toBe(1);
+  });
+});
+
 describe('plan identity helpers', () => {
   it('reads the catalog package id from package_id, package or snapshot', () => {
     expect(svc.getPurchasedPackageId({ package_id: 7 })).toBe('7');

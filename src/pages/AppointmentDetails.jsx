@@ -27,6 +27,8 @@ import ShareButton from '../components/ShareButton';
 import DietitianBadge from '../components/DietitianBadge';
 import PaymentHistoryTimeline from '../components/PaymentHistoryTimeline';
 import { getPaymentHistory } from '../utils/paymentHistoryUtils';
+import { resolveDocumentAccess } from '../payment/documentAccess';
+import PaymentDocumentActions from '../components/payment/PaymentDocumentActions';
 import { Button, Chip, Modal, SectionHold, Textarea } from '../components/ui';
 import { validateReschedule } from '../consult/appointmentActions';
 import {
@@ -282,6 +284,14 @@ export default function AppointmentDetails() {
 
   const paymentStatusValue =
     detail?.payment?.status || appointment?.payment_status || appointment?.payment?.status || null;
+  const documentAccess = useMemo(
+    () =>
+      resolveDocumentAccess(
+        { ...(appointment || {}), ...(detail || {}), consultationId: ids.consultationId },
+        { kind: 'consultation', amount: consultationChargeLabel(detail || appointment).amount },
+      ),
+    [appointment, detail, ids.consultationId],
+  );
   const charge = consultationChargeLabel(detail || appointment);
   const feeValue =
     charge.amount != null && charge.amount > 0
@@ -661,12 +671,19 @@ export default function AppointmentDetails() {
                           onClick={openPrescription}
                         />
                       ) : null}
-                      {ids.consultationId ? (
+                      {documentAccess.showInvoice && ids.consultationId ? (
                         <DetailLink
                           icon={ReceiptText}
-                          title="Medical receipt"
-                          text="Download your consultation payment receipt"
+                          title="Download invoice"
+                          text="Consultation invoice for this visit, including a follow-up"
                           onClick={() => navigate(`/profile/receipts/${ids.consultationId}`)}
+                        />
+                      ) : null}
+                      {documentAccess.receiptDownloads.length ? (
+                        <PaymentDocumentActions
+                          access={{ ...documentAccess, showInvoice: false, refund: null }}
+                          showPayments={false}
+                          showRefund={false}
                         />
                       ) : null}
                       {showAddToCalendar ? (

@@ -60,7 +60,7 @@ describe('diet invoice breakup', () => {
       profile: { first_name: 'Mohit', last_name: 'Beniwal', phone_number: '9999999999' },
       patients: [],
     });
-    expect(doc.documentHeading).toBe('TAX INVOICE');
+    expect(doc.documentHeading).toBe('INVOICE');
     expect(doc.variant).toBe('invoice');
     expect(doc.from.title).toBe('Sender:');
     expect(doc.billTo.lines[0]).toBe('Mohit Beniwal');
@@ -68,17 +68,48 @@ describe('diet invoice breakup', () => {
       'Gut-Brain Harmony & Anxiety Calming Diet Plan',
     ]);
     expect(doc.lineItems[0].taxableValue).toBe('500.00');
-    expect(doc.lineItems[0].tax).toBe('90.00\n(18.0%)');
-    expect(doc.lineItems[0].total).toBe('590.00');
+    expect(doc.lineItems[0].total).toBe('500.00');
     expect(doc.lineItems.some((row) => /gst|platform fee/i.test(row.description))).toBe(false);
-    expect(doc.totals.map((row) => row.value)).toEqual(['1', '-', '500.00', '90.00', '590.00']);
-    expect(doc.sections[0].lines).toEqual([
-      'Diet plan price: 500.00',
-      'Taxable value: 500.00',
-      'IGST (18%): 90.00',
-      'Total payable: 590.00',
-    ]);
-    expect(doc.rightMeta[0]).toEqual({ label: 'Payment Status', value: 'Paid' });
+    expect(doc.totals.map((row) => row.value)).toEqual(['1', '-', '500.00', '500.00']);
+    expect(doc.taxBreakdown).toEqual([{ type: 'IGST', rate: '18%', amount: '90.00' }]);
+    expect(doc.grandTotal).toBe('590.00');
+    expect(doc.sections[0].lines).toEqual(['Diet plan price: 500.00', 'Taxable value: 500.00']);
+    expect(doc.rightMeta.find((row) => row.label === 'Payment Status')).toBeUndefined();
+    expect(doc.rightMeta.find((row) => row.label === 'Currency')).toEqual({ label: 'Currency', value: 'INR' });
+    expect(doc.leftMeta.find((row) => row.label === 'Invoice Code')).toBeUndefined();
+  });
+
+  it('prints the server invoice_code on the invoice', () => {
+    const doc = buildDietInvoiceDocument({
+      quote: { ...quote, invoice_code: 'DIT-2026-0142' },
+      plan: { id: quote.diet_plan_id, name: quote.diet_plan_name },
+    });
+    expect(doc.leftMeta.find((row) => row.label === 'Invoice Code')).toEqual({
+      label: 'Invoice Code',
+      value: 'DIT-2026-0142',
+    });
+  });
+
+  it('prints payment ids the receipt API now sends', () => {
+    const doc = buildDietInvoiceDocument({
+      quote: {
+        ...quote,
+        invoice_code: 'DIT-2026-0142',
+        payment_status: 'success',
+        payment_gateway: 'cashfree',
+        gateway_payment_id: 'pay_91',
+        gateway_order_id: 'ord_44',
+      },
+      plan: { id: quote.diet_plan_id, name: quote.diet_plan_name },
+    });
+    expect(doc.rightMeta).toEqual(
+      expect.arrayContaining([
+        { label: 'Payment Status', value: 'Success' },
+        { label: 'Payment Method', value: 'cashfree' },
+        { label: 'Payment ID', value: 'pay_91' },
+        { label: 'Order ID', value: 'ord_44' },
+      ]),
+    );
   });
 
   it('keeps GST in the tax column and does not add a platform fee the total excludes', () => {
@@ -101,9 +132,10 @@ describe('diet invoice breakup', () => {
     expect(doc.lineItems[0].description).toBe('AyurMuni 3-Month Wellness Journey');
     expect(doc.lineItems[0].rate).toBe('5.00');
     expect(doc.lineItems[0].taxableValue).toBe('5.00');
-    expect(doc.lineItems[0].tax).toBe('0.90\n(18.0%)');
-    expect(doc.lineItems[0].total).toBe('5.90');
-    expect(doc.totals.map((row) => row.value)).toEqual(['1', '-', '5.00', '0.90', '5.90']);
+    expect(doc.lineItems[0].total).toBe('5.00');
+    expect(doc.totals.map((row) => row.value)).toEqual(['1', '-', '5.00', '5.00']);
+    expect(doc.taxBreakdown).toEqual([{ type: 'IGST', rate: '18%', amount: '0.90' }]);
+    expect(doc.grandTotal).toBe('5.90');
   });
 
   it('shows a platform fee as its own taxable line when the payable total includes it', () => {
@@ -121,10 +153,12 @@ describe('diet invoice breakup', () => {
         },
       },
     });
-    expect(doc.lineItems.map((row) => [row.description, row.taxableValue, row.tax, row.total])).toEqual([
-      ['Diet plan', '500.00', '90.00\n(18.0%)', '590.00'],
-      ['Platform fee', '10.00', '0.00', '10.00'],
+    expect(doc.lineItems.map((row) => [row.description, row.taxableValue, row.total])).toEqual([
+      ['Diet plan', '500.00', '500.00'],
+      ['Platform fee', '10.00', '10.00'],
     ]);
-    expect(doc.totals.map((row) => row.value)).toEqual(['1', '-', '510.00', '90.00', '600.00']);
+    expect(doc.totals.map((row) => row.value)).toEqual(['1', '-', '510.00', '510.00']);
+    expect(doc.taxBreakdown).toEqual([{ type: 'IGST', rate: '18%', amount: '90.00' }]);
+    expect(doc.grandTotal).toBe('600.00');
   });
 });

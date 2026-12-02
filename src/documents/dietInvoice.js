@@ -1,6 +1,6 @@
 // Tax invoice for a purchased diet plan. Amounts come from GET diet/fee-quote/.
 // Nothing here recomputes GST or fees.
-import { formatDisplayId } from '../utils/formatDisplayId';
+import { readInvoiceCode } from './invoiceCode';
 import {
   buildBillToBlock,
   formatInvoiceDate,
@@ -8,6 +8,8 @@ import {
   INVOICE_FOOTER,
   INVOICE_SELLER_FALLBACK,
   invoiceSellerBlock,
+  RECEIPT_BRAND,
+  taxRateLabel,
 } from './documentData';
 
 const num = (value) => {
@@ -50,21 +52,21 @@ const FEE_EXTRAS = [
     keys: ['platform_fee', 'platform'],
     key: 'platform_fee',
     label: 'Platform fee',
-    fields: ['platform_fee'],
+    fields: ['platform_fee', 'platform'],
     effect: 'add',
   },
   {
     keys: ['convenience', 'convenience_fee'],
     key: 'convenience',
     label: 'Convenience fee',
-    fields: ['convenience_fee'],
+    fields: ['convenience_fee', 'convenience'],
     effect: 'add',
   },
   {
     keys: ['gst', 'gst_amount'],
     key: 'gst',
     label: 'GST',
-    fields: ['gst_amount'],
+    fields: ['gst_amount', 'gst', 'product_gst'],
     effect: 'add',
   },
   {
@@ -226,7 +228,8 @@ const invoiceMoney = (value) => {
 const closeMoney = (a, b) => Math.abs(round2(a) - round2(b)) < 0.05;
 
 const PRICE_KEYS = new Set(['listed_price', 'selling_price', 'price', 'plan_price']);
-const isGstLine = (line) => line.key === 'gst' || line.key === 'gst_amount';
+const isGstLine = (line) =>
+  line.key === 'gst' || line.key === 'gst_amount' || line.key === 'product_gst';
 const isDiscountLine = (line) => line.effect === 'subtract';
 
 const gstPercentOf = (data, lines) => {
@@ -239,21 +242,13 @@ const gstPercentOf = (data, lines) => {
   return match ? Number(match[1]) : 0;
 };
 
-const taxCell = (tax, percent) => {
-  if (!(tax > 0)) return '0.00';
-  if (!(percent > 0)) return invoiceMoney(tax);
-  const shown = Math.abs(percent - Math.round(percent)) < 0.05 ? Number(percent).toFixed(1) : Number(percent.toFixed(2));
-  return `${invoiceMoney(tax)}\n(${shown}%)`;
-};
-
-const supplyRow = (sno, description, taxable, tax, percent, qty = 1) => ({
+const supplyRow = (sno, description, taxable, tax, qty = 1) => ({
   sno,
   description,
   qty: qty ? String(qty) : '',
   rate: taxable != null && qty ? invoiceMoney(round2(taxable / qty)) : '',
   taxableValue: invoiceMoney(taxable),
-  tax: taxCell(tax, percent),
-  total: invoiceMoney(round2(taxable + tax)),
+  total: invoiceMoney(taxable),
   taxableNum: round2(taxable),
   taxNum: round2(tax),
 });
@@ -291,14 +286,17 @@ const buildDietSupplyRows = (lines, data, planName, grand) => {
   const rows = [];
   const planTaxable = planNet || round2(taxableBase - extraSum);
   const planTax = gstOnWhole ? round2((Math.max(planTaxable, 0) / (taxableBase || 1)) * gst) : gst;
-  rows.push(supplyRow(1, planName, planTaxable, Math.max(0, planTax), percent));
+  rows.push(supplyRow(1, planName, planTaxable, Math.max(0, planTax)));
   extras.forEach((line) => {
     const taxable = round2(signedAmount(line));
     const tax = gstOnWhole ? round2((taxable / (taxableBase || 1)) * gst) : 0;
-    rows.push(supplyRow(rows.length + 1, line.label, taxable, Math.max(0, tax), tax > 0 ? percent : 0));
+    rows.push(supplyRow(rows.length + 1, line.label, taxable, Math.max(0, tax)));
   });
   return { rows, gst, taxable: round2(rows.reduce((sum, row) => sum + row.taxableNum, 0)) };
 };
+
+/** Invoice code the fee quote or plan API sent. Empty when the API did not send one. */
+export const dietInvoiceCode = (data = {}, plan = {}) => readInvoiceCode(data, plan);
 
 /** Structured invoice input for renderDocumentHtml. */
 export const buildDietInvoiceDocument = ({ quote, plan, profile, patients } = {}) => {
@@ -310,7 +308,7 @@ export const buildDietInvoiceDocument = ({ quote, plan, profile, patients } = {}
   const grand = total != null ? total : round2(chargeSum + gstOnly);
   const built = lines.length
     ? buildDietSupplyRows(lines, data, planName, grand)
-    : { rows: [supplyRow(1, planName, grand, 0, 0)], gst: 0, taxable: grand };
+    : { rows: [supplyRow(1, planName, grand, 0)], gst: 0, taxable: grand };
   const { rows, gst, taxable } = built;
   const breakup = [];
   lines.forEach((line) => {
@@ -319,27 +317,38 @@ export const buildDietInvoiceDocument = ({ quote, plan, profile, patients } = {}
     breakup.push(line.effect === 'subtract' ? `${line.label}: - ${shown}` : `${line.label}: ${shown}`);
   });
   breakup.push(`Taxable value: ${invoiceMoney(taxable)}`);
-  breakup.push(gstPercentOf(data, lines) > 0 ? `IGST (${gstPercentOf(data, lines)}%): ${invoiceMoney(gst)}` : `IGST: ${invoiceMoney(gst)}`);
-  breakup.push(`Total payable: ${invoiceMoney(grand)}`);
 
   const billTo = buildBillToBlock(buyerFrom(profile, patients));
-  const shipLines = billTo.lines.filter((line) => line && line !== '-');
 
   return {
     variant: 'invoice',
-    documentHeading: 'TAX INVOICE',
+    brand: RECEIPT_BRAND,
+    documentHeading: 'INVOICE',
     from: invoiceSellerBlock({}),
     billTo,
-    shipTo: shipLines.length ? { title: 'Ship To', lines: shipLines } : null,
+    shipTo: null,
     leftMetaTitle: 'Invoice Details-',
     leftMeta: [
       { label: 'Invoice Date', value: issuedOn(plan) || '-' },
-      { label: 'Invoice Code', value: formatDisplayId('DIT', data.diet_plan_id || plan?.id) },
+      ...(dietInvoiceCode(data, plan) ? [{ label: 'Invoice Code', value: dietInvoiceCode(data, plan) }] : []),
       { label: 'Plan', value: planName },
     ],
     rightMeta: [
-      { label: 'Payment Status', value: 'Paid' },
-      { label: 'Currency', value: data.currency || data.summary?.currency || 'INR' },
+      ...(data.payment_status
+        ? [
+            {
+              label: 'Payment Status',
+              value:
+                String(data.payment_status).charAt(0).toUpperCase() + String(data.payment_status).slice(1),
+            },
+          ]
+        : []),
+      ...(data.currency || data.summary?.currency
+        ? [{ label: 'Currency', value: String(data.currency || data.summary?.currency) }]
+        : []),
+      ...(data.payment_gateway ? [{ label: 'Payment Method', value: String(data.payment_gateway) }] : []),
+      ...(data.gateway_payment_id ? [{ label: 'Payment ID', value: String(data.gateway_payment_id) }] : []),
+      ...(data.gateway_order_id ? [{ label: 'Order ID', value: String(data.gateway_order_id) }] : []),
       ...(plan?.duration ? [{ label: 'Duration', value: String(plan.duration) }] : []),
     ],
     lineItems: rows.map(({ taxableNum, taxNum, ...row }) => row),
@@ -347,9 +356,10 @@ export const buildDietInvoiceDocument = ({ quote, plan, profile, patients } = {}
       { label: 'Qty', value: '1' },
       { label: 'Rate', value: '-' },
       { label: 'Taxable', value: invoiceMoney(taxable) },
-      { label: 'GST', value: invoiceMoney(gst) },
-      { label: 'Grand Total', value: invoiceMoney(grand) },
+      { label: 'Amount', value: invoiceMoney(taxable) },
     ],
+    taxBreakdown: [{ type: 'IGST', rate: taxRateLabel(gstPercentOf(data, lines)), amount: invoiceMoney(gst) }],
+    grandTotal: invoiceMoney(grand),
     sections: [{ title: 'Price breakup', lines: breakup }],
     signatoryFor: INVOICE_SELLER_FALLBACK.wellness_name,
     showSignature: true,

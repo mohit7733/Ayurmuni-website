@@ -1,7 +1,7 @@
 // Client-side PDF bytes for structured documents (same shape as renderDocumentHtml).
 // Download uses this so the button saves a file instead of opening the print dialog.
 
-import { DOCUMENT_COLUMNS } from './documentHtml';
+import { DOCUMENT_COLUMNS, INVOICE_COLUMNS, INVOICE_WIDTHS } from './documentHtml';
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -42,11 +42,8 @@ const chunkToken = (token, maxChars) => {
   return parts;
 };
 
-const wrapLines = (value, maxChars) => {
-  const limit = Math.max(4, maxChars);
-  const raw = text(value);
-  if (!raw.trim()) return ['-'];
-  const words = raw.split(/\s+/).filter(Boolean);
+const wrapParagraph = (paragraph, limit) => {
+  const words = paragraph.split(/[ \t]+/).filter(Boolean);
   const lines = [];
   let current = '';
   const pushCurrent = () => {
@@ -65,6 +62,16 @@ const wrapLines = (value, maxChars) => {
     }
   }
   pushCurrent();
+  return lines;
+};
+
+const wrapLines = (value, maxChars) => {
+  const limit = Math.max(4, maxChars);
+  const raw = text(value);
+  if (!raw.trim()) return ['-'];
+  const lines = raw
+    .split(/\r?\n/)
+    .flatMap((paragraph) => (paragraph.trim() ? wrapParagraph(paragraph, limit) : []));
   return lines.length ? lines : ['-'];
 };
 
@@ -122,13 +129,13 @@ export const createDocumentPdfBytes = (input) => {
   const columns = customColumns
     ? customColumns.map((column) => column.label)
     : invoice
-      ? DOCUMENT_COLUMNS.map((head, index) =>
-          index === DOCUMENT_COLUMNS.length - 1 ? 'Amount (INR)' : head,
-        )
+      ? INVOICE_COLUMNS
       : DOCUMENT_COLUMNS;
   const colWeights = customColumns
     ? customColumns.map((column) => column.width || Math.floor(100 / customColumns.length))
-    : [6, 31, 7, 10, 16, 14, 16];
+    : invoice
+      ? INVOICE_WIDTHS
+      : [6, 31, 7, 10, 16, 14, 16];
   const weightSum = colWeights.reduce((sum, value) => sum + value, 0) || 1;
   const colWidths = colWeights.map((weight) => (CONTENT_W * weight) / weightSum);
   const items = input?.lineItems?.length
@@ -159,8 +166,23 @@ export const createDocumentPdfBytes = (input) => {
       return lines.length * leading;
     };
 
-    if (input?.documentHeading && !invoice) {
-      fillText(text(input.documentHeading), MARGIN, y - 12, 12, true);
+    const brand = String(input?.brand || (invoice ? 'AyurMuni' : '')).trim();
+    const heading = String(input?.documentHeading || (invoice ? 'INVOICE' : '')).trim();
+    if (invoice && (brand || heading)) {
+      if (brand) {
+        const brandSize = 14;
+        const brandWidth = text(brand).length * charWidth(brandSize);
+        fillText(text(brand), MARGIN + Math.max(0, (CONTENT_W - brandWidth) / 2), y - brandSize, brandSize, true);
+        y -= brandSize + 6;
+      }
+      if (heading) {
+        const headSize = 11;
+        const headWidth = text(heading).length * charWidth(headSize);
+        fillText(text(heading), MARGIN + Math.max(0, (CONTENT_W - headWidth) / 2), y - headSize, headSize, true);
+        y -= headSize + 10;
+      }
+    } else if (heading) {
+      fillText(text(heading), MARGIN, y - 12, 12, true);
       y -= 22;
     }
 
@@ -224,7 +246,6 @@ export const createDocumentPdfBytes = (input) => {
       { heading: invoice ? input?.leftMetaTitle || 'Invoice Details-' : '', fields: leftMeta },
       { heading: '', fields: rightMeta },
     ];
-    if (parties.length >= 3) metaCols.push({ heading: '', fields: [] });
     const metaW = CONTENT_W / metaCols.length;
     const metaPad = 6;
     const metaSize = 8;
@@ -276,7 +297,9 @@ export const createDocumentPdfBytes = (input) => {
     const cellValues = (item) =>
       customColumns
         ? customColumns.map((column) => item[column.key])
-        : [item.sno, item.description, item.qty, item.rate, item.taxableValue, item.tax, item.total];
+        : invoice
+          ? [item.sno, item.description, item.qty, item.rate, item.taxableValue, item.total]
+          : [item.sno, item.description, item.qty, item.rate, item.taxableValue, item.tax, item.total];
 
     const rowHeights = items.map((item) => {
       const values = cellValues(item);
@@ -298,12 +321,16 @@ export const createDocumentPdfBytes = (input) => {
           );
         }
         const numeric = customColumns ? Boolean(customColumns[index]?.numeric) : index >= 2;
-        const lines = wrapLines(value, Math.max(4, Math.floor((colWidths[index] - 8) / charWidth(rowSize))));
+        const lines = numeric
+          ? [text(value).replace(/\s*\n\s*/g, ' ').replace(/[ \t]+/g, ' ').trim() || '-']
+          : wrapLines(value, Math.max(4, Math.floor((colWidths[index] - 8) / charWidth(rowSize))));
         lines.forEach((line, lineIndex) => {
           const baseline = top - rowPad - rowSize - lineIndex * rowLeading;
           if (numeric) {
             const tw = line.length * charWidth(rowSize);
-            fillText(line, x + colWidths[index] - 6 - tw, baseline, rowSize, bold);
+            const left = x + 4;
+            const preferred = x + colWidths[index] - 4 - tw;
+            fillText(line, Math.max(left, preferred), baseline, rowSize, bold);
           } else {
             fillText(line, x + 4, baseline, rowSize, bold);
           }
@@ -334,6 +361,60 @@ export const createDocumentPdfBytes = (input) => {
       }
       drawTableRow(totalRow, y, 24, true);
       y -= 24;
+      const taxes = invoice && Array.isArray(input?.taxBreakdown) ? input.taxBreakdown : [];
+      if (taxes.length) {
+        y -= 16;
+        fillText('Tax Breakdown', MARGIN, y, 9, true);
+        y -= 6;
+        const taxHeads = ['Tax Type', 'Tax Rate', 'Tax Amount'];
+        const taxWidths = [CONTENT_W * 0.4, CONTENT_W * 0.3, CONTENT_W * 0.3];
+        const drawTaxRow = (values, bold) => {
+          const height = 22;
+          strokeRect(MARGIN, y, CONTENT_W, height);
+          let cellX = MARGIN;
+          values.forEach((value, index) => {
+            if (index > 0) {
+              cmds.push(
+                `${LINE} w`,
+                `${cellX.toFixed(2)} ${(y - height).toFixed(2)} m`,
+                `${cellX.toFixed(2)} ${y.toFixed(2)} l S`,
+              );
+            }
+            const line = text(value);
+            const baseline = y - 5 - 8;
+            if (index === 0) fillText(line, cellX + 4, baseline, 8, bold);
+            else {
+              const tw = line.length * charWidth(8);
+              const left = cellX + 4;
+              fillText(line, Math.max(left, cellX + taxWidths[index] - 4 - tw), baseline, 8, bold);
+            }
+            cellX += taxWidths[index];
+          });
+          y -= height;
+        };
+        drawTaxRow(taxHeads, true);
+        taxes.forEach((row) => drawTaxRow([row?.type || 'IGST', row?.rate || '-', row?.amount || '0.00'], false));
+      }
+      if (invoice && input?.grandTotal != null && input.grandTotal !== '') {
+        y -= 16;
+        const label = `Grand Total: ${text(input.grandTotal)}`;
+        fillText(label, PAGE_W - MARGIN - label.length * charWidth(10), y, 10, true);
+      }
+      if (invoice && input?.amountDue != null && String(input.amountDue) !== '') {
+        y -= 14;
+        const label = `Amount due: ${text(input.amountDue)}`;
+        fillText(label, PAGE_W - MARGIN - label.length * charWidth(9), y, 9, true);
+      }
+      (input?.afterTotals || []).forEach((row) => {
+        const values = Array.isArray(row?.values) ? row.values.slice(0, columns.length) : [];
+        while (values.length < columns.length) values.push('');
+        if (!customColumns) {
+          values[0] = '';
+          values[1] = row?.label || '';
+        }
+        drawTableRow(values, y, 24, true);
+        y -= 24;
+      });
     }
 
     if (invoice) {

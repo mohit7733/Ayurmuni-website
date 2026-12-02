@@ -3,7 +3,6 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   CircleAlert,
   CreditCard,
-  Download,
   Headphones,
   Leaf,
   MapPin,
@@ -41,7 +40,6 @@ import { showSuccessToast } from '../config/key';
 import { requireAuth } from '../services/guestAuth';
 import {
   cancelOrder,
-  downloadInvoiceFile,
   extractLiveTracking,
   extractOrderDetail,
   getOrderById,
@@ -54,7 +52,9 @@ import {
   sortReturnsNewestFirst,
 } from '../services/returnService';
 import { buildOrderInvoiceDocument } from '../documents/orderInvoice';
-import { printDocumentHtml, renderDocumentHtml } from '../documents/documentHtml';
+import { resolveDocumentAccess } from '../payment/documentAccess';
+import PaymentDocumentActions from '../components/payment/PaymentDocumentActions';
+import { createDocumentPdfBytes } from '../documents/documentPdf';
 import { formatOrderId } from '../utils/formatDisplayId';
 import { consumePendingProductReview } from '../utils/pendingReviews';
 import { isOrderItemRated, resolveOrderItemVariantId } from '../utils/reviewUtils';
@@ -73,7 +73,6 @@ import {
   refundStatusLabel,
   refundStatusTone,
   getReturnableOrderItems,
-  INVOICE_ALLOWED,
   resolveOrderItems,
   RETURN_ALLOWED,
   RETURN_LIST_STATUSES,
@@ -99,7 +98,7 @@ export default function OrderDetails() {
   const [cancelReason, setCancelReason] = useState('');
   const [customReason, setCustomReason] = useState('');
   const [cancelLoading, setCancelLoading] = useState(false);
-  const [invoiceLoading, setInvoiceLoading] = useState(false);
+  const [receiptLoading, setReceiptLoading] = useState(false);
   const [reorderLoading, setReorderLoading] = useState(false);
   const [liveTracking, setLiveTracking] = useState(null);
   const [trackingLoading, setTrackingLoading] = useState(false);
@@ -135,7 +134,6 @@ export default function OrderDetails() {
   const isCancelledOrder = status === 'cancelled' || status === 'canceled';
   const canReview = status === 'delivered' || status === 'completed';
   const canCancel = CANCEL_ALLOWED.includes(status);
-  const canInvoice = INVOICE_ALLOWED.includes(status);
   const canListReturns = RETURN_LIST_STATUSES.includes(status);
   // One return request per order: once raised, its status replaces the "Return" action.
   const latestReturn = orderReturns[0] ?? null;
@@ -150,6 +148,14 @@ export default function OrderDetails() {
   const trackingSteps = useMemo(() => buildOrderTrackingSteps(order), [order]);
   const payment = useMemo(() => buildPaymentRows(order), [order]);
   const paymentDetail = useMemo(() => getOrderPaymentDetail(order), [order]);
+  const documentAccess = useMemo(
+    () =>
+      resolveDocumentAccess(order, {
+        kind: 'order',
+        amount: Number(order?.total_amount ?? order?.payable_amount),
+      }),
+    [order],
+  );
   const refund = useMemo(() => getRefundInfo(order), [order]);
   const agent = useMemo(() => getDeliveryAgent(order, liveTracking), [order, liveTracking]);
   const eta =
@@ -244,27 +250,18 @@ export default function OrderDetails() {
     showSuccessToast('Order cancelled', 'success');
   };
 
-  const handleInvoice = async () => {
-    if (!order?.id || invoiceLoading) return;
-    setInvoiceLoading(true);
+  const handleReceipt = async () => {
+    if (!order?.id || receiptLoading) return;
+    setReceiptLoading(true);
     try {
-      const html = renderDocumentHtml(
-        buildOrderInvoiceDocument(order),
-        `Invoice ${formatOrderId(order?.order_code ?? order.id)}`,
-      );
-      if (await printDocumentHtml(html)) {
-        showSuccessToast('Invoice downloaded', 'success');
-        return;
-      }
-      const response = await downloadInvoiceFile(order.id);
-      if (!response?.success || !response.data) throw new Error('Invoice PDF data not found');
+      const bytes = createDocumentPdfBytes(buildOrderInvoiceDocument(order));
       const fileName = `Invoice_${formatOrderId(order?.order_code ?? order.id).replace(/[^a-zA-Z0-9._-]/g, '_')}.pdf`;
-      saveBrowserFile(new Blob([response.data], { type: 'application/pdf' }), fileName);
+      saveBrowserFile(new Blob([bytes], { type: 'application/pdf' }), fileName);
       showSuccessToast('Invoice downloaded', 'success');
-    } catch (err) {
-      showSuccessToast(err?.message || 'Invoice download failed', 'error');
+    } catch (error) {
+      showSuccessToast(error?.message || 'Could not download the invoice.', 'error');
     } finally {
-      setInvoiceLoading(false);
+      setReceiptLoading(false);
     }
   };
 
@@ -429,17 +426,12 @@ export default function OrderDetails() {
                 >
                   {T.reorder}
                 </Button>
-                {canInvoice ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    loading={invoiceLoading}
-                    leadingIcon={<Download size={14} />}
-                    onClick={handleInvoice}
-                  >
-                    {T.invoice}
-                  </Button>
-                ) : null}
+                <PaymentDocumentActions
+                  access={documentAccess}
+                  onInvoice={handleReceipt}
+                  invoiceLoading={receiptLoading}
+                  showRefund={false}
+                />
                 {canReturn ? (
                   <Button
                     variant="secondary"

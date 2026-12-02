@@ -23,8 +23,7 @@ import { formatConsultationAmount } from '../home/catalog';
 import { showSuccessToast } from '../config/key';
 import { requireAuth } from '../services/guestAuth';
 import { getAppointmentDetail, getMedicalReceipt } from '../services/consultService';
-import { getMyPackages } from '../services/packageService';
-import { formatDisplayIdHash, formatReceiptId } from '../utils/formatDisplayId';
+import { getMyPackages, loadConsultPackages } from '../services/packageService';
 import {
   buildConsultationReceiptBillRows,
   extractConsultationPayment,
@@ -33,7 +32,10 @@ import {
   receiptBreakdownIsIncomplete,
 } from '../utils/consultationReceiptUtils';
 import { saveBrowserFile } from '../utils/prescriptionDetailUtils';
-import { buildReceiptDocument } from '../documents/documentData';
+import { buildReceiptDocument, consultationInvoiceDate } from '../documents/documentData';
+import { readInvoiceCode } from '../documents/invoiceCode';
+import { resolveDocumentAccess } from '../payment/documentAccess';
+import PaymentDocumentActions from '../components/payment/PaymentDocumentActions';
 import { printDocumentHtml, renderDocumentHtml } from '../documents/documentHtml';
 import { createDocumentPdfBytes } from '../documents/documentPdf';
 
@@ -52,8 +54,12 @@ const specializationOf = (receipt) =>
     ? receipt.info.doctor_specialization.join(', ')
     : receipt?.info?.doctor_specialization || '');
 
-const receiptNumber = (receipt, breakdown) =>
-  formatDisplayIdHash('RCP', breakdown.paymentId || receipt?.payment_id || receipt?.consultation_id);
+const isReceiptTaxRow = (row) =>
+  /^(gst|igst|cgst|sgst|ugst)(_amount)?$/i.test(String(row?.key || '')) ||
+  /^(gst|igst|cgst|sgst|ugst)\b/i.test(String(row?.label || ''));
+
+const isReceiptFeeRow = (row) =>
+  row?.key === 'consultation_fee' || row?.key === 'consultation_fees' || row?.key === 'consultation';
 
 const buildReceiptText = (receipt, breakdown) => {
   const specialization = specializationOf(receipt);
@@ -62,11 +68,12 @@ const buildReceiptText = (receipt, breakdown) => {
     ? breakdown.paymentStatus.charAt(0).toUpperCase() + breakdown.paymentStatus.slice(1)
     : '';
   return [
+    'AyurMuni',
     COMPANY,
-    'DIGITAL CONSULTATION RECEIPT',
+    'INVOICE',
     '----------------------------------------',
-    `Receipt No.: ${receiptNumber(receipt, breakdown)}`,
-    `Date: ${formatReceiptDate(receipt?.date)}`,
+    readInvoiceCode(receipt) ? `Invoice No.: ${readInvoiceCode(receipt)}` : '',
+    `Date: ${formatReceiptDate(consultationInvoiceDate(receipt))}`,
     `Patient: ${receipt?.patient_name || '-'}`,
     `Payment Method: ${breakdown.paymentMethod}`,
     breakdown.packageName ? `Package: ${breakdown.packageName}` : '',
@@ -79,12 +86,17 @@ const buildReceiptText = (receipt, breakdown) => {
     `Doctor: ${doctorName}`,
     specialization ? `Specialization: ${specialization}` : '',
     '----------------------------------------',
-    ...buildConsultationReceiptBillRows(breakdown).map((row) =>
-      `${row.label}: ${row.effect === 'subtract' ? '− ' : ''}${formatConsultationAmount(row.amount)}`,
-    ),
-    `Total Paid: ${formatConsultationAmount(breakdown.totalPaid)}`,
+    ...buildConsultationReceiptBillRows(breakdown)
+      .filter((row) => !isReceiptTaxRow(row) && row.key !== 'package' && !/covered by package/i.test(row.label))
+      .map((row) => {
+        const label = isReceiptFeeRow(row) ? 'Online Consultation' : row.label;
+        return `${label}: ${row.effect === 'subtract' ? '− ' : ''}${formatConsultationAmount(row.amount) || '₹0'}`;
+      }),
+    `IGST${breakdown.gstPercent > 0 ? ` ${Number(breakdown.gstPercent)}%` : ''}: ${formatConsultationAmount(breakdown.gstAmount) || '₹0'}`,
+    `Grand Total: ${formatConsultationAmount(breakdown.packageVisit ? breakdown.consultationFee - breakdown.discount + breakdown.platformFee + breakdown.convenienceFee + breakdown.gstAmount + breakdown.administrativeCharges + breakdown.digitalReportAccess : breakdown.totalPaid) || '₹0'}`,
+    breakdown.packageVisit ? 'Amount due: ₹0' : '',
     '----------------------------------------',
-    'THIS IS A COMPUTER GENERATED RECEIPT. NO SIGNATURE IS REQUIRED.',
+    'THIS IS A COMPUTER GENERATED INVOICE. NO SIGNATURE IS REQUIRED.',
   ]
     .filter(Boolean)
     .join('\n');
@@ -107,7 +119,7 @@ export default function MedicalReceipt() {
     try {
       const response = await getMedicalReceipt(consultationId);
       if (response?.success === false) {
-        showSuccessToast(response?.message || 'Receipt not found', 'error');
+        showSuccessToast(response?.message || 'Invoice not found', 'error');
         setReceipt(null);
       } else {
         let data = response?.data ?? null;
@@ -125,9 +137,15 @@ export default function MedicalReceipt() {
             }
           }
           const named = parseConsultationReceiptBreakdown(data);
-          if (named.packageId && !named.packageName) {
+          const catalogId = String(
+            data?.package?.package_id ||
+              data?.payment_information?.package_id ||
+              data?.payment?.package_id ||
+              '',
+          ).trim();
+          if (named.packageId && (!named.packageName || (named.packageVisit && !(named.gstAmount > 0)))) {
             try {
-              const planRes = await getMyPackages({ id: named.packageId });
+              const planRes = named.packageId ? await getMyPackages({ id: named.packageId }) : null;
               const plan =
                 planRes?.success !== false &&
                 planRes?.data &&
@@ -136,12 +154,26 @@ export default function MedicalReceipt() {
                   ? planRes.data
                   : null;
               const name = String(plan?.name || plan?.package_name_snapshot || '').trim();
-              if (name) {
+              let percent = Number(plan?.fees?.gst_percent ?? plan?.fees?.gstPercent);
+              if (!(percent > 0) && catalogId) {
+                const catalog = await loadConsultPackages().catch(() => []);
+                const match = catalog.find((item) => String(item.id) === catalogId);
+                percent = Number(match?.fees?.gstPercent);
+              }
+              const fee = named.consultationFee;
+              const gst =
+                named.gstAmount > 0
+                  ? named.gstAmount
+                  : percent > 0 && fee > 0
+                    ? Math.round(fee * percent) / 100
+                    : 0;
+              if (name || gst > 0) {
                 data = {
                   ...data,
+                  ...(gst > 0 ? { gst_amount: gst, gst_percent: percent > 0 ? percent : data?.gst_percent } : {}),
                   package: {
                     ...(data.package && typeof data.package === 'object' ? data.package : {}),
-                    name,
+                    ...(name ? { name } : {}),
                     package_purchase_id: named.packageId,
                   },
                 };
@@ -154,7 +186,7 @@ export default function MedicalReceipt() {
         setReceipt(data);
       }
     } catch {
-      showSuccessToast('Unable to load receipt', 'error');
+      showSuccessToast('Unable to load invoice', 'error');
       setReceipt(null);
     } finally {
       setLoading(false);
@@ -163,7 +195,7 @@ export default function MedicalReceipt() {
 
   useEffect(() => {
     (async () => {
-      if (!(await requireAuth('Please login to view this receipt'))) return;
+      if (!(await requireAuth('Please login to view this invoice'))) return;
       fetchReceipt();
     })();
   }, [fetchReceipt]);
@@ -180,22 +212,44 @@ export default function MedicalReceipt() {
           : parsed.paymentMethod,
       }
     : null;
+  const documentAccess = receipt
+    ? resolveDocumentAccess(receipt, {
+        kind: 'consultation',
+        amount: breakdown?.totalPaid,
+      })
+    : null;
   const statusLabel =
-    !breakdown?.paymentStatus || /^(success|captured|paid)$/i.test(breakdown.paymentStatus)
-      ? 'Paid'
-      : breakdown.paymentStatus.charAt(0).toUpperCase() + breakdown.paymentStatus.slice(1);
+    documentAccess?.statusLabel ||
+    (breakdown?.paymentStatus
+      ? breakdown.paymentStatus.charAt(0).toUpperCase() + breakdown.paymentStatus.slice(1)
+      : '');
+  const canDownloadInvoice = Boolean(documentAccess?.showInvoice);
+  const invoiceTotal = breakdown
+    ? Math.round(
+        ((breakdown.consultationFee || 0) -
+          (breakdown.discount || 0) +
+          (breakdown.platformFee || 0) +
+          (breakdown.convenienceFee || 0) +
+          (breakdown.gstAmount || 0) +
+          (breakdown.administrativeCharges || 0) +
+          (breakdown.digitalReportAccess || 0)) *
+          100,
+      ) / 100
+    : 0;
+  const headlineAmount = breakdown?.packageVisit ? invoiceTotal : breakdown?.totalPaid || 0;
   const billRows = breakdown ? buildConsultationReceiptBillRows(breakdown) : [];
   const receiptText = receipt && breakdown ? buildReceiptText(receipt, breakdown) : '';
+  const invoiceCode = receipt ? readInvoiceCode(receipt) : '';
 
   const receiptFileStem = () =>
-    `Medical_Receipt_${formatReceiptId(receipt?.consultation_id ?? receipt?.payment_id).replace(
+    `Invoice_${String(readInvoiceCode(receipt) || receipt?.consultation_id || 'invoice').replace(
       /[^a-zA-Z0-9._-]/g,
       '_',
     )}`;
 
   const downloadReceipt = async () => {
     if (!receipt || pdfBusy) {
-      if (!receipt) showSuccessToast('Receipt data not loaded yet', 'error');
+      if (!receipt) showSuccessToast('Invoice data not loaded yet', 'error');
       return;
     }
     setPdfBusy(true);
@@ -203,7 +257,7 @@ export default function MedicalReceipt() {
       const bytes = createDocumentPdfBytes(buildReceiptDocument(receipt));
       saveBrowserFile(new Blob([bytes], { type: 'application/pdf' }), `${receiptFileStem()}.pdf`);
     } catch (error) {
-      showSuccessToast(error?.message || 'Unable to download receipt', 'error');
+      showSuccessToast(error?.message || 'Unable to download invoice', 'error');
     } finally {
       setPdfBusy(false);
     }
@@ -211,17 +265,17 @@ export default function MedicalReceipt() {
 
   const printReceipt = async () => {
     if (!receipt || pdfBusy) {
-      if (!receipt) showSuccessToast('Receipt data not loaded yet', 'error');
+      if (!receipt) showSuccessToast('Invoice data not loaded yet', 'error');
       return;
     }
     setPdfBusy(true);
     try {
-      const title = `Medical Receipt ${formatReceiptId(receipt?.consultation_id ?? receipt?.payment_id)}`;
+      const title = readInvoiceCode(receipt) ? `Invoice ${readInvoiceCode(receipt)}` : 'Invoice';
       const html = renderDocumentHtml(buildReceiptDocument(receipt), title);
       if (await printDocumentHtml(html)) return;
       window.print();
     } catch (error) {
-      showSuccessToast(error?.message || 'Unable to print receipt', 'error');
+      showSuccessToast(error?.message || 'Unable to print invoice', 'error');
     } finally {
       setPdfBusy(false);
     }
@@ -235,7 +289,7 @@ export default function MedicalReceipt() {
           actions={
             receipt ? (
               <ShareButton
-                title="Medical Receipt - Ayurmuni"
+                title="Invoice - Ayurmuni"
                 text={receiptText}
                 url={window.location.href}
                 variant="soft"
@@ -246,12 +300,12 @@ export default function MedicalReceipt() {
         />
 
         {loading ? (
-          <DetailSkeleton media={false} label="Loading receipt" />
+          <DetailSkeleton media={false} label="Loading invoice" />
         ) : !receipt ? (
           <DetailEmpty
             icon={ReceiptText}
-            title="Receipt not found"
-            text="This receipt isn't available yet. Receipts appear once the consultation payment is confirmed."
+            title="Invoice not found"
+            text="This invoice isn't available yet. Invoices appear once the consultation payment is confirmed."
             action={<Button onClick={() => navigate('/profile/appointments')}>My appointments</Button>}
           />
         ) : (
@@ -259,23 +313,44 @@ export default function MedicalReceipt() {
             aside={
               <>
                 <DetailCard id="receipt-actions" title="Save or share" icon={Download}>
-                  <ActionStack>
-                    <Button
-                      leadingIcon={<Download size={16} aria-hidden />}
-                      loading={pdfBusy}
-                      onClick={downloadReceipt}
-                    >
-                      Download PDF
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      leadingIcon={<Printer size={16} aria-hidden />}
-                      loading={pdfBusy}
-                      onClick={printReceipt}
-                    >
-                      Print
-                    </Button>
-                  </ActionStack>
+                  {canDownloadInvoice ? (
+                    <ActionStack>
+                      <Button
+                        leadingIcon={<Download size={16} aria-hidden />}
+                        loading={pdfBusy}
+                        onClick={downloadReceipt}
+                      >
+                        Download invoice
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        leadingIcon={<Printer size={16} aria-hidden />}
+                        loading={pdfBusy}
+                        onClick={printReceipt}
+                      >
+                        Print
+                      </Button>
+                      {documentAccess.receiptDownloads.length ? (
+                        <PaymentDocumentActions
+                          access={{ ...documentAccess, showInvoice: false, refund: null }}
+                          showPayments={false}
+                          showRefund={false}
+                        />
+                      ) : null}
+                    </ActionStack>
+                  ) : (
+                    <p className="dx-note">
+                      Invoice download is available after this payment is successful.
+                    </p>
+                  )}
+                  {documentAccess?.refund ? (
+                    <p className="pay-docs__note">
+                      {documentAccess.refund.label}
+                      {documentAccess.refund.amount != null
+                        ? ` · ${formatConsultationAmount(documentAccess.refund.amount)}`
+                        : ''}
+                    </p>
+                  ) : null}
                 </DetailCard>
                 <p className="dx-note">
                   <ShieldCheck size={14} aria-hidden />
@@ -288,25 +363,28 @@ export default function MedicalReceipt() {
               <header className="dx-doc__head">
                 <img className="dx-doc__logo" src="/images/FinalLogo.webp" alt="" />
                 <div className="dx-doc__brand">
-                  <strong>{COMPANY}</strong>
-                  <span>Ayurmuni · Digital consultation</span>
+                  <strong>AyurMuni</strong>
+                  <span>{COMPANY}</span>
                 </div>
-                <StatusPill status={breakdown.paymentStatus || 'paid'}>{statusLabel}</StatusPill>
+                {statusLabel ? (
+                  <StatusPill status={breakdown.paymentStatus || statusLabel}>{statusLabel}</StatusPill>
+                ) : null}
               </header>
 
               <div className="dx-doc__title">
-                <p className="dx-eyebrow">Medical receipt</p>
+                <p className="dx-eyebrow">Invoice</p>
                 <h1 id="receipt-title" className="dx-title">
-                  {formatConsultationAmount(breakdown.totalPaid)}
+                  {formatConsultationAmount(headlineAmount)}
                 </h1>
                 <span className="dx-doc__sub">
-                  {receiptNumber(receipt, breakdown)}
-                  {receipt?.date ? ` · ${formatReceiptDate(receipt.date)}` : ''}
+                  {invoiceCode ? `${invoiceCode} · ` : ''}
+                  {consultationInvoiceDate(receipt) ? formatReceiptDate(consultationInvoiceDate(receipt)) : ''}
                 </span>
               </div>
 
               <InfoGrid
                 items={[
+                  { label: 'Invoice code', value: invoiceCode },
                   { label: 'Patient', value: receipt?.patient_name || '—' },
                   { label: 'Payment method', value: breakdown.paymentMethod },
                   { label: 'Package', value: breakdown.packageName },
@@ -333,19 +411,39 @@ export default function MedicalReceipt() {
               </div>
 
               <div className="dx-doc__section">
-                <p className="dx-doc__label">Bill summary</p>
+                <p className="dx-doc__label">Item details</p>
                 <SummaryRows
-                  rows={billRows.map((row) => ({
-                    label: row.label,
-                    value: row.effect === 'subtract' ? `− ${formatConsultationAmount(row.amount)}` : formatConsultationAmount(row.amount),
-                    tone: row.effect === 'subtract' ? 'success' : undefined,
-                  }))}
-                  total={{ label: 'Total paid', value: formatConsultationAmount(breakdown.totalPaid) }}
+                  rows={billRows
+                    .filter((row) => !isReceiptTaxRow(row) && row.key !== 'package' && !/covered by package/i.test(row.label))
+                    .map((row) => ({
+                      label: isReceiptFeeRow(row) ? 'Online Consultation' : row.label,
+                      value:
+                        row.effect === 'subtract'
+                          ? `− ${formatConsultationAmount(row.amount) || '₹0'}`
+                          : formatConsultationAmount(row.amount) || '₹0',
+                      tone: row.effect === 'subtract' ? 'success' : undefined,
+                    }))}
                 />
+                <p className="dx-doc__label">Tax breakdown</p>
+                <SummaryRows
+                  rows={[
+                    {
+                      label: 'IGST',
+                      value: `${breakdown.gstPercent > 0 ? `${Number(breakdown.gstPercent)}% · ` : ''}${formatConsultationAmount(breakdown.gstAmount) || '₹0'}`,
+                    },
+                  ]}
+                  total={{
+                    label: 'Grand total',
+                    value: formatConsultationAmount(breakdown.packageVisit ? invoiceTotal : breakdown.totalPaid) || '₹0',
+                  }}
+                />
+                {breakdown.packageVisit ? (
+                  <SummaryRows rows={[{ label: 'Amount due', value: '₹0' }]} />
+                ) : null}
               </div>
 
               <footer className="dx-doc__foot">
-                This is a computer generated receipt. No signature is required.
+                This is a computer generated invoice. No signature is required.
               </footer>
             </article>
           </DetailLayout>

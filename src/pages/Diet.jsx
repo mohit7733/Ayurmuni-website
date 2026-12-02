@@ -31,6 +31,7 @@ import {
   PageBar,
   SearchField,
   searchSuggestions,
+  isTestingLabel,
   SkeletonGrid,
   Tile,
 } from '../components/ui';
@@ -166,7 +167,18 @@ const MULTI_GROUPS = [
   { key: 'calories', label: 'Calories' },
 ];
 const EMPTY_SELECTION = { status: [], prakriti: [], disease: [], paid: [], duration: [], calories: [] };
-const isFreePlan = (p) => p?.is_paid === false || Number(p?.price) === 0;
+const isFreePlan = (p) => {
+  const price = Number(p?.price ?? p?.selling_price ?? p?.listed_price);
+  if (Number.isFinite(price) && price > 0) return false;
+  return p?.is_paid !== true;
+};
+const isTestingPlan = (plan) => {
+  const status = String(plan?.status || plan?.patient_assignment_status || '')
+    .trim()
+    .toLowerCase();
+  if (status === 'testing' || status === 'test' || status === 'draft') return true;
+  return isTestingLabel(plan?.name || plan?.title || plan?.plan_name || '');
+};
 const GROUP_MATCH = {
   status: (p, v) => getDietListStatus(p) === (v === 'active' ? 'active' : 'paused'),
   prakriti: (p, v) => String(p?.prakriti || '').trim().toLowerCase() === String(v).toLowerCase(),
@@ -247,12 +259,13 @@ export default function Diet() {
     listType: wantsAll ? 'all' : null,
     listFilters,
   });
+  const catalogPlans = useMemo(() => plans.filter((plan) => !isTestingPlan(plan)), [plans]);
 
   // Grow option lists from loaded plans; never shrink on filter (app behaviour).
   useEffect(() => {
-    if (!plans?.length) return;
-    setFilterCatalog((prev) => mergeFilterCatalog(prev, plans));
-  }, [plans]);
+    if (!catalogPlans.length) return;
+    setFilterCatalog((prev) => mergeFilterCatalog(prev, catalogPlans));
+  }, [catalogPlans]);
 
   // Quiet seed from the catalog, as the app does: GET ?type=all&page=1&page_size=50.
   useEffect(() => {
@@ -261,7 +274,7 @@ export default function Diet() {
       try {
         const res = await getDietPlans({ type: 'all', page: 1, page_size: 50 });
         if (cancelled || res?.success === false) return;
-        const mapped = normalizeDietPlanList(res);
+        const mapped = normalizeDietPlanList(res).filter((plan) => !isTestingPlan(plan));
         if (mapped.length) setFilterCatalog((prev) => mergeFilterCatalog(prev, mapped));
       } catch {
         /* non-blocking */
@@ -309,7 +322,7 @@ export default function Diet() {
   };
   // Facet counts: plans matching every other group plus this option.
   const multiGroups = MULTI_GROUPS.map((g) => {
-    const others = plans.filter((plan) => planPasses(plan, selected, g.key));
+    const others = catalogPlans.filter((plan) => planPasses(plan, selected, g.key));
     const options = groupOptions[g.key]
       .map((o) => ({ ...o, count: others.filter((plan) => GROUP_MATCH[g.key](plan, o.value)).length }))
       .filter((o) => o.count > 0 || selected[g.key].includes(o.value));
@@ -343,8 +356,8 @@ export default function Diet() {
     const minRating = ratingFilter !== ALL ? Number(ratingFilter) : 0;
     const source =
       Number.isFinite(minRating) && minRating > 0
-        ? plans.filter((p) => Number(p?.avg_rating ?? p?.my_rating ?? 0) >= minRating)
-        : plans;
+        ? catalogPlans.filter((p) => Number(p?.avg_rating ?? p?.my_rating ?? 0) >= minRating)
+        : catalogPlans;
     const matched = source.filter((p) => planPasses(p, selected));
     const rank = (p) => {
       const st = getDietListStatus(p);
@@ -362,7 +375,7 @@ export default function Diet() {
       return 0;
     });
     return ranked;
-  }, [plans, selected, ratingFilter, sortFilter]);
+  }, [catalogPlans, selected, ratingFilter, sortFilter]);
 
   const { preview: activeDiet } = useActiveDietHome(true);
 
@@ -413,7 +426,7 @@ export default function Diet() {
           onSubmit={(value) => setDebounced(String(value || '').trim())}
           placeholder="Search diet plans"
           label="Search diet plans"
-          suggestions={searchSuggestions(plans)}
+          suggestions={searchSuggestions(catalogPlans)}
         />
       </PageBar>
   );
@@ -561,8 +574,7 @@ export default function Diet() {
                 ) : (
                   <ul className="am-product-grid">
                     {visible.map((item) => {
-                      const price =
-                        item.is_paid === false || Number(item.price) === 0 ? 'Free' : formatRupee(item.price);
+                      const price = isFreePlan(item) ? 'Free' : formatRupee(item.price ?? item.selling_price ?? item.listed_price);
                       return (
                         <li key={item.id}>
                           <DietListCard

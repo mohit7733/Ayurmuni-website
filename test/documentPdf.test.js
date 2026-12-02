@@ -32,7 +32,6 @@ describe('createDocumentPdfBytes', () => {
           qty: '1',
           rate: '1.00',
           taxableValue: '1.00',
-          tax: '0.00',
           total: '1.00',
         },
       ],
@@ -40,9 +39,10 @@ describe('createDocumentPdfBytes', () => {
         { label: 'Qty', value: '1' },
         { label: 'Rate', value: '-' },
         { label: 'Taxable', value: '1.00' },
-        { label: 'GST', value: '0.17' },
-        { label: 'Grand Total', value: '1.17' },
+        { label: 'Amount', value: '1.00' },
       ],
+      taxBreakdown: [{ type: 'IGST', rate: '18%', amount: '0.17' }],
+      grandTotal: '1.17',
       showSignature: true,
       signatoryFor: 'Akash Saxena',
       footerNote: 'This is a computer generated Invoice',
@@ -59,5 +59,9 @@ describe('createDocumentPdfBytes', () => {
     expect(decoded).toContain('Normal consultation - Net');
     expect(decoded).toContain('Banking - Ref C410C8E3');
     expect(decoded).not.toMatch(/[\u00B7\u2022]/);
+    expect(decoded).toContain('Tax Breakdown');
+    expect(decoded).toContain('(18%) Tj');
+    expect(decoded).toContain('(0.17) Tj');
+    expect(decoded).toContain('Grand Total: 1.17');
   });
 });

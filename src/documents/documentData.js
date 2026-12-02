@@ -8,9 +8,9 @@ import { getConsultationPaymentSource } from '../utils/doctorSlipUtils';
 import {
   buildConsultationReceiptBillRows,
   parseConsultationReceiptBreakdown,
-  rupeesToPaise,
 } from '../utils/consultationReceiptUtils';
-import { formatConsultationId, formatPrescriptionId, formatReceiptId } from '../utils/formatDisplayId';
+import { formatConsultationId, formatPrescriptionId } from '../utils/formatDisplayId';
+import { readInvoiceCode } from './invoiceCode';
 import {
   formatIssuedLabel,
   getAllergiesList,
@@ -44,9 +44,31 @@ export const pick = (...values) => {
   for (const value of values) {
     if (value == null) continue;
     const text = String(value).trim();
-    if (text) return text;
+    if (text && text !== 'null' && text !== 'undefined') return text;
   }
   return '';
+};
+
+/** Payment date first. `receipt.date` is the visit date and is only a fallback. */
+export const consultationInvoiceDate = (receipt) => {
+  const payment = receipt?.payment && typeof receipt.payment === 'object' ? receipt.payment : null;
+  const info =
+    receipt?.payment_information && typeof receipt.payment_information === 'object'
+      ? receipt.payment_information
+      : null;
+  const entity = info?.payload?.payment?.entity || info?.payment?.entity || null;
+  return pick(
+    receipt?.invoice_date,
+    receipt?.invoiced_at,
+    receipt?.paid_at,
+    payment?.paid_at,
+    payment?.created_at,
+    info?.paid_at,
+    info?.payment_time,
+    entity?.created_at,
+    receipt?.created_at,
+    receipt?.date,
+  );
 };
 
 export const money = (value) => {
@@ -54,9 +76,8 @@ export const money = (value) => {
   const num = Number(value);
   if (!Number.isFinite(num)) return '-';
   if (Math.round(Math.abs(num) * 100) === 0) return '';
-  return Number.isInteger(num) || Math.round(Math.abs(num) * 100) % 100 === 0
-    ? String(Math.round(num))
-    : String(Number(num.toFixed(2)));
+  const sign = num < 0 ? '-' : '';
+  return `${sign}${Math.abs(num).toFixed(2)}`;
 };
 
 const joinAddress = (address) => {
@@ -88,7 +109,7 @@ export const INVOICE_SELLER_FALLBACK = {
   seller_address:
     '3rd Floor, Tower 3A, DLF Corporate Greens, Sector 74A, Gurugram 122004, Haryana, India.',
   seller_phone: SUPPORT_PHONE_DISPLAY,
-  gstin: 'GSTIN',
+  gstin: '',
   company_email: 'https://ayurmuni.com/',
 };
 
@@ -113,6 +134,9 @@ export const INVOICE_DECLARATION = [
 ];
 
 export const INVOICE_FOOTER = 'This is a computer generated Invoice';
+
+/** Brand line printed on every payment document. The legal seller stays the company below it. */
+export const RECEIPT_BRAND = 'AyurMuni';
 
 const INVOICE_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -170,8 +194,12 @@ export const buildWellnessFromBlock = (source, options = {}) => {
 };
 
 /** Seller block used by every tax invoice (product, diet, consultation). */
-export const invoiceSellerBlock = (source) =>
-  buildWellnessFromBlock(source, { title: 'Sender:', phoneLabel: 'T', showEmptyGstin: true });
+export const invoiceSellerBlock = (source) => {
+  const block = buildWellnessFromBlock(source, { title: 'Sender:', phoneLabel: 'T' });
+  const lines = block.lines || [];
+  if (lines[0] === RECEIPT_BRAND) return block;
+  return { ...block, lines: [RECEIPT_BRAND, ...lines] };
+};
 
 export const buildBillToBlock = (source) => {
   const patient = source?.patient ?? source?.billing_address ?? source?.customer ?? source?.user ?? {};
@@ -217,48 +245,77 @@ const buildPatientShipTo = (patient) => {
   return lines.length ? { title: 'Ship To', lines } : null;
 };
 
-const feeLine = (sno, description, amount, tax = '0.00') => ({
-  sno,
-  description,
-  qty: 1,
-  rate: money(amount),
-  taxableValue: money(amount),
-  tax,
-  total: money(amount),
-});
+const shownMoney = (value) => {
+  const text = money(value);
+  return text === '' || text === '-' ? '0.00' : text;
+};
+
+const isGstBillRow = (row) => {
+  const key = String(row?.key || '');
+  const label = String(row?.label || '');
+  return /^(gst|igst|cgst|sgst|ugst)(_amount)?$/i.test(key) || /^(gst|igst|cgst|sgst|ugst)\b/i.test(label);
+};
+
+const isPackageCoverRow = (row) =>
+  row?.key === 'package' || /covered by package|package cover/i.test(String(row?.label || row?.description || ''));
+
+export const taxRateLabel = (percent) => {
+  const n = Number(percent);
+  if (!(n > 0)) return '-';
+  const rounded = Math.round(n * 100) / 100;
+  const shown = Number.isInteger(rounded)
+    ? String(rounded)
+    : rounded.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+  return `${shown}%`;
+};
+
+/** GST is not part of the item amount. The tax table under the items shows it once. */
+const consultationSupplyLines = (billRows, gstAmount) => {
+  const supply = billRows.filter((row) => !isGstBillRow(row) && !isPackageCoverRow(row));
+  const gstFromRows = billRows.filter(isGstBillRow).reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  const gstTotal = gstFromRows || gstAmount || 0;
+  return {
+    gstTotal,
+    rows: supply.map((row, index) => {
+      const signed = row.effect === 'subtract' ? -Number(row.amount) : Number(row.amount);
+      return {
+        sno: index + 1,
+        description: row.description,
+        qty: 1,
+        rate: shownMoney(signed),
+        taxableValue: shownMoney(signed),
+        total: shownMoney(signed),
+      };
+    }),
+  };
+};
 
 /** Consultation receipt (MedicalReceipt page). */
+const isConsultationFeeRow = (row) =>
+  row?.key === 'consultation_fee' || row?.key === 'consultation_fees' || row?.key === 'consultation';
+
 export const buildReceiptDocument = (receipt) => {
-  const specializationText = Array.isArray(receipt?.info?.doctor_specialization)
-    ? receipt.info.doctor_specialization.join(', ')
-    : receipt?.info?.doctor_specialization || '';
   const doctorName = pick(receipt?.info?.doctor_name, receipt?.doctor_name);
   const breakdown = parseConsultationReceiptBreakdown(receipt);
   const { consultationFee, platformFee, gstAmount, discount, convenienceFee } = breakdown;
   const adminFee = breakdown.administrativeCharges || 0;
   const digitalFee = breakdown.digitalReportAccess || 0;
-  const grandTotal = breakdown.packageFunded
-    ? 0
-    : breakdown.totalPaid > 0
-      ? breakdown.totalPaid
+
+  const billRows = buildConsultationReceiptBillRows(breakdown).map((row) => ({
+    ...row,
+    description: isConsultationFeeRow(row) ? 'Online Consultation' : row.label,
+  }));
+  const supply = consultationSupplyLines(billRows, gstAmount);
+  const lineItems = supply.rows;
+  const taxableSum = lineItems.reduce((sum, row) => sum + (Number(row.taxableValue) || 0), 0);
+  const invoiceTotal = Math.round((taxableSum + (supply.gstTotal || 0)) * 100) / 100;
+  const grandTotal = breakdown.packageVisit
+    ? invoiceTotal
+    : breakdown.apiAmount != null
+      ? breakdown.apiAmount
       : consultationFee - discount + platformFee + convenienceFee + gstAmount + adminFee + digitalFee;
-
-  const billRows = buildConsultationReceiptBillRows(breakdown);
-  const lineItems = billRows.map((row, index) => {
-    const signed = row.effect === 'subtract' ? -row.amount : row.amount;
-    const description =
-      row.key === 'consultation_fee' && specializationText
-        ? `Online Consultation - ${specializationText}`
-        : row.key === 'consultation_fee'
-          ? 'Online Consultation'
-          : row.label;
-    const tax = row.key === 'gst' ? money(row.amount) : '0.00';
-    return feeLine(index + 1, description, signed, tax);
-  });
-
-  const taxableSum = consultationFee - discount + platformFee + convenienceFee + adminFee + digitalFee;
   const patient = receipt?.patient ?? {};
-  const paymentId = pick(breakdown.paymentId, receipt?.payment_id, receipt?.consultation_id);
+  const invoiceCode = readInvoiceCode(receipt);
   const paymentSourceLine = getConsultationPaymentSource(receipt).line;
   const status = breakdown.paymentStatus
     ? breakdown.paymentStatus.charAt(0).toUpperCase() + breakdown.paymentStatus.slice(1)
@@ -269,23 +326,19 @@ export const buildReceiptDocument = (receipt) => {
     patient_name: receipt?.patient_name || receipt?.patient?.name,
     patient,
   });
-  const shipTo = buildShipToBlock(receipt) ?? buildPatientShipTo(patient) ?? {
-    title: 'Ship To',
-    lines: billTo.lines.filter((line) => line && line !== '-'),
-  };
-
   return {
     variant: 'invoice',
-    documentHeading: 'CONSULTATION RECEIPT',
+    brand: RECEIPT_BRAND,
+    documentHeading: 'INVOICE',
     from: invoiceSellerBlock(mergeWithInvoiceSellerDefaults(receipt)),
     billTo,
-    shipTo,
+    shipTo: null,
     leftMeta: [
       {
         label: 'Invoice Date',
-        value: formatInvoiceDate(pick(receipt?.date, receipt?.paid_at, breakdown.paidAt)) || '-',
+        value: formatInvoiceDate(consultationInvoiceDate(receipt)) || '-',
       },
-      { label: 'Invoice Code', value: formatReceiptId(paymentId) },
+      ...(invoiceCode ? [{ label: 'Invoice Code', value: invoiceCode }] : []),
       ...(breakdown.paymentId ? [{ label: 'Payment ID', value: breakdown.paymentId }] : []),
       ...(breakdown.orderId ? [{ label: 'Order ID', value: breakdown.orderId }] : []),
     ],
@@ -304,13 +357,16 @@ export const buildReceiptDocument = (receipt) => {
     totals: [
       { label: 'Qty', value: String(lineItems.length) },
       { label: 'Rate', value: '-' },
-      { label: 'Taxable', value: money(taxableSum) },
-      ...(rupeesToPaise(gstAmount) !== 0 ? [{ label: 'GST', value: money(gstAmount) }] : []),
-      { label: 'Grand Total', value: money(grandTotal) },
+      { label: 'Taxable', value: shownMoney(taxableSum) },
+      { label: 'Amount', value: shownMoney(taxableSum) },
     ],
-    signatoryFor: doctorName || INVOICE_SELLER_FALLBACK.wellness_name,
-    showSignature: true,
-    declaration: INVOICE_DECLARATION,
+    taxBreakdown: [
+      { type: 'IGST', rate: taxRateLabel(breakdown.gstPercent), amount: shownMoney(supply.gstTotal) },
+    ],
+    grandTotal: shownMoney(grandTotal),
+    amountDue: breakdown.packageVisit ? '0.00' : '',
+    showSignature: false,
+    hideDeclaration: true,
     leftMetaTitle: 'Invoice Details-',
     footerNote: INVOICE_FOOTER,
   };
