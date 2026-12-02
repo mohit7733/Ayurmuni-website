@@ -2028,8 +2028,8 @@
   --am-banner-tilt: 22deg;
   /* centre-to-centre shift that parks a side card's outer edge ~14px inside the section */
   --am-banner-shift: calc(50cqw - 14px - var(--am-banner-w) * 0.43);
-  /* Wider default = taller stage; image median can override but stays clamped in JS. */
-  --am-banner-ratio: 2.15;
+  /* Matches the carousel clamp (2.35) so the skeleton and the loaded cards share one height. */
+  --am-banner-ratio: 2.35;
   --am-banner-radius: 20px; /* matches .hm-services__grid */
   --am-banner-scale: 0.82;
   --am-banner-ease: var(--am-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
@@ -2298,8 +2298,23 @@
 }
 .am-banner--loading { padding-bottom: 12px; }
 .am-banner__skeleton {
-  background: var(--am-surface-muted);
+  background: linear-gradient(
+    90deg,
+    var(--am-sand-200) 25%,
+    var(--am-sand-50) 37%,
+    var(--am-sand-200) 63%
+  );
+  background-size: 400% 100%;
+  animation: am-shimmer 1.4s ease infinite;
   cursor: default;
+}
+.am-banner--skel .am-banner__shimmer { display: none; }
+.am-banner--skel .am-banner__slide {
+  pointer-events: none;
+  cursor: default;
+}
+.am-banner--skel .am-banner__dot.is-on > span::after {
+  display: none;
 }
 .am-banner__shimmer {
   position: absolute;
@@ -2351,7 +2366,8 @@
   .am-banner__nav,
   .am-banner__dot > span { transition: none !important; }
   .am-banner__dot.is-on > span::after,
-  .am-banner__shimmer { animation: none; }
+  .am-banner__shimmer,
+  .am-banner__skeleton { animation: none; }
 }
 
 /* ---------- Horizontal rail ---------- */

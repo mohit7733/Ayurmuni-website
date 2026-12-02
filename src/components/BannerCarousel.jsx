@@ -187,7 +187,29 @@ export default function BannerCarousel({
     };
   }, [count, frameKey, items]);
 
-  if (!count || loading || !frameReady) return null;
+  const waiting = loading || (count > 0 && !frameReady);
+  if (!count && !waiting) return null;
+  if (waiting) {
+    return (
+      <section
+        className={cx('am-banner', 'am-banner--multi', 'am-banner--skel', className)}
+        aria-busy="true"
+        aria-label={`Loading ${T.label}`}
+      >
+        <span className="am-sr-only">{`Loading ${T.label}`}</span>
+        <div className="am-banner__stage" aria-hidden>
+          <div className="am-banner__slide is-prev am-banner__skeleton" style={{ '--am-banner-offset': -1 }} />
+          <div className="am-banner__slide is-on am-banner__skeleton" />
+          <div className="am-banner__slide is-next am-banner__skeleton" style={{ '--am-banner-offset': 1 }} />
+        </div>
+        <div className="am-banner__controls" aria-hidden>
+          <span className="am-banner__dot is-on"><span /></span>
+          <span className="am-banner__dot"><span /></span>
+          <span className="am-banner__dot"><span /></span>
+        </div>
+      </section>
+    );
+  }
 
   const go = (step) => setIndex((prev) => (Math.min(prev, count - 1) + step + count) % count);
 
