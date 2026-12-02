@@ -552,11 +552,8 @@
   .app-shell .pd-page--brand .pd-pack-buy > .pd-field + .pd-purchase { margin-top: 0; }
   .app-shell .pd-page--brand .pd-pack-buy > .pd-purchase { flex: none; width: 100%; max-width: none; }
 }
-/* trust row: shrink/wrap text instead of being cut off */
-.app-shell .pd-page--brand .pd-trust li { min-width: 0; overflow-wrap: anywhere; }
-@container pdinfo (max-width: 360px) {
-  .app-shell .pd-page--brand .pd-trust { grid-template-columns: minmax(0, 1fr); }
-}
+/* policy panel: keep long copy wrapping inside columns */
+.app-shell .pd-page--brand .pd-policy__item { min-width: 0; overflow-wrap: anywhere; }
 
 /* t71u: balanced pack row. Compact 40px controls (3 x 40 + 2 x 8 = 136px stack), pack card stretched to the same 136px
    so tops and bottoms line up; action column capped at 300px; one border weight and colour everywhere. */

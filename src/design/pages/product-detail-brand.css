@@ -640,33 +640,120 @@
 .pd-page--brand .pd-buy .am-btn:disabled,
 .pd-page--brand .pd-sticky .am-btn:disabled { opacity: 0.5; box-shadow: none; }
 
-/* Trust badges */
-.pd-page--brand .pd-trust {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 2px 0 0;
-  padding: 14px 0 0;
-  border-top: 1px solid rgba(216, 204, 180, 0.7);
+/* Compact trust card — mobile only (2×2) */
+.pd-page--brand .pd-compact {
+  display: none;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
-.pd-page--brand .pd-trust li {
+.pd-page--brand .pd-compact__item {
   display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px 12px;
+  text-align: center;
+}
+.pd-page--brand .pd-compact__item:nth-child(odd) {
+  border-right: 1px solid #e8e1d4;
+}
+.pd-page--brand .pd-compact__item:nth-child(-n + 2) {
+  border-bottom: 1px solid #e8e1d4;
+}
+.pd-page--brand .pd-compact__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+}
+.pd-page--brand .pd-compact__item--sky .pd-compact__icon {
+  background: #eaf4fb;
+  color: #3b7ea8;
+}
+.pd-page--brand .pd-compact__item--amber .pd-compact__icon {
+  background: #f7efdc;
+  color: #a97820;
+}
+.pd-page--brand .pd-compact__item--mint .pd-compact__icon {
+  background: #e8f3ec;
+  color: #1f6b52;
+}
+.pd-page--brand .pd-compact__item--rose .pd-compact__icon {
+  background: #f8e9eb;
+  color: #b83d4d;
+}
+.pd-page--brand .pd-compact__label {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #1c2b24;
+  overflow-wrap: break-word;
+}
+
+/* Payment, Returns & Expiry — desktop / tablet */
+.pd-page--brand .pd-policy {
+  overflow: hidden;
+  border: var(--am-panel-border);
+  border-radius: var(--am-panel-radius);
+  background: var(--am-panel-bg);
+  box-shadow: var(--am-panel-shadow);
+}
+.pd-page--brand .pd-policy__title {
+  margin: 0;
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid rgba(216, 204, 180, 0.7);
+  background: linear-gradient(180deg, rgba(16, 83, 67, 0.08) 0%, rgba(16, 83, 67, 0.03) 100%);
+  font-family: var(--am-font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--am-brand-green);
+}
+.pd-page--brand .pd-policy__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 24px;
+  margin: 0;
+  padding: 18px 18px 20px;
+  list-style: none;
+}
+.pd-page--brand .pd-policy__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1.25;
+  min-width: 0;
+}
+.pd-page--brand .pd-policy__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: rgba(16, 83, 67, 0.08);
+  color: var(--am-brand-green);
+}
+.pd-page--brand .pd-policy__item strong {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
   color: var(--pd-ink);
 }
-.pd-page--brand .pd-trust svg {
-  flex: none;
-  padding: 6px;
-  width: 30px;
-  height: 30px;
-  border-radius: 999px;
-  background: rgba(16, 83, 67, 0.07);
-  color: var(--am-brand-green);
+.pd-page--brand .pd-policy__item p {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--pd-muted);
 }
 
 /* ── Details tabs panel ── */
@@ -801,7 +888,18 @@
   .pd-page--brand .pd-purchase .am-stepper { align-self: flex-start; }
   /* the sticky bar carries the buttons on phones */
   .pd-page--brand .pd-info .pd-buy { flex-basis: 100%; }
-  .pd-page--brand .pd-trust { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .pd-page--brand .pd-compact {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, auto));
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid rgba(216, 204, 180, 0.95);
+    border-radius: 18px;
+    background: #fffdf8;
+    box-shadow: 0 8px 20px rgba(19, 35, 30, 0.06);
+  }
+  .pd-page--brand .pd-policy { display: none; }
   .pd-page--brand .pd-tab { padding-inline: 12px; font-size: 14px; }
 }
 
@@ -854,7 +952,7 @@
 }
 @media (max-width: 767px) {
   /* Sticky buy bar is fixed and sits over the footer, so page padding here
-     only leaves a cream gap above the trust strip. */
+     only leaves a cream gap above the footer trust strip. */
   .pd-page--brand { padding-top: 12px; padding-bottom: 12px; gap: 20px; }
   .pd-page--brand .pd-layout { gap: 20px; }
   .pd-page--brand .pd-info { padding: 14px; gap: 12px; }
@@ -862,14 +960,11 @@
 }
 @media (max-width: 639px) {
   .pd-page--brand .pd-purchase .pd-buy { flex: 1 1 100%; }
-  .pd-page--brand .pd-trust { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .pd-page--brand .pd-trust li { flex-direction: row; text-align: left; gap: 8px; font-size: 12px; }
   .pd-page--brand .pd-highlights--grid { grid-template-columns: minmax(0, 1fr); }
   .pd-page--brand .pd-info { padding: 10px; gap: 10px; }
 }
-@media (min-width: 480px) and (max-width: 639px) {
-  .pd-page--brand .pd-trust { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .pd-page--brand .pd-trust li { flex-direction: column; text-align: center; gap: 4px; font-size: 11.5px; }
+@media (min-width: 640px) and (max-width: 1023px) {
+  .pd-page--brand .pd-policy__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 }
 
 /* Top bar actions, gallery accents, and section polish */

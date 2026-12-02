@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Banknote,
+  CalendarDays,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -20,6 +21,7 @@ import {
   ShoppingCart,
   Star,
   Truck,
+  X,
   Zap,
 } from 'lucide-react';
 import AppShell from '../components/AppShell';
@@ -99,6 +101,22 @@ const formatExpiryMonthYear = (value) => {
   if (!value) return '';
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+};
+
+/** Month + year with comma, e.g. "Dec, 2028" — matches the policy panel mock. */
+const formatExpiryMonthYearLong = (value) => {
+  const short = formatExpiryMonthYear(value);
+  if (!short) return '';
+  return short.replace(/^(\w+)\s+(\d+)$/, '$1, $2');
+};
+
+/** Day + month + year, e.g. "31 Dec 2027" — compact mobile strip. */
+const formatExpiryDayMonthYear = (value) => {
+  if (!value) return '';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime())
+    ? ''
+    : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
 export default function ProductDetails({ medicine = false } = {}) {
@@ -285,10 +303,6 @@ export default function ProductDetails({ medicine = false } = {}) {
     { label: 'Pack size', value: [active?.size || active?.title, active?.weightage].filter(Boolean).join(' ') },
     { label: 'Manufacturer', value: textOf(product?.manufacturer) },
     { label: 'Origin', value: textOf(product?.origin) },
-    {
-      label: 'Expires at',
-      value: formatExpiryMonthYear(active?.expire_at || product?.expire_at) || textOf(active?.expire_at || product?.expire_at),
-    },
     { label: 'Treatment', value: textOf(product?.treatment_type) },
     { label: 'Dosage', value: textOf(product?.dosages) },
   ].filter((item) => item.value);
@@ -319,11 +333,71 @@ export default function ProductDetails({ medicine = false } = {}) {
       text: textOf(product?.safety_information),
     },
   ].filter((item) => item.text);
-  const returnLabel = active?.returnable_days
-    ? `${active.returnable_days}D return`
-    : active?.is_returnable
-      ? T.easyReturns
-      : T.nonReturnable;
+  const returnDays = Number(active?.returnable_days) || 0;
+  const isReturnable = Boolean(active?.is_returnable || returnDays > 0);
+  const expiryRaw = active?.expire_at || product?.expire_at;
+  const expiryLabel =
+    formatExpiryMonthYearLong(expiryRaw) || textOf(expiryRaw);
+  const expiryCompact = formatExpiryDayMonthYear(expiryRaw) || textOf(expiryRaw);
+  const codAvailable = Boolean(active?.pay_on_delivery);
+  const policyItems = [
+    {
+      key: 'cod',
+      icon: Banknote,
+      title: codAvailable ? T.policyCodTitle : T.policyOnlineTitle,
+      text: codAvailable ? T.policyCodText : T.policyOnlineText,
+    },
+    {
+      key: 'returns',
+      icon: isReturnable ? RotateCcw : Shield,
+      title: isReturnable
+        ? T.policyReturnTitle(returnDays > 0 ? returnDays : 7)
+        : T.policyNoReturnTitle,
+      text: isReturnable ? T.policyReturnText : T.policyNoReturnText,
+    },
+    {
+      key: 'expiry',
+      icon: CalendarDays,
+      title: T.policyExpiryTitle(expiryLabel),
+      text: T.policyExpiryText,
+    },
+    {
+      key: 'price',
+      icon: FileText,
+      title: T.policyPriceTitle,
+      text: T.policyPriceText,
+    },
+  ];
+  const compactItems = [
+    {
+      key: 'delivery',
+      icon: Truck,
+      tone: 'sky',
+      label: active?.is_free_shipping ? T.freeDelivery : T.fastDelivery,
+    },
+    {
+      key: 'cod',
+      icon: Banknote,
+      tone: 'amber',
+      label: codAvailable ? T.cod : T.onlinePay,
+    },
+    {
+      key: 'returns',
+      icon: isReturnable ? RotateCcw : X,
+      tone: 'mint',
+      label: isReturnable
+        ? returnDays > 0
+          ? T.compactReturnDays(returnDays)
+          : T.easyReturns
+        : T.nonReturnable,
+    },
+    {
+      key: 'expiry',
+      icon: CalendarDays,
+      tone: 'rose',
+      label: expiryCompact ? `Expire at ${expiryCompact}` : 'Expire at',
+    },
+  ];
   const goBack = () => {
     if (medicine) navigate('/medicines');
     else if (window.history.length > 1) navigate(-1);
@@ -846,27 +920,42 @@ export default function ProductDetails({ medicine = false } = {}) {
                 {maxQty === 1 ? T.onlyOne : `Only ${maxQty} items available.`}
               </p>
             ) : null}
-
-            <ul className="pd-trust" aria-label={T.trustLabel}>
-              <li>
-                <Truck size={18} aria-hidden />
-                <span>{active?.is_free_shipping ? T.freeDelivery : T.fastDelivery}</span>
-              </li>
-              <li>
-                <Banknote size={18} aria-hidden />
-                <span>{active?.pay_on_delivery ? T.cod : T.onlinePay}</span>
-              </li>
-              <li>
-                {active?.is_returnable || active?.returnable_days ? (
-                  <RotateCcw size={18} aria-hidden />
-                ) : (
-                  <Shield size={18} aria-hidden />
-                )}
-                <span>{returnLabel}</span>
-              </li>
-            </ul>
           </div>
         </div>
+
+        <ul className="pd-compact" aria-label={T.trustLabel}>
+          {compactItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <li key={item.key} className={`pd-compact__item pd-compact__item--${item.tone}`}>
+                <span className="pd-compact__icon" aria-hidden>
+                  <Icon size={22} strokeWidth={1.75} />
+                </span>
+                <span className="pd-compact__label">{item.label}</span>
+              </li>
+            );
+          })}
+        </ul>
+
+        <section className="pd-policy" aria-labelledby="pd-policy-title">
+          <h2 id="pd-policy-title" className="pd-policy__title">
+            {T.policyTitle}
+          </h2>
+          <ul className="pd-policy__grid">
+            {policyItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={item.key} className="pd-policy__item">
+                  <span className="pd-policy__icon" aria-hidden>
+                    <Icon size={22} strokeWidth={1.75} />
+                  </span>
+                  <strong>{item.title}</strong>
+                  <p>{item.text}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
 
         {highlightLines.length || fullDescription ? (
           <section className="pd-details" aria-label={T.about}>

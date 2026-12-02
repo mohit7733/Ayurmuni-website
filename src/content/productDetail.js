@@ -66,4 +66,21 @@ export const PRODUCT_DETAIL_COPY = {
   onlinePay: 'Online pay',
   easyReturns: 'Easy returns',
   nonReturnable: 'Non-returnable',
+  policyTitle: 'Payment, Returns & Expiry',
+  policyCodTitle: 'Cash on delivery available',
+  policyCodText: "Get your product first, then pay us once you're sure about your order",
+  policyOnlineTitle: 'Online payment',
+  policyOnlineText: 'Pay securely online at checkout. Cash on delivery is not available for this product.',
+  policyReturnTitle: (days) => `${days} day free return`,
+  policyReturnText: "Easily return the product if you don't need it anymore",
+  policyNoReturnTitle: 'Non-returnable',
+  policyNoReturnText: 'This product cannot be returned once delivered for hygiene and safety reasons.',
+  policyExpiryTitle: (when) => (when ? `Product expires after ${when}` : 'Check product expiry'),
+  policyExpiryText:
+    'Expiry date may vary by batch. All batches have a 3-month shelf life from the date of dispatch.',
+  policyPriceTitle: 'Price Info',
+  policyPriceText:
+    'MRP may vary by batch. Any additional charges, including packaging, handling, shipping or delivery charges, will be clearly disclosed before purchase.',
+  compactExpireAt: (when) => (when ? `Expire at ${when}` : 'Expire at'),
+  compactReturnDays: (days) => `${days}D return`,
 };
