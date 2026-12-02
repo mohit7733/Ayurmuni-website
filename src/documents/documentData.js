@@ -172,13 +172,22 @@ export const RECEIPT_BRAND = 'AyurMuni';
 
 const INVOICE_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+/** Unix seconds (Razorpay created_at) or milliseconds. A plain number is not a calendar date. */
+const dateFromClock = (value) => {
+  if (value instanceof Date) return value;
+  const raw = String(value ?? '').trim();
+  if (/^\d{10}$/.test(raw)) return new Date(Number(raw) * 1000);
+  if (/^\d{13}$/.test(raw)) return new Date(Number(raw));
+  return new Date(value);
+};
+
 /** 23-Nov-2026. Strings that are already in that shape are kept. */
 export const formatInvoiceDate = (value) => {
   if (value == null || value === '') return '';
   const raw = value instanceof Date ? '' : String(value).trim();
   if (/^\d{1,2}-[A-Za-z]{3}-\d{4}$/.test(raw)) return raw;
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return raw;
+  const date = dateFromClock(value);
+  if (Number.isNaN(date.getTime())) return '';
   return `${String(date.getDate()).padStart(2, '0')}-${INVOICE_MONTHS[date.getMonth()]}-${date.getFullYear()}`;
 };
 

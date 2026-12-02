@@ -33,7 +33,7 @@ import {
   receiptBreakdownIsIncomplete,
 } from '../utils/consultationReceiptUtils';
 import { saveBrowserFile } from '../utils/prescriptionDetailUtils';
-import { buildReceiptDocument, consultationInvoiceDate } from '../documents/documentData';
+import { buildReceiptDocument, consultationInvoiceDate, formatInvoiceDate } from '../documents/documentData';
 import { readInvoiceCode } from '../documents/invoiceCode';
 import { resolveDocumentAccess } from '../payment/documentAccess';
 import PaymentDocumentActions from '../components/payment/PaymentDocumentActions';
@@ -42,12 +42,7 @@ import { createDocumentPdfBytes } from '../documents/documentPdf';
 
 const COMPANY = 'TruIndyaWellness Private Limited';
 
-const formatReceiptDate = (value) => {
-  if (!value) return '';
-  const date = typeof value === 'string' ? new Date(value) : value;
-  if (Number.isNaN(date.getTime())) return String(value);
-  return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-};
+const formatReceiptDate = (value) => formatInvoiceDate(value);
 
 const specializationOf = (receipt) =>
   formatDoctorSpecialization(receipt?.info) ||

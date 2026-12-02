@@ -216,17 +216,15 @@ ${
           (row) =>
             `<tr><td>${cell(row.type || 'IGST')}</td><td class="num">${cell(row.rate)}</td><td class="num">${cell(row.amount)}</td></tr>`,
         )
-        .join('')}</tbody></table>`
-    : ''
-}
-${
-  invoice && input.grandTotal != null && input.grandTotal !== ''
-    ? `<p class="doc-grand">Grand Total: ${cell(input.grandTotal)}</p>`
-    : ''
-}
-${
-  invoice && input.amountDue != null && String(input.amountDue) !== ''
-    ? `<p class="doc-due">Amount due: ${cell(input.amountDue)}</p>`
+        .join('')}</tbody>${
+          input.grandTotal != null && input.grandTotal !== ''
+            ? `<tfoot><tr><td colspan="2">Grand Total</td><td class="num">${cell(input.grandTotal)}</td></tr>${
+                input.amountDue != null && String(input.amountDue) !== ''
+                  ? `<tr><td colspan="2">Amount due</td><td class="num">${cell(input.amountDue)}</td></tr>`
+                  : ''
+              }</tfoot>`
+            : ''
+        }</table>`
     : ''
 }
 ${(input.sections || []).map(section).join('')}

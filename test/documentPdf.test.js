@@ -62,6 +62,7 @@ describe('createDocumentPdfBytes', () => {
     expect(decoded).toContain('Tax Breakdown');
     expect(decoded).toContain('(18%) Tj');
     expect(decoded).toContain('(0.17) Tj');
-    expect(decoded).toContain('Grand Total: 1.17');
+    expect(decoded).toContain('(Grand Total) Tj');
+    expect(decoded).toContain('(1.17) Tj');
   });
 });

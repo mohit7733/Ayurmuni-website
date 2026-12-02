@@ -18,14 +18,19 @@ const CODE_KEYS = new Set([
   'document_number',
   'unicommerce_invoice_code',
   'unicommerce_invoice_number',
+  'receipt',
+  'invoice_id',
+  'razorpay_invoice_id',
 ]);
 
 const keyName = (key) => String(key || '').toLowerCase().replace(/[\s-]/g, '_');
 
-/** A purchase id or payment UUID is not an invoice code. */
+/** A purchase id, payment id, or order id is not an invoice code. */
 const looksLikeCode = (text) => {
   if (!text || text.length > 48) return false;
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(text)) return false;
+  if (/^(pay|order|rfnd|sub|plink)_/i.test(text)) return false;
+  if (/^\d{10,13}$/.test(text)) return false;
   return true;
 };
 

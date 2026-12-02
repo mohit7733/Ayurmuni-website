@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { escapeHtml, renderDocumentHtml } from '../src/documents/documentHtml.js';
-import { buildPrescriptionDocument, buildReceiptDocument, consultationInvoiceDate } from '../src/documents/documentData.js';
+import {
+  buildPrescriptionDocument,
+  buildReceiptDocument,
+  consultationInvoiceDate,
+  formatInvoiceDate,
+} from '../src/documents/documentData.js';
 
 const receipt = {
   consultation_id: 'c-123',
@@ -97,6 +102,15 @@ describe('document html', () => {
         package: { starts_at: '2026-11-15T09:00:00.000Z' },
       }),
     ).toBe('2026-11-15T09:00:00.000Z');
+    expect(formatInvoiceDate(1790067057)).toBe('22-Sep-2026');
+    expect(formatInvoiceDate('1790067057')).toBe('22-Sep-2026');
+    const dated = buildReceiptDocument({
+      ...receipt,
+      payment: { created_at: 1790067057, id: 'pay_Tf1TbCOCYxOGEg' },
+      payment_information: { invoice_no: 'RCP-54432', receipt: 'pay_Tf1TbCOCYxOGEg' },
+    });
+    expect(dated.leftMeta.find((row) => row.label === 'Invoice Date').value).toBe('22-Sep-2026');
+    expect(dated.leftMeta.find((row) => row.label === 'Invoice Code').value).toBe('RCP-54432');
   });
 
   it('builds the prescription document like the app (medicines, sections, physician)', () => {

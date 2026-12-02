@@ -382,8 +382,12 @@ export const createDocumentPdfBytes = (input) => {
                 `${cellX.toFixed(2)} ${y.toFixed(2)} l S`,
               );
             }
-            const line = text(value);
+            const line = value == null || value === '' ? '' : text(value);
             const baseline = y - 5 - 8;
+            if (!line) {
+              cellX += taxWidths[index];
+              return;
+            }
             const pad = 8;
             const tw = textWidth(line, 8);
             const right = cellX + taxWidths[index] - pad - tw;
@@ -395,18 +399,12 @@ export const createDocumentPdfBytes = (input) => {
         };
         drawTaxRow(taxHeads, true);
         taxes.forEach((row) => drawTaxRow([row?.type || 'IGST', row?.rate || '-', row?.amount || '0.00'], false));
-      }
-      if (invoice && input?.grandTotal != null && input.grandTotal !== '') {
-        y -= 16;
-        const label = `Grand Total: ${text(input.grandTotal)}`;
-        const grandX = MARGIN + taxTableW - label.length * 10 * 0.62;
-        fillText(label, Math.max(MARGIN, grandX), y, 10, true);
-      }
-      if (invoice && input?.amountDue != null && String(input.amountDue) !== '') {
-        y -= 14;
-        const label = `Amount due: ${text(input.amountDue)}`;
-        const dueX = MARGIN + (CONTENT_W - 16) - label.length * 9 * 0.62;
-        fillText(label, Math.max(MARGIN, dueX), y, 9, true);
+        if (input?.grandTotal != null && input.grandTotal !== '') {
+          drawTaxRow(['Grand Total', '', text(input.grandTotal)], true);
+        }
+        if (input?.amountDue != null && String(input.amountDue) !== '') {
+          drawTaxRow(['Amount due', '', text(input.amountDue)], true);
+        }
       }
       (input?.afterTotals || []).forEach((row) => {
         const values = Array.isArray(row?.values) ? row.values.slice(0, columns.length) : [];
