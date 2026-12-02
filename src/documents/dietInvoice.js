@@ -296,7 +296,7 @@ const buildDietSupplyRows = (lines, data, planName, grand) => {
 };
 
 /** Invoice code the fee quote or plan API sent. Empty when the API did not send one. */
-export const dietInvoiceCode = (data = {}, plan = {}) => readInvoiceCode(data, plan);
+export const dietInvoiceCode = (data = {}, plan = {}, quote = {}) => readInvoiceCode(data, plan, quote);
 
 /** Structured invoice input for renderDocumentHtml. */
 export const buildDietInvoiceDocument = ({ quote, plan, profile, patients } = {}) => {
@@ -330,7 +330,7 @@ export const buildDietInvoiceDocument = ({ quote, plan, profile, patients } = {}
     leftMetaTitle: 'Invoice Details-',
     leftMeta: [
       { label: 'Invoice Date', value: issuedOn(plan) || '-' },
-      ...(dietInvoiceCode(data, plan) ? [{ label: 'Invoice Code', value: dietInvoiceCode(data, plan) }] : []),
+      ...(dietInvoiceCode(data, plan, quote) ? [{ label: 'Invoice Code', value: dietInvoiceCode(data, plan, quote) }] : []),
       { label: 'Plan', value: planName },
     ],
     rightMeta: [

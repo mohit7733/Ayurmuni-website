@@ -330,7 +330,7 @@ export default function DietPlan() {
       }
       const bytes = createDocumentPdfBytes(
         buildDietInvoiceDocument({
-          quote: quoteRes?.data ?? quoteRes,
+          quote: quoteRes,
           plan,
           profile: profileRes?.data ?? profileRes,
           patients: listPatients(patientRes),

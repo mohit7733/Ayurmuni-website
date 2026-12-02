@@ -1,5 +1,6 @@
 // Product-order tax invoice. Line names come from the order itself so Description of
 // Goods is never blank, and a discount is its own row when one was given.
+import { readInvoiceCode } from './invoiceCode';
 import { formatOrderId } from '../utils/formatDisplayId';
 import { buildPaymentRows, formatDeliveryAddress } from '../utils/orderDetailUtils';
 import {
@@ -234,20 +235,7 @@ const paymentStatusLabel = (order) => {
   return 'Pending';
 };
 
-const invoiceCode = (order) =>
-  firstUseful(
-    order?.invoice_code,
-    order?.purchase?.invoice_code,
-    order?.checkout?.invoice_code,
-    order?.payment?.invoice_code,
-    order?.fees?.invoice_code,
-    order?.invoice_number,
-    order?.invoice_no,
-    order?.purchase?.invoice_no,
-    order?.payment?.invoice_no,
-    order?.unicommerce_invoice_code,
-    order?.unicommerce_invoice_number,
-  );
+const invoiceCode = (order) => readInvoiceCode(order);
 
 /**
  * Decide whether stored line prices already include GST and whether they are

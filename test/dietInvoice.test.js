@@ -79,6 +79,17 @@ describe('diet invoice breakup', () => {
     expect(doc.leftMeta.find((row) => row.label === 'Invoice Code')).toBeUndefined();
   });
 
+  it('reads a diet invoice number nested on the purchase', () => {
+    const doc = buildDietInvoiceDocument({
+      quote: { data: { ...quote, diet_purchase: { invoice_no: 'INV-19' } } },
+      plan: { id: quote.diet_plan_id, name: quote.diet_plan_name },
+    });
+    expect(doc.leftMeta.find((row) => row.label === 'Invoice Code')).toEqual({
+      label: 'Invoice Code',
+      value: 'INV-19',
+    });
+  });
+
   it('prints the server invoice_code on the invoice', () => {
     const doc = buildDietInvoiceDocument({
       quote: { ...quote, invoice_code: 'DIT-2026-0142' },

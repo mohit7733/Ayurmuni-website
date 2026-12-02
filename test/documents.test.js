@@ -63,6 +63,11 @@ describe('document html', () => {
     expect(covered.amountDue).toBe('0.00');
     expect(html).toContain('Administrative charges');
     expect(html).toContain('<th>S.No</th>');
+    const coded = buildReceiptDocument({
+      ...receipt,
+      payment_information: { invoice_no: 'CON-INV-9' },
+    });
+    expect(coded.leftMeta).toContainEqual({ label: 'Invoice Code', value: 'CON-INV-9' });
     expect(html).toContain('Amount (INR)');
     expect(html).toContain('Tax Breakdown');
     expect(html).not.toContain('IGST (INR)');

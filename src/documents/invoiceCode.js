@@ -4,28 +4,62 @@ const textOf = (value) => {
   return text;
 };
 
-const CODE_KEYS = ['invoice_code', 'invoice_no', 'invoice_number'];
-const NESTS = ['purchase', 'checkout', 'payment', 'fees', 'summary', 'order', 'info'];
+const CODE_KEYS = new Set([
+  'invoice_code',
+  'invoice_no',
+  'invoice_number',
+  'invoicecode',
+  'invoiceno',
+  'receipt_no',
+  'receipt_number',
+  'bill_no',
+  'bill_number',
+  'document_no',
+  'document_number',
+  'unicommerce_invoice_code',
+  'unicommerce_invoice_number',
+]);
 
-const fromRecord = (record) => {
-  if (!record || typeof record !== 'object' || Array.isArray(record)) return '';
-  for (const key of CODE_KEYS) {
-    const text = textOf(record[key]);
-    if (text) return text;
+const keyName = (key) => String(key || '').toLowerCase().replace(/[\s-]/g, '_');
+
+/** A purchase id or payment UUID is not an invoice code. */
+const looksLikeCode = (text) => {
+  if (!text || text.length > 48) return false;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(text)) return false;
+  return true;
+};
+
+const walk = (node, depth) => {
+  if (!node || typeof node !== 'object' || depth > 4) return '';
+  if (Array.isArray(node)) {
+    for (const item of node.slice(0, 6)) {
+      const found = walk(item, depth + 1);
+      if (found) return found;
+    }
+    return '';
+  }
+  if (typeof node.invoice === 'string') {
+    const direct = textOf(node.invoice);
+    if (looksLikeCode(direct) && !/^invoice$/i.test(direct)) return direct;
+  }
+  for (const key of Object.keys(node)) {
+    if (!CODE_KEYS.has(keyName(key))) continue;
+    const text = textOf(node[key]);
+    if (looksLikeCode(text)) return text;
+  }
+  for (const value of Object.values(node)) {
+    if (!value || typeof value !== 'object') continue;
+    const found = walk(value, depth + 1);
+    if (found) return found;
   }
   return '';
 };
 
-/** Invoice code the API sent, including a nested purchase or checkout block. */
+/** Invoice code the API sent, including a nested purchase, checkout, or fee quote. */
 export const readInvoiceCode = (...sources) => {
   for (const source of sources) {
-    const direct = fromRecord(source);
-    if (direct) return direct;
-    if (!source || typeof source !== 'object') continue;
-    for (const nest of NESTS) {
-      const nested = fromRecord(source[nest]);
-      if (nested) return nested;
-    }
+    const found = walk(source, 0);
+    if (found) return found;
   }
   return '';
 };
