@@ -3438,18 +3438,21 @@
 }
 
 .hm-page .hm-well__head .am-btn {
-  border: 1px solid rgba(16, 83, 67, 0.18);
-  border-radius: 999px;
-  background: #fff;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: #105343;
-  box-shadow: 0 2px 8px rgba(16, 83, 67, 0.08);
-  transition: background-color 200ms ease, color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+  box-shadow: none;
+  transition: color 200ms ease, transform 200ms ease;
 }
 
 .hm-page .hm-well__head .am-btn:hover {
-  background: #105343;
-  color: #f8f3e6;
-  box-shadow: 0 6px 16px rgba(16, 83, 67, 0.22);
+  background: transparent;
+  color: #0b5142;
+  box-shadow: none;
 }
 
 .hm-page .hm-well__head .am-btn svg {

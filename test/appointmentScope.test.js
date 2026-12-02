@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { matchesAppointmentScope, statusFiltersForScope } from '../src/pages/Appointments.jsx';
+
+describe('appointment upcoming and past filters', () => {
+  it('keeps only confirmed and reschedule visits in upcoming', () => {
+    expect(matchesAppointmentScope('confirmed', 'upcoming')).toBe(true);
+    expect(matchesAppointmentScope('reschedule', 'upcoming')).toBe(true);
+    expect(matchesAppointmentScope('rescheduled', 'upcoming')).toBe(true);
+    ['pending', 'completed', 'cancelled', 'missed', 'expired'].forEach((status) => {
+      expect(matchesAppointmentScope(status, 'upcoming')).toBe(false);
+    });
+  });
+
+  it('drops confirmed and reschedule from past and keeps the other statuses', () => {
+    expect(matchesAppointmentScope('confirmed', 'past')).toBe(false);
+    expect(matchesAppointmentScope('reschedule', 'past')).toBe(false);
+    expect(matchesAppointmentScope('rescheduled', 'past')).toBe(false);
+    ['pending', 'completed', 'cancelled', 'missed', 'expired'].forEach((status) => {
+      expect(matchesAppointmentScope(status, 'past')).toBe(true);
+    });
+  });
+
+  it('limits the status chips to the statuses that tab can show', () => {
+    expect(statusFiltersForScope('upcoming').map((item) => item.key)).toEqual([
+      'confirmed',
+      'reschedule',
+    ]);
+    expect(statusFiltersForScope('past').map((item) => item.key)).toEqual([
+      'pending',
+      'completed',
+      'cancelled',
+      'missed',
+    ]);
+    expect(statusFiltersForScope('all').map((item) => item.key)).toContain('confirmed');
+    expect(statusFiltersForScope('today').map((item) => item.key)).toContain('cancelled');
+  });
+});

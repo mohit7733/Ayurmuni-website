@@ -81,6 +81,33 @@ const STATUS_FILTERS = [
   { key: "missed", label: "Missed" },
 ];
 
+/** Upcoming list and its status chips: confirmed visits and reschedule requests only. */
+const UPCOMING_LIST_STATUSES = new Set([
+  "confirmed",
+  "reschedule",
+  "rescheduled",
+  "re-scheduled",
+  "re_scheduled",
+]);
+
+export const matchesAppointmentScope = (status, scope) => {
+  const value = String(status || "").toLowerCase();
+  const upcomingStatus = UPCOMING_LIST_STATUSES.has(value);
+  if (scope === "upcoming") return upcomingStatus;
+  if (scope === "past") return !upcomingStatus;
+  return true;
+};
+
+export const statusFiltersForScope = (scope) => {
+  if (scope === "upcoming") {
+    return STATUS_FILTERS.filter((item) => item.key === "confirmed" || item.key === "reschedule");
+  }
+  if (scope === "past") {
+    return STATUS_FILTERS.filter((item) => item.key !== "confirmed" && item.key !== "reschedule");
+  }
+  return STATUS_FILTERS;
+};
+
 const STATUS_STYLE = {
   confirmed: { background: "#e3f3ec", color: "#0b6b4f" },
   upcoming: { background: "#e3f3ec", color: "#0b6b4f" },
@@ -251,6 +278,7 @@ export default function Appointments() {
     () =>
       items.filter((item) => {
         const status = String(item.status || "").toLowerCase();
+        if (!matchesAppointmentScope(status, listScope)) return false;
         if (statusFilter && status !== statusFilter && status !== `${statusFilter}d`) {
           if (
             !(
@@ -263,7 +291,7 @@ export default function Appointments() {
         }
         return true;
       }),
-    [items, statusFilter],
+    [items, listScope, statusFilter],
   );
 
   const openDetails = (item, action) => {
@@ -308,7 +336,7 @@ export default function Appointments() {
     });
   };
 
-  const statusChips = STATUS_FILTERS;
+  const statusChips = statusFiltersForScope(listScope);
   const filtersOn = Boolean(statusFilter);
   const resultLabel = loading
     ? "Loading…"
@@ -434,7 +462,7 @@ export default function Appointments() {
                 : listScope === "upcoming"
                   ? "Book a doctor to schedule your next consultation."
                   : listScope === "past"
-                    ? "Finished visits show up here, including ones still marked confirmed."
+                    ? "Finished visits show up here."
                     : "Upcoming and past visits show up here."}
             </p>
             {filtersOn ? (
