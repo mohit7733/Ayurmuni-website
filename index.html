@@ -26,7 +26,9 @@
     <link rel="preload" href="/fonts/Satoshi-Bold.woff2" as="font" type="font/woff2" crossorigin />
     <script>
       (function () {
-        var API = 'https://ayurmuni.aimantra.info/';
+        var API = '%VITE_API_BASE%';
+        if (!API || API.charAt(0) === '%' || API.indexOf('http') !== 0) API = '';
+        else if (API.slice(-1) !== '/') API += '/';
         var OPTIMIZED = {
           'e9fc58ca15c349aca8eb6bf3cd4d4740.png': 1,
           '8bb5fe8d3cdd4f61aa860f2048cc8e4b.png': 1,
@@ -87,14 +89,16 @@
           link.setAttribute('fetchpriority', 'high');
           document.head.appendChild(link);
         }
-        var headers = { Accept: 'application/json' };
-        var hero = fetch(API + 'banners/events/?mode=production&scope=hero', { headers: headers }).then(function (r) { return r.json(); }).catch(function () { return null; });
-        var list = fetch(API + 'customers/banners/', { headers: headers }).then(function (r) { return r.json(); }).catch(function () { return null; });
-        window.__AM_HERO_PREFETCH__ = Promise.all([hero, list, window.__AM_IMAGE_FORMAT_PROMISE__]).then(function (pair) {
-          var image = deliver(firstImage(pair[0]) || firstImage(pair[1]), pair[2]);
-          if (image) preload(image, pair[2]);
-          return { hero: pair[0], banners: pair[1], format: pair[2] };
-        });
+        if (API) {
+          var headers = { Accept: 'application/json' };
+          var hero = fetch(API + 'banners/events/?mode=production&scope=hero', { headers: headers }).then(function (r) { return r.json(); }).catch(function () { return null; });
+          var list = fetch(API + 'customers/banners/', { headers: headers }).then(function (r) { return r.json(); }).catch(function () { return null; });
+          window.__AM_HERO_PREFETCH__ = Promise.all([hero, list, window.__AM_IMAGE_FORMAT_PROMISE__]).then(function (pair) {
+            var image = deliver(firstImage(pair[0]) || firstImage(pair[1]), pair[2]);
+            if (image) preload(image, pair[2]);
+            return { api: API, hero: pair[0], banners: pair[1], format: pair[2] };
+          });
+        }
       })();
     </script>
   </head>

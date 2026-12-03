@@ -1,3 +1,4 @@
+import { BaseUrl } from '../config/key';
 import { apiClient } from './apiClient';
 import { bannerSize, deliverBanner } from '../home/bannerFormat';
 import { getBannerImageUri, isBannerActive } from '../home/catalog';
@@ -307,12 +308,23 @@ const payloadFromPrefetch = (raw) => {
  * index.html starts both reads during HTML parse and preloads the first image.
  * This awaits that result. A cold call runs the two reads together, not one after the other.
  */
+const sameApi = (raw) => {
+  const expected = String(BaseUrl.base_url || '').replace(/\/*$/, '/');
+  const used = String(raw?.api || '').replace(/\/*$/, '/');
+  return Boolean(expected && used && expected === used);
+};
+
 export const getHomeHeroBanners = async () => {
   const pending = typeof window !== 'undefined' ? window.__AM_HERO_PREFETCH__ : null;
   if (pending) {
     try {
-      const built = payloadFromPrefetch(await pending);
-      if (built) return built;
+      const raw = await pending;
+      // Ignore a read started for a different host, so a staging build never
+      // keeps production banners.
+      if (sameApi(raw)) {
+        const built = payloadFromPrefetch(raw);
+        if (built) return built;
+      }
     } catch {
       /* The early read failed; fall through to the normal client. */
     }

@@ -1,8 +1,9 @@
 // Fallback when index.html did not start the hero read. It must preload the same
 // single format the carousel will request.
+import { BaseUrl } from '../config/key';
 import { deliverBanner, detectBannerFormat } from './bannerFormat';
 
-const API = 'https://ayurmuni.aimantra.info/';
+const API = String(BaseUrl.base_url || '').replace(/\/*$/, '/');
 
 function firstImage(json) {
   if (!json || json.success === false) return '';
@@ -44,6 +45,6 @@ if (typeof window !== 'undefined' && !window.__AM_HERO_PREFETCH__) {
   window.__AM_HERO_PREFETCH__ = Promise.all([hero, list, detectBannerFormat()]).then((pair) => {
     const image = deliverBanner(firstImage(pair[0]) || firstImage(pair[1]), pair[2]);
     if (image) preload(image, pair[2]);
-    return { hero: pair[0], banners: pair[1], format: pair[2] };
+    return { api: API, hero: pair[0], banners: pair[1], format: pair[2] };
   });
 }
