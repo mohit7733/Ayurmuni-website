@@ -25,11 +25,10 @@ const framesCached = (items) => {
   if (typeof window === 'undefined') return false;
   const urls = frameSources(items);
   if (!urls.length) return (items || []).some((item) => typeof item?.render === 'function');
-  return urls.some((src) => {
-    const img = new Image();
-    img.src = src;
-    return img.complete && img.naturalWidth > 0;
-  });
+  const src = urls[0];
+  const img = new Image();
+  img.src = src;
+  return img.complete && img.naturalWidth > 0;
 };
 
 const canHoverPointer = () =>
@@ -59,6 +58,7 @@ export default function BannerCarousel({
 }) {
   const T = { ...DEFAULT_COPY, ...copy };
   const [index, setIndex] = useState(initialIndex);
+  const [sidesReady, setSidesReady] = useState(false);
   const [hoverPaused, setHoverPaused] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
   const [ratio, setRatio] = useState(null);
@@ -148,9 +148,9 @@ export default function BannerCarousel({
     const mark = () => {
       if (alive) setFrameReady(true);
     };
-    // The centre slide (and the visible peek) start immediately. Later slides wait for idle
-    // so they do not compete with the hero image.
-    const eager = urls.slice(0, count > 1 ? 2 : 1);
+    // Only the centre slide starts now. The peek and the later slides wait until it has
+    // loaded, so they do not share bandwidth with the Largest Contentful Paint image.
+    const eager = urls.slice(0, 1);
     const preloaders = eager.map((src, index) => {
       const img = new Image();
       if (index === 0) img.fetchPriority = 'high';
@@ -366,14 +366,32 @@ export default function BannerCarousel({
                   aria-label={label}
                   tabIndex={on ? 0 : -1}
                 >
-                  <img
-                    src={item.image}
-                    alt=""
-                    decoding="async"
-                    loading={Math.abs(d) > 1 ? 'lazy' : 'eager'}
-                    fetchPriority={on ? 'high' : 'low'}
-                    onLoad={onImageLoad}
-                  />
+                  {on || sidesReady ? (
+                    <img
+                      src={item.image}
+                      alt=""
+                      width={item.imageWidth || 1000}
+                      height={item.imageHeight || 400}
+                      decoding={on ? 'auto' : 'async'}
+                      loading={on ? 'eager' : 'lazy'}
+                      fetchPriority={on ? 'high' : 'low'}
+                      ref={on ? (node) => {
+                        if (node?.complete && node.naturalWidth > 0) setSidesReady(true);
+                      } : undefined}
+                      onLoad={(event) => {
+                        onImageLoad(event);
+                        if (on) setSidesReady(true);
+                      }}
+                      onError={(event) => {
+                        const img = event.currentTarget;
+                        if (item.fallback && img.getAttribute('src') !== item.fallback) {
+                          img.src = item.fallback;
+                          return;
+                        }
+                        if (on) setSidesReady(true);
+                      }}
+                    />
+                  ) : null}
                 </button>
               )}
             </div>

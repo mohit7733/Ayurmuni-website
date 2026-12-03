@@ -25,6 +25,7 @@ import DiseaseSelectionModal from '../components/DiseaseSelectionModal';
 // TEMP hidden per Rohit — Health Lab section commented out below
 // import LabHomeBanner from '../components/LabHomeBanner';
 import { Utils } from '../common/utils';
+import { bannerSize, deliverBanner } from '../home/bannerFormat';
 import { formatRupee, getBannerImageUri, resolveImageUrl } from '../home/catalog';
 import { dietPlanPriceLabel } from '../payment/dietPurchase';
 import useBrands from '../hooks/useBrands';
@@ -616,7 +617,17 @@ export default function Home() {
   const bannerItems = useMemo(
     () =>
       (Array.isArray(banners) ? banners : [])
-        .map((item) => ({ ...item, image: getBannerImageUri(item) }))
+        .map((item) => {
+          const original = getBannerImageUri(item);
+          const size = bannerSize(original);
+          return {
+            ...item,
+            image: deliverBanner(original),
+            fallback: original,
+            imageWidth: size?.[0] || 1000,
+            imageHeight: size?.[1] || 400,
+          };
+        })
         .filter((item) => item.image),
     [banners],
   );
@@ -726,7 +737,7 @@ export default function Home() {
           onClick={() => handleCategoryPress(item)}
         >
           <span className="hm-service__tile" aria-hidden>
-            {image ? <img src={image} alt="" decoding="async" fetchPriority="high" /> : <Icon size={28} />}
+            {image ? <img src={image} alt="" width="56" height="56" decoding="async" loading="lazy" fetchPriority="low" /> : <Icon size={28} />}
             {soon ? <span className="hm-service__soon">Soon</span> : null}
           </span>
           <span className="hm-service__label">{item.name}</span>

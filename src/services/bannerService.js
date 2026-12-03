@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { bannerSize, deliverBanner } from '../home/bannerFormat';
 import { getBannerImageUri, isBannerActive } from '../home/catalog';
 
 const SCREEN_SERVICE_CODES = {
@@ -160,7 +161,17 @@ export const filterBannersForScreen = (banners, screen, serviceCategoryId) => {
 
 export const mapBannerCarouselItems = (banners) =>
   (Array.isArray(banners) ? banners : [])
-    .map((item) => ({ ...item, image: getBannerImageUri(item) }))
+    .map((item) => {
+      const original = getBannerImageUri(item);
+      const size = bannerSize(original);
+      return {
+        ...item,
+        image: deliverBanner(original),
+        fallback: original,
+        imageWidth: size?.[0] || 1000,
+        imageHeight: size?.[1] || 400,
+      };
+    })
     .filter((item) => item.image);
 
 const carouselFromRecords = (records, screen, serviceCategoryId) => {
@@ -266,12 +277,47 @@ export const getHeroBannerEvent = async () => {
   }
 };
 
+const payloadFromPrefetch = (raw) => {
+  if (!raw || (raw.hero == null && raw.banners == null)) return null;
+  const event = raw.hero?.data;
+  if (event && event !== false && typeof event === 'object') {
+    const banners = normalizeHeroEventToBanners(event).filter(isBannerActive);
+    if (banners.length) {
+      return {
+        success: true,
+        data: banners,
+        images: banners.map(getBannerImageUri).filter(Boolean),
+        event,
+      };
+    }
+  }
+  if (raw.banners == null) return null;
+  const records = toList(raw.banners?.data ?? raw.banners).filter(isBannerActive);
+  const filtered = filterBannersForScreen(records, 'home');
+  return {
+    success: true,
+    data: filtered,
+    images: filtered.map(getBannerImageUri).filter(Boolean),
+  };
+};
+
 /**
  * Homepage hero: the app's home screen uses the live hero event. When there is no live
  * event (or the call fails) the web keeps its previous customers/banners home set.
+ * index.html starts both reads during HTML parse and preloads the first image.
+ * This awaits that result. A cold call runs the two reads together, not one after the other.
  */
 export const getHomeHeroBanners = async () => {
-  const hero = await getHeroBannerEvent();
+  const pending = typeof window !== 'undefined' ? window.__AM_HERO_PREFETCH__ : null;
+  if (pending) {
+    try {
+      const built = payloadFromPrefetch(await pending);
+      if (built) return built;
+    } catch {
+      /* The early read failed; fall through to the normal client. */
+    }
+  }
+  const [hero, fallback] = await Promise.all([getHeroBannerEvent(), getBanners('home')]);
   if (hero.success && hero.data.length > 0) return hero;
-  return getBanners('home');
+  return fallback;
 };

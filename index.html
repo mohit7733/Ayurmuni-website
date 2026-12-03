@@ -20,10 +20,83 @@
     <meta property="og:image" content="/images/FinalLogo.webp" />
     <meta name="twitter:card" content="summary" />
     <title>Ayurmuni — Ayurveda consultations, medicines &amp; wellness</title>
-    <link rel="preconnect" href="" crossorigin />
+    <link rel="preconnect" href="https://ayurmuni.aimantra.info" crossorigin />
     <link rel="preconnect" href="https://sdk.cashfree.com" crossorigin />
     <link rel="preconnect" href="https://ayurmuni.s3.ap-south-1.amazonaws.com" />
     <link rel="preload" href="/fonts/Satoshi-Bold.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      (function () {
+        var API = 'https://ayurmuni.aimantra.info/';
+        var OPTIMIZED = {
+          'e9fc58ca15c349aca8eb6bf3cd4d4740.png': 1,
+          '8bb5fe8d3cdd4f61aa860f2048cc8e4b.png': 1,
+          'f8144671262047169c1bfde5393d28df.jpeg': 1
+        };
+        function firstImage(json) {
+          if (!json || json.success === false) return '';
+          var data = json.data;
+          var media = data && data.media;
+          if (media && media.length) {
+            for (var i = 0; i < media.length; i++) {
+              var item = media[i];
+              var kind = String((item && item.media_type) || 'image').toLowerCase();
+              if (item && item.media_url && kind === 'image') return item.media_url;
+            }
+          }
+          var list = Array.isArray(data) ? data : [];
+          for (var j = 0; j < list.length; j++) {
+            var row = list[j];
+            var url = row && (row.image_url || row.media_url || row.banner_url);
+            if (url) return url;
+          }
+          return '';
+        }
+        function webpOk() {
+          try {
+            var canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 1;
+            return canvas.toDataURL('image/webp').indexOf('data:image/webp') === 0;
+          } catch (error) {
+            return false;
+          }
+        }
+        window.__AM_IMAGE_FORMAT_PROMISE__ = new Promise(function (resolve) {
+          var probe = new Image();
+          function finish(format) {
+            window.__AM_IMAGE_FORMAT__ = format;
+            resolve(format);
+          }
+          probe.onload = function () { finish(probe.width > 0 ? 'avif' : (webpOk() ? 'webp' : 'png')); };
+          probe.onerror = function () { finish(webpOk() ? 'webp' : 'png'); };
+          probe.src = 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADybWV0YQAAAAAAAAAoaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAGxpYmF2aWYAAAAADnBpdG0AAAAAAAEAAAAeaWxvYwAAAABEAAABAAEAAAABAAABGgAAAB0AAAAoaWluZgAAAAAAAQAAABppbmZlAgAAAAABAABhdjAxQ29sb3IAAAAAamlwcnAAAABLaXBjbwAAABRpc3BlAAAAAAAAAAIAAAACAAAAEHBpeGkAAAAAAwgICAAAAAxhdjFDgQ0MAAAAABNjb2xybmNseAABAAEAAQAAAAAXaXBtYQAAAAAAAAABAAEEAQKDBAAAACVtZGF0EgAKCBgANogQEAwgMg8f8D///8WfhwB8+ErK42A=';
+        });
+        function deliver(url, format) {
+          if (!url || !format || format === 'png') return url;
+          var name = url.split('?')[0].split('/').pop();
+          if (!OPTIMIZED[name]) return url;
+          return url.replace(/\.(png|jpe?g)(?=($|\?))/i, format === 'avif' ? '.avif' : '.webp');
+        }
+        function preload(url, format) {
+          if (!url || window.__AM_LCP_URL__) return;
+          window.__AM_LCP_URL__ = url;
+          var link = document.createElement('link');
+          link.rel = 'preload';
+          link.as = 'image';
+          link.href = url;
+          if (format === 'avif' || format === 'webp') link.type = 'image/' + format;
+          link.setAttribute('fetchpriority', 'high');
+          document.head.appendChild(link);
+        }
+        var headers = { Accept: 'application/json' };
+        var hero = fetch(API + 'banners/events/?mode=production&scope=hero', { headers: headers }).then(function (r) { return r.json(); }).catch(function () { return null; });
+        var list = fetch(API + 'customers/banners/', { headers: headers }).then(function (r) { return r.json(); }).catch(function () { return null; });
+        window.__AM_HERO_PREFETCH__ = Promise.all([hero, list, window.__AM_IMAGE_FORMAT_PROMISE__]).then(function (pair) {
+          var image = deliver(firstImage(pair[0]) || firstImage(pair[1]), pair[2]);
+          if (image) preload(image, pair[2]);
+          return { hero: pair[0], banners: pair[1], format: pair[2] };
+        });
+      })();
+    </script>
   </head>
   <body>
     <noscript>Ayurmuni needs JavaScript enabled to run. Please enable it in your browser settings.</noscript>
