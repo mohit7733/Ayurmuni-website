@@ -34,7 +34,7 @@ function spaRouteHtml(routes) {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, __dirname, '');
-  const apiTarget = String(env.VITE_API_BASE || 'https://ayurmuni.aimantra.info/')
+  const apiTarget = String(env.VITE_API_BASE || 'https://ayurmuniproduction.aimantra.info/')
     .replace(/\/+$/, '');
 
   return {
