@@ -5,6 +5,7 @@ import {
   doctorDisplayName,
   doctorExperience,
   doctorFeeLabel,
+  doctorHasOpenSlots,
   doctorImage,
   doctorLocation,
   doctorQualification,
@@ -55,6 +56,7 @@ function DoctorCard({ item, fallbackSpeciality, index }) {
   const reviewCount = Number(item?.total_reviews || item?.review_count || 0);
   const verified = Boolean(item?.is_verified);
   const dietitian = isDietitian(item);
+  const available = doctorHasOpenSlots(item);
   const tags = focusTags(item, credential);
   const fav = useDoctorFavFlag(item);
 
@@ -100,7 +102,7 @@ function DoctorCard({ item, fallbackSpeciality, index }) {
       </div>
 
       <div className="hm-doc-card__body">
-        {(rating || verified || dietitian) ? (
+        {(rating || verified || dietitian || available) ? (
           <div className="hm-doc-card__chips">
             {rating ? (
               <span className="hm-doc-card__chip">
@@ -113,6 +115,12 @@ function DoctorCard({ item, fallbackSpeciality, index }) {
               <span className="hm-doc-card__chip hm-doc-card__chip--verified">
                 <BadgeCheck size={12} aria-hidden />
                 Verified
+              </span>
+            ) : null}
+            {available ? (
+              <span className="hm-doc-card__chip hm-doc-card__chip--available">
+                <i className="hm-doc-card__avail-dot" aria-hidden />
+                Available
               </span>
             ) : null}
             {dietitian ? <DietitianBadge doctor={item} visible /> : null}

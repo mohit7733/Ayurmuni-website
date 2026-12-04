@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Award, Calendar, Check, HeartPulse, Leaf, ShieldCheck, Sparkles, Star, Stethoscope } from "lucide-react";
+import { ArrowLeft, Award, Check, HeartPulse, ShieldCheck, Sparkles, Stethoscope } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import AppShell from "../components/AppShell";
-import { Button, EmptyState, ErrorState, SkeletonGrid } from "../components/ui";
-import { formatPlanMoney, getPlanTheme, isCarePlan, planCta, planDiscount, planDuration, railThemeTones, themeStyle } from "../packages/planTheme";
+import DummyOfferCard from "../components/DummyOfferCard";
 import PackagePaymentModal from "../components/PackagePaymentModal";
-import usePackagePurchase from "../hooks/usePackagePurchase";
-import { requireAuth } from "../services/guestAuth";
+import { EmptyState, ErrorState, Rail, RailItem, SkeletonGrid } from "../components/ui";
 import useLoggedIn from "../hooks/useLoggedIn";
+import usePackagePurchase from "../hooks/usePackagePurchase";
+import { railThemeTones } from "../packages/planTheme";
+import { requireAuth } from "../services/guestAuth";
 import { loadPackageKinds, loadPackagesWithStatus } from "../services/packageService";
 import "../design/pages/packages-premium.css";
 
 const TRUST = ["Experienced practitioners", "Personalised guidance", "Care led by experts"];
-const MAX_LIST = 4;
 
 const iconFor = (name) => {
   const label = String(name || "").toLowerCase();
@@ -20,94 +20,6 @@ const iconFor = (name) => {
   if (label.includes("personal") || label.includes("diet") || label.includes("wellness")) return HeartPulse;
   return Sparkles;
 };
-
-function PlanCard({ item, busy, onAction, highlight = false, tone = 0 }) {
-  const [imageFailed, setImageFailed] = useState(false);
-  const care = isCarePlan(item);
-  const discount = planDiscount(item);
-  const lines = item.includes || [];
-  const shown = lines.slice(0, MAX_LIST);
-  const extra = lines.length - shown.length;
-  const detailPath = `/packages/${encodeURIComponent(item.id)}`;
-  const saving = item.mrp > item.price ? item.mrp - item.price : 0;
-  const banner = Boolean(item.image) && !imageFailed;
-
-  return (
-    <article
-      className={`pp-card${highlight ? " is-highlight" : ""}`}
-      style={themeStyle(getPlanTheme(item, tone))}
-      aria-label={item.name}
-    >
-      <div className="pp-card__banner" aria-hidden>
-        {banner ? (
-          <img
-            src={item.image}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            onError={() => setImageFailed(true)}
-          />
-        ) : (
-          <div className="pp-card__fall">
-            <Leaf size={26} strokeWidth={1.5} />
-            <span>AyurMuni Care</span>
-          </div>
-        )}
-        <span className="pp-card__shade" />
-        <div className="pp-card__flags">
-          {care ? (
-            <span className="pp-card__badge"><Star size={10} aria-hidden /> Care plan</span>
-          ) : (
-            <span className="pp-card__badge is-quiet">{item.group || "Plan"}</span>
-          )}
-          {discount > 0 ? <span className="pp-card__off">{discount}% OFF</span> : null}
-        </div>
-      </div>
-
-      <div className="pp-card__content">
-        <h3 className="pp-card__name">
-          <Link className="pp-card__link" to={detailPath}>
-            {item.name}
-          </Link>
-        </h3>
-        <p className="pp-card__dur">
-          <Calendar size={11} aria-hidden />
-          {planDuration(item)}
-        </p>
-
-        {shown.length ? (
-          <ul className="pp-card__list">
-            {shown.map((line, index) => (
-              <li key={`${line}-${index}`}>
-                <Check size={12} strokeWidth={3} aria-hidden />
-                <span>{line}</span>
-              </li>
-            ))}
-            {extra > 0 ? <li className="pp-card__more">+{extra} more benefits</li> : null}
-          </ul>
-        ) : null}
-
-        <div className="pp-card__price">
-          <div className="pp-card__price-main">
-            <strong>{formatPlanMoney(item.price)}</strong>
-            {item.mrp > item.price ? <s>{formatPlanMoney(item.mrp)}</s> : null}
-          </div>
-          {saving > 0 ? <span className="pp-card__save">Save {formatPlanMoney(saving)}</span> : null}
-        </div>
-
-        <button
-          type="button"
-          className="pp-card__cta"
-          disabled={busy}
-          onClick={() => onAction(item)}
-        >
-          {busy ? "Please wait..." : planCta(item)}
-          {!busy ? <ArrowRight size={14} aria-hidden /> : null}
-        </button>
-      </div>
-    </article>
-  );
-}
 
 export default function Packages() {
   const navigate = useNavigate();
@@ -168,17 +80,7 @@ export default function Packages() {
   const onPurchased = useCallback(async () => {
     await load({ silent: true });
   }, [load]);
-  const { start: buyPlan, busyId: buyingId, sheet: paymentSheet } = usePackagePurchase({ onPurchased });
-
-  const onAction = (item) => {
-    if (!isCarePlan(item)) {
-      requireAuth("Sign in to book a consultation.").then((ok) => {
-        if (ok) navigate("/consult");
-      });
-      return;
-    }
-    buyPlan(item);
-  };
+  const { sheet: paymentSheet } = usePackagePurchase({ onPurchased });
 
   const talkToTeam = () => {
     requireAuth("Sign in to talk to our care team.").then((ok) => {
@@ -228,13 +130,9 @@ export default function Packages() {
         {!loading && !error
           ? groups.map((group) => {
               const Icon = iconFor(group.name);
-              const highlightId = group.plans.reduce((best, plan) => {
-                if (!best) return plan.id;
-                const current = group.plans.find((entry) => entry.id === best);
-                return planDiscount(plan) > planDiscount(current) ? plan.id : best;
-              }, group.plans[0]?.id);
+              const tones = railThemeTones(group.plans);
               return (
-                <section className="pp-group" key={group.id} aria-labelledby={`pp-${group.id}`}>
+                <section className="pp-group pp-group--rail" key={group.id} aria-labelledby={`pp-${group.id}`}>
                   <header className="pp-group__head">
                     <span className="pp-group__icon"><Icon size={16} aria-hidden /></span>
                     <div className="pp-group__titles">
@@ -245,20 +143,20 @@ export default function Packages() {
                       <p>{group.description || "Plans in this category."}</p>
                     </div>
                   </header>
-                  <div className="pp-grid" data-count={Math.min(group.plans.length, 4)}>
-                    {(() => {
-                      const tones = railThemeTones(group.plans);
-                      return group.plans.map((item, index) => (
-                        <PlanCard
-                          key={item.id}
-                          item={item}
-                          tone={tones[index]}
-                          busy={buyingId === item.id}
-                          onAction={onAction}
-                          highlight={item.id === highlightId && planDiscount(item) > 0}
-                        />
-                      ));
-                    })()}
+                  {/* Same compact rail cards as homepage Care Plan Packages. */}
+                  <div className="pp-plan-band">
+                    <Rail label={group.name} className="pp-package-rail" auto={group.plans.length > 1} interval={3200} controls={group.plans.length > 1}>
+                      {group.plans.map((item, index) => (
+                        <RailItem key={item.id}>
+                          <DummyOfferCard
+                            item={item}
+                            kind="package"
+                            tone={tones[index]}
+                            onClick={() => navigate(`/packages/${encodeURIComponent(item.id)}`)}
+                          />
+                        </RailItem>
+                      ))}
+                    </Rail>
                   </div>
                 </section>
               );
@@ -273,7 +171,7 @@ export default function Packages() {
             <strong>Not sure where to start?</strong>
             <span>Our care team can help you find the right plan.</span>
           </span>
-          <span className="pp-help__action">Talk to our team <ArrowRight size={15} aria-hidden /></span>
+          <span className="pp-help__action">Talk to our team</span>
         </button>
       </section>
     </AppShell>

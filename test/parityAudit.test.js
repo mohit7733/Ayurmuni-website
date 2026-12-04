@@ -229,6 +229,7 @@ describe('doctor card helpers', () => {
 
   it('never shows admin approval strings as availability', () => {
     expect(getDoctorAvailabilityLabel({ has_availability: true })).toBe('Available');
+    expect(getDoctorAvailabilityLabel({ available_slots_count: 3 })).toBe('Available');
     expect(getDoctorAvailabilityLabel({ availability_status: 'approved' })).toBe('Unavailable');
     expect(getDoctorAvailabilityLabel({ availability_status: 'Few slots left' })).toBe('Limited slots');
     expect(getDoctorAvailabilityLabel({})).toBe('Unavailable');

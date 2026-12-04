@@ -140,14 +140,18 @@ export const doctorImage = (item) => {
   return nested ? doctorImage(nested) : '';
 };
 
+/** True when list/detail payload says the doctor has bookable slots. */
+export const doctorHasOpenSlots = (item) => {
+  if (!item || typeof item !== 'object') return false;
+  if (item.has_availability === true || item.is_available === true) return true;
+  if (Number(item.available_slots_count) > 0) return true;
+  return String(item.availability_status || '').toLowerCase() === 'available';
+};
+
 /** Patient-facing availability only: never show admin approval strings (port of app getDoctorAvailabilityLabel). */
 const APPROVAL_STATUS_RE = /not\s*approved|unapproved|pending\s*approval|rejected|inactive|disabled/i;
 export const getDoctorAvailabilityLabel = (item, available) => {
-  const isAvailable =
-    available ??
-    (item?.has_availability === true ||
-      item?.is_available === true ||
-      String(item?.availability_status || '').toLowerCase() === 'available');
+  const isAvailable = available ?? doctorHasOpenSlots(item);
   if (isAvailable) return 'Available';
   const raw = String(item?.availability_status || item?.availability || '').trim();
   if (!raw || APPROVAL_STATUS_RE.test(raw)) return 'Unavailable';

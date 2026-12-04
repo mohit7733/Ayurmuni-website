@@ -115,20 +115,32 @@ export const loadHomeDoctors = async (healthDiseaseId, api) => {
   return parseDoctorList(await api.getDoctorsBrowse());
 };
 
+/** Suggested diet plans, then browse — browse is public so guests/logged-out still get a rail. */
 export const loadDietPlansForHome = async (healthDiseaseId, api) => {
   const toCards = (response) =>
     normalizeDietPlanList(response).map(mapDietPlanForHome).filter((item) => item.id);
-  try {
-    const res = healthDiseaseId
-      ? await api.getSuggestedDietPlans({ health_disease_id: healthDiseaseId })
-      : await api.getDietPlansBrowse();
-    if (res?.success === false) {
-      if (healthDiseaseId) {
-        return toCards(await api.getDietPlansBrowse({ health_disease_id: healthDiseaseId }));
-      }
-      return [];
+
+  if (healthDiseaseId) {
+    try {
+      const suggested = toCards(
+        await api.getSuggestedDietPlans({ health_disease_id: healthDiseaseId }),
+      );
+      if (suggested.length > 0) return suggested;
+    } catch {
+      // browse fallback below
     }
-    return toCards(res);
+    try {
+      const diseaseBrowse = toCards(
+        await api.getDietPlansBrowse({ health_disease_id: healthDiseaseId }),
+      );
+      if (diseaseBrowse.length > 0) return diseaseBrowse;
+    } catch {
+      // unfiltered browse below
+    }
+  }
+
+  try {
+    return toCards(await api.getDietPlansBrowse());
   } catch {
     return [];
   }

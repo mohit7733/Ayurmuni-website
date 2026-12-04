@@ -237,7 +237,9 @@ export default function Diet() {
   const listFilters = useMemo(
     () => ({
       search: debounced || undefined,
-      health_category_id: !healthDiseaseId && healthCategoryId ? healthCategoryId : undefined,
+      // Top-level health concerns (homepage / this page tiles) are categories.
+      // patients/diet-plans/?health_category_id=… returns [] for those ids, so we only
+      // send disease filters to the API and load the full diet catalog for a category.
       health_disease_id: healthDiseaseId || undefined,
       min_rating: ratingFilter !== ALL ? ratingFilter : undefined,
       sort: ['popularity', 'latest', 'rating'].includes(sortFilter)
@@ -246,13 +248,7 @@ export default function Diet() {
           : sortFilter
         : undefined,
     }),
-    [
-      ratingFilter,
-      debounced,
-      sortFilter,
-      healthCategoryId,
-      healthDiseaseId,
-    ],
+    [ratingFilter, debounced, sortFilter, healthDiseaseId],
   );
 
   const { plans, loadingList, loadingMore, hasMore, loadMore } = useDietPlans({
@@ -622,7 +618,7 @@ export default function Diet() {
                     label={item.name}
                     onClick={() =>
                       navigate(
-                        `/diet?category=${encodeURIComponent(item.id)}&name=${encodeURIComponent(item.name)}`,
+                        `/diet?view=all&category=${encodeURIComponent(item.id)}&name=${encodeURIComponent(item.name)}`,
                       )
                     }
                   />

@@ -232,6 +232,44 @@
     0 16px 34px -24px rgba(11, 65, 54, 0.28);
 }
 
+/* Compact homepage-style package rail (pp-rail cards, not stretched pp-card). */
+.pp-group--rail {
+  gap: 12px;
+  padding: 14px 14px 10px;
+}
+
+.pp-plan-band {
+  min-width: 0;
+}
+
+.pp-package-rail.am-rail {
+  margin: 0;
+  padding: 2px 4px 8px 0;
+  gap: 12px;
+}
+
+.pp-package-rail > .am-rail__item {
+  flex: 0 0 clamp(220px, 42vw, 268px);
+  width: clamp(220px, 42vw, 268px);
+  align-self: stretch;
+  display: flex;
+}
+
+.pp-package-rail > .am-rail__item > .pp-rail {
+  width: 100%;
+}
+
+@media (max-width: 560px) {
+  .pp-group--rail {
+    padding: 12px 10px 8px;
+  }
+
+  .pp-package-rail > .am-rail__item {
+    flex-basis: 230px;
+    width: 230px;
+  }
+}
+
 .pp-group__head {
   display: flex;
   align-items: flex-start;

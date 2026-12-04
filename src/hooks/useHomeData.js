@@ -274,10 +274,8 @@ export default function useHomeData() {
         loadProducts: (ids, categoriesP) =>
           load('products', () => loadSuggestedCatalogWhenReady('products', ids, categoriesP, catalogApi)),
         loadYoga: (ids) => load('yoga', () => loadYogaForHome(firstDiseaseId(ids), catalogApi)),
-        loadDiet: async (ids) => {
-          if (!(await isAuthenticated())) return [];
-          return load('diet', () => loadDietPlansForHome(firstDiseaseId(ids), catalogApi));
-        },
+        // Browse diet plans are public; do not gate this rail on login (suggested still used when possible).
+        loadDiet: (ids) => load('diet', () => loadDietPlansForHome(firstDiseaseId(ids), catalogApi)),
       },
       { isCurrent },
     );

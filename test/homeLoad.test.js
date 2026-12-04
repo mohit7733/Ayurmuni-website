@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   launchHomeRequests,
   loadCatalogFallback,
+  loadDietPlansForHome,
   loadHomeDoctors,
   loadSuggestedCatalogWhenReady,
   resetHomeRequestMemo,
@@ -53,6 +54,59 @@ describe('suggested doctors', () => {
     const list = await loadHomeDoctors('d1', api);
     expect(list).toHaveLength(1);
     expect(api.getDoctorsBrowse).toHaveBeenCalledOnce();
+  });
+});
+
+describe('suggested diet plans', () => {
+  const plan = (id, name) => ({ id, name });
+
+  it('keeps the suggested list and does not call browse', async () => {
+    const api = {
+      getSuggestedDietPlans: vi.fn(async () => ({ data: [plan('1', 'Kapha Reset')] })),
+      getDietPlansBrowse: vi.fn(),
+    };
+    const list = await loadDietPlansForHome('d1', api);
+    expect(list.map((item) => item.name)).toEqual(['Kapha Reset']);
+    expect(api.getDietPlansBrowse).not.toHaveBeenCalled();
+  });
+
+  it('browses after suggested comes back empty', async () => {
+    const order = [];
+    const api = {
+      getSuggestedDietPlans: vi.fn(async () => {
+        order.push('suggested');
+        return { data: [] };
+      }),
+      getDietPlansBrowse: vi.fn(async (params) => {
+        order.push(params?.health_disease_id || 'all');
+        return { data: [plan('2', 'Pitta Calm')] };
+      }),
+    };
+    const list = await loadDietPlansForHome('d1', api);
+    expect(order).toEqual(['suggested', 'd1']);
+    expect(list[0].id).toBe('2');
+  });
+
+  it('browses when suggested fails or auth is missing', async () => {
+    const api = {
+      getSuggestedDietPlans: vi.fn(async () => {
+        throw new Error('401');
+      }),
+      getDietPlansBrowse: vi.fn(async () => ({ data: [plan('3', 'Vata Balance')] })),
+    };
+    const list = await loadDietPlansForHome('d1', api);
+    expect(list.map((item) => item.name)).toEqual(['Vata Balance']);
+    expect(api.getDietPlansBrowse).toHaveBeenCalled();
+  });
+
+  it('loads the public browse list when there is no disease id', async () => {
+    const api = {
+      getSuggestedDietPlans: vi.fn(),
+      getDietPlansBrowse: vi.fn(async () => ({ data: [plan('4', 'Seasonal')] })),
+    };
+    const list = await loadDietPlansForHome(null, api);
+    expect(api.getSuggestedDietPlans).not.toHaveBeenCalled();
+    expect(list[0].id).toBe('4');
   });
 });
 
