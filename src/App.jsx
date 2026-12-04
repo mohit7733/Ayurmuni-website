@@ -363,21 +363,51 @@ export default function App() {
                       path="/consult/doctors/:doctorId"
                       element={<DoctorProfile />}
                     />
+                    {/* Public browse + detail pages: guests can view; account actions
+                        (add to cart, buy, book/confirm, play video, wishlist) ask for login. */}
+                    <Route
+                      path="/consult/doctors/:doctorId/slots"
+                      element={<DoctorSlot />}
+                    />
+                    <Route path="/products" element={<Products />} />
+                    <Route path="/products/top" element={<TopCategories />} />
+                    <Route
+                      path="/products/category"
+                      element={<CategoryProducts />}
+                    />
+                    <Route
+                      path="/products/:variantId"
+                      element={<ProductDetails />}
+                    />
+                    <Route path="/medicines" element={<Medicines />} />
+                    <Route
+                      path="/medicines/category"
+                      element={<CategoryProducts />}
+                    />
+                    <Route
+                      path="/medicines/:variantId"
+                      element={<MedicineDetails />}
+                    />
+                    <Route path="/yoga" element={<Yoga />} />
+                    <Route path="/yoga/:sessionId" element={<YogaSession />} />
+                    <Route path="/reviews" element={<ReviewPage />} />
+                    <Route path="/reviews/gallery" element={<ReviewGallery />} />
+                    <Route path="/search" element={<ProductSearch />} />
+                    <Route path="/packages" element={<Packages />} />
+                    <Route path="/packages/:packageId" element={<PackageDetails />} />
+                    <Route path="/panchakarma" element={<Panchakarma />} />
+                    <Route path="/diet" element={<Diet />} />
+                    <Route path="/diet/weekly" element={<WeeklyMeal />} />
+                    <Route path="/diet/:planId/weekly" element={<WeeklyMeal />} />
+                    <Route path="/diet/:planId" element={<DietPlan />} />
+                    <Route
+                      path="/diet/:planId/meals/:mealId"
+                      element={<MealDetails />}
+                    />
+                    <Route path="/mentor" element={<MentorProfile />} />
 
                     <Route element={<RequireAuth />}>
                       <Route path="/notifications" element={<Notifications />} />
-                      <Route path="/products" element={<Products />} />
-                      <Route path="/products/top" element={<TopCategories />} />
-                      <Route
-                        path="/products/category"
-                        element={<CategoryProducts />}
-                      />
-                      <Route
-                        path="/products/:variantId"
-                        element={<ProductDetails />}
-                      />
-                      <Route path="/reviews" element={<ReviewPage />} />
-                      <Route path="/reviews/gallery" element={<ReviewGallery />} />
                       <Route path="/cart" element={<Cart />} />
                       <Route path="/checkout" element={<Checkout />} />
                       <Route path="/payment/return" element={<PaymentReturn />} />
@@ -386,10 +416,6 @@ export default function App() {
                         element={<OrderConfirmation />}
                       />
                       <Route path="/consult/history" element={<ConsultHistory />} />
-                      <Route
-                        path="/consult/doctors/:doctorId/slots"
-                        element={<DoctorSlot />}
-                      />
                       <Route
                         path="/consult/doctors/:doctorId/pay"
                         element={<ConsultPay />}
@@ -418,7 +444,6 @@ export default function App() {
                         element={<NotificationSettings />}
                       />
                       <Route path="/location-picker" element={<LocationPicker />} />
-                      <Route path="/mentor" element={<MentorProfile />} />
                       <Route path="/mentor/consult" element={<ConsultMentor />} />
                       <Route path="/mentor/checkout" element={<MentorCheckout />} />
                       <Route path="/mentor/order" element={<MentorOrder />} />
@@ -507,16 +532,8 @@ export default function App() {
                         path="/profile/video/:appointmentId"
                         element={<VideoCall />}
                       />
-                      <Route path="/medicines" element={<Medicines />} />
-                      <Route
-                        path="/medicines/category"
-                        element={<CategoryProducts />}
-                      />
                       {/* Health Lab disabled per Rohit
                   <Route path="/labs" element={<OrangeLab />} /> */}
-                      <Route path="/packages" element={<Packages />} />
-                      <Route path="/packages/:packageId" element={<PackageDetails />} />
-                      <Route path="/panchakarma" element={<Panchakarma />} />
                       <Route
                         path="/medicines/prescription"
                         element={<PrescriptionUpload />}
@@ -533,21 +550,6 @@ export default function App() {
                         path="/medicines/order-status"
                         element={<OrderStatus />}
                       />
-                      <Route
-                        path="/medicines/:variantId"
-                        element={<MedicineDetails />}
-                      />
-                      <Route path="/yoga" element={<Yoga />} />
-                      <Route path="/yoga/:sessionId" element={<YogaSession />} />
-                      <Route path="/diet" element={<Diet />} />
-                      <Route path="/diet/weekly" element={<WeeklyMeal />} />
-                      <Route path="/diet/:planId/weekly" element={<WeeklyMeal />} />
-                      <Route path="/diet/:planId" element={<DietPlan />} />
-                      <Route
-                        path="/diet/:planId/meals/:mealId"
-                        element={<MealDetails />}
-                      />
-                      <Route path="/search" element={<ProductSearch />} />
                     </Route>
                     <Route path="*" element={<NotFound />} />
                   </Routes>

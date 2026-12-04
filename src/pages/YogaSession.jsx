@@ -21,6 +21,8 @@ import {
 } from '../components/detail/Detail';
 import yogaPosterImg from '/images/login/8.webp';
 import { getYogaSessionDetail } from '../services/yogaService';
+import { readAuthenticated, requireLogin } from '../services/guestAuth';
+import { PENDING_ACTION, takePendingAction } from '../services/pendingAction';
 import {
   getYogaInstructor,
   getYogaSessionBreakdown,
@@ -102,9 +104,19 @@ export default function YogaSession() {
       : Y.fallbackLede;
   const view = useMemo(() => yogaView(session), [session]);
 
-  const playFrom = (startSeconds) => {
+  // Guests may read the session; playback asks for login and resumes after it.
+  const ensureCanPlay = () =>
+    requireLogin('Please login to play this video', {
+      pendingAction: {
+        type: PENDING_ACTION.PLAY_YOGA,
+        sessionId: String(sessionId || routeItem?.id || ''),
+      },
+    });
+
+  const playFrom = async (startSeconds) => {
     const video = videoRef.current;
     if (!video) return;
+    if (!(await ensureCanPlay())) return;
     if (Number.isFinite(startSeconds)) video.currentTime = Math.max(0, startSeconds);
     const token = ++playToken.current;
     video.play().then(() => {
@@ -128,6 +140,31 @@ export default function YogaSession() {
     setActiveIndex(index);
     playFrom(item.startSeconds);
   };
+
+  // Native <video controls> can start playback too: stop it for guests and ask for login.
+  const onVideoPlay = () => {
+    if (!readAuthenticated()) {
+      const video = videoRef.current;
+      if (video && !video.paused) video.pause();
+      setPlaying(false);
+      ensureCanPlay();
+      return;
+    }
+    setPlaying(true);
+  };
+
+  // Back from login with "play" pending: start the video once it is on the page.
+  const resumedRef = useRef(false);
+  useEffect(() => {
+    if (resumedRef.current || loading || !videoUri || !videoRef.current) return;
+    if (!readAuthenticated()) return;
+    const pending = takePendingAction({ matcher: PENDING_ACTION.PLAY_YOGA });
+    if (!pending) return;
+    resumedRef.current = true;
+    if (pending.sessionId && sessionId && String(pending.sessionId) !== String(sessionId)) return;
+    playFrom();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- resume once per visit
+  }, [loading, videoUri, sessionId]);
 
   const quickFacts = (
     <DetailCard id="yoga-about" title={Y.quickFacts} icon={Flower2} className="yg-session-facts">
@@ -186,7 +223,7 @@ export default function YogaSession() {
                     controls
                     playsInline
                     preload="metadata"
-                    onPlay={() => setPlaying(true)}
+                    onPlay={onVideoPlay}
                     onPause={() => setPlaying(false)}
                     onEnded={() => setPlaying(false)}
                   />

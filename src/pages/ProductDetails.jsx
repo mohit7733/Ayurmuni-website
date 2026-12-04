@@ -51,6 +51,8 @@ import {
 } from '../services/productService';
 import { isItemWishlisted, subscribeWishlist, toggleWishlistItem } from '../product/wishlistSync';
 import { requireAuth } from '../services/guestAuth';
+import { PENDING_ACTION } from '../services/pendingAction';
+import useResumePendingCartAction from '../hooks/useResumePendingCartAction';
 import { findReviewableProductOrder } from '../services/reviewService';
 import { showPrescriptionRequired } from '../services/prescriptionGate';
 import { showSuccessToast } from '../config/key';
@@ -482,32 +484,54 @@ export default function ProductDetails({ medicine = false } = {}) {
     setQty(next > 0 ? next : 1);
   };
 
-  const addToCart = async (goToCart = false) => {
-    if (!(await requireAuth('Please login to add items to cart'))) return;
-    if (!cartVariantId) return;
-    const addQty = Math.max(1, Number(qty) || 1);
+  const addToCart = async (goToCart = false, quantityOverride) => {
+    const addQty = Math.max(1, Number(quantityOverride ?? qty) || 1);
+    if (
+      !(await requireAuth('Please login to add items to cart', {
+        pendingAction: {
+          type: goToCart ? PENDING_ACTION.BUY_NOW : PENDING_ACTION.ADD_TO_CART,
+          variantId: cartVariantId,
+          quantity: addQty,
+        },
+      }))
+    ) {
+      return false;
+    }
+    if (!cartVariantId) return false;
     // Same order as View Cart: Rx gate before stock on add/increase.
     if (isPrescriptionRequired(active) || isPrescriptionRequired(product)) {
       showPrescriptionRequired({
         variantId: cartVariantId,
         productName: product?.name || active?.name,
       });
-      return;
+      return false;
     }
     const block = getAddQtyBlockMessage(active, addQty);
     if (block) {
       showSuccessToast(block, 'error');
-      return;
+      return false;
     }
     setPendingCta(goToCart ? 'buy' : 'add');
     const ok = await syncCartQuantity({ ...active, variant_id: cartVariantId }, addQty);
     setPendingCta(null);
     if (!ok) {
       showSuccessToast('Try again to add into cart', 'error');
-      return;
+      return false;
     }
     if (goToCart) navigate('/cart');
+    return true;
   };
+
+  // Back from login after Add to cart / Buy now on this product: finish that action once.
+  useResumePendingCartAction({
+    variantId: cartVariantId,
+    ready: Boolean(product) && !loading,
+    resume: async (pending) => {
+      const quantity = Math.max(1, Number(pending.quantity) || 1);
+      setQty(quantity);
+      return addToCart(false, quantity);
+    },
+  });
 
   const toggleWish = async () => {
     if (wishBusy) return;

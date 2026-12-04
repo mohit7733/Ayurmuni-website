@@ -5,6 +5,7 @@ import {
   currentLocationPath,
   rememberReturnPath,
 } from './authReturn';
+import { rememberPendingAction } from './pendingAction';
 import * as ProfileServices from './profileService';
 
 export const ACCESS_KEYS = {
@@ -123,17 +124,28 @@ export function navigateToCompleteDetails(message) {
   });
 }
 
+/**
+ * options (optional):
+ * - pendingAction: action to resume on return, e.g. { type: 'add_to_cart', variantId }
+ * - returnTo: page (pathname + search) to return to after login; defaults to the current page.
+ */
 export async function requireAuth(
   message = 'Complete your details to proceed',
+  options = {},
 ) {
+  const opts = options && typeof options === 'object' ? options : {};
   if (!(await isAuthenticated())) {
-    navigateToLogin('Please verify OTP to continue');
+    if (opts.pendingAction) rememberPendingAction(opts.pendingAction);
+    navigateToLogin('Please verify OTP to continue', opts.returnTo);
     return false;
   }
 
   if (await isGuestUser()) {
     const { isComplete } = await resolveAccessLikeProfile();
     if (isComplete) return true;
+    // OTP-verified but profile incomplete: remember the action for after the profile step.
+    if (opts.pendingAction) rememberPendingAction(opts.pendingAction);
+    if (opts.returnTo) rememberReturnPath(opts.returnTo);
 
     const guestMessage =
       !message || /login/i.test(message)
@@ -144,6 +156,20 @@ export async function requireAuth(
   }
 
   return true;
+}
+
+/**
+ * Login-only gate for actions on public pages (e.g. playing a yoga video). Unlike requireAuth it
+ * does not send OTP-verified users with an incomplete profile to complete-details, so signed-in
+ * users keep the same experience they had before the page became public.
+ * Returns true when a session exists (token present).
+ */
+export async function requireLogin(message = 'Please login to continue', options = {}) {
+  if (await isAuthenticated()) return true;
+  const opts = options && typeof options === 'object' ? options : {};
+  if (opts.pendingAction) rememberPendingAction(opts.pendingAction);
+  navigateToLogin(message, opts.returnTo);
+  return false;
 }
 
 export async function resolveAccessLikeProfile() {

@@ -152,6 +152,29 @@ const isAuthenticationFailed = (payload) => authenticationCodeOf(payload) === 'a
 
 let authFailureHandled = false;
 
+/**
+ * A visitor who never had a session cannot have an expired one. Public reads opened by
+ * logged-out visitors may answer 401 / authentication_failed; that must not clear storage or
+ * hard-redirect them to login. Signed-in users keep the existing session-expiry handling.
+ */
+const hadSessionToken = async (sentToken) => {
+  if (sentToken) return true;
+  try {
+    return Boolean(await Utils.getData('_TOKEN'));
+  } catch {
+    return false;
+  }
+};
+
+const anonymousAuthFailureResult = (status, payload) => ({
+  success: false,
+  status,
+  message:
+    (payload && typeof payload === 'object' && (payload.message || payload.detail)) ||
+    'Please log in to continue',
+  data: payload,
+});
+
 /** One logout for every in-flight request that comes back authentication_failed. */
 const handleAuthenticationFailed = async () => {
   if (authFailureHandled) return;
@@ -547,6 +570,9 @@ const apiRequest = async (
     if (requireAuth && response.status === 401) {
       const unauthorized = await parseJsonBody(response);
       if (isAuthenticationFailed(unauthorized)) {
+        if (!(await hadSessionToken(token))) {
+          return anonymousAuthFailureResult(401, unauthorized);
+        }
         await handleAuthenticationFailed();
         return {
           success: false,
@@ -570,6 +596,9 @@ const apiRequest = async (
 
     const data = await parseJsonBody(response);
     if (isAuthenticationFailed(data)) {
+      if (!(await hadSessionToken(token))) {
+        return anonymousAuthFailureResult(response.status, data);
+      }
       await handleAuthenticationFailed();
       return {
         success: false,

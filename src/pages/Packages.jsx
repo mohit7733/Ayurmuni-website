@@ -6,7 +6,8 @@ import { Button, EmptyState, ErrorState, SkeletonGrid } from "../components/ui";
 import { formatPlanMoney, getPlanTheme, isCarePlan, planCta, planDiscount, planDuration, railThemeTones, themeStyle } from "../packages/planTheme";
 import PackagePaymentModal from "../components/PackagePaymentModal";
 import usePackagePurchase from "../hooks/usePackagePurchase";
-import { isAuthenticated, requireAuth } from "../services/guestAuth";
+import { requireAuth } from "../services/guestAuth";
+import useLoggedIn from "../hooks/useLoggedIn";
 import { loadPackageKinds, loadPackagesWithStatus } from "../services/packageService";
 import "../design/pages/packages-premium.css";
 
@@ -114,20 +115,12 @@ export default function Packages() {
   const [kinds, setKinds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [needsLogin, setNeedsLogin] = useState(false);
+  // The package catalog is public; only buying / booking needs an account.
+  const loggedIn = useLoggedIn();
 
   const load = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);
     setError("");
-    const authed = await isAuthenticated();
-    if (!authed) {
-      setNeedsLogin(true);
-      setPlans([]);
-      setKinds([]);
-      setLoading(false);
-      return;
-    }
-    setNeedsLogin(false);
     try {
       const [nextPlans, nextKinds] = await Promise.all([loadPackagesWithStatus(), loadPackageKinds()]);
       setPlans(nextPlans);
@@ -206,7 +199,7 @@ export default function Packages() {
             <h1 className="pp-head__title">Consultation Packages</h1>
             <p className="pp-head__desc">Personalised Ayurvedic care, thoughtfully planned around you.</p>
           </div>
-          {!needsLogin ? (
+          {loggedIn ? (
             <Link to="/profile/plans" className="pp-head__plans">
               <Award size={14} aria-hidden /> My Plans
             </Link>
@@ -224,19 +217,11 @@ export default function Packages() {
 
         {loading ? <SkeletonGrid count={4} variant="product" label="Loading packages" /> : null}
 
-        {!loading && needsLogin ? (
-          <EmptyState
-            title="Sign in to view packages"
-            description="Consultation packages and booking are available on your AyurMuni account."
-            action={<Button variant="primary" onClick={() => requireAuth("Sign in to view packages.")}>Sign in</Button>}
-          />
-        ) : null}
-
         {!loading && error ? (
           <ErrorState title="Could not load packages" description={error} onRetry={() => load()} />
         ) : null}
 
-        {!loading && !needsLogin && !error && !plans.length ? (
+        {!loading && !error && !plans.length ? (
           <EmptyState title="No packages right now" description="New consultation plans will show up here when they are published." />
         ) : null}
 
