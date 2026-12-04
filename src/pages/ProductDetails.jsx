@@ -110,15 +110,6 @@ const formatExpiryMonthYearLong = (value) => {
   return short.replace(/^(\w+)\s+(\d+)$/, '$1, $2');
 };
 
-/** Day + month + year, e.g. "31 Dec 2027" — compact mobile strip. */
-const formatExpiryDayMonthYear = (value) => {
-  if (!value) return '';
-  const d = new Date(value);
-  return Number.isNaN(d.getTime())
-    ? ''
-    : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-};
-
 export default function ProductDetails({ medicine = false } = {}) {
   const { variantId } = useParams();
   const navigate = useNavigate();
@@ -338,7 +329,7 @@ export default function ProductDetails({ medicine = false } = {}) {
   const expiryRaw = active?.expire_at || product?.expire_at;
   const expiryLabel =
     formatExpiryMonthYearLong(expiryRaw) || textOf(expiryRaw);
-  const expiryCompact = formatExpiryDayMonthYear(expiryRaw) || textOf(expiryRaw);
+  const expiryCompact = formatExpiryMonthYear(expiryRaw) || textOf(expiryRaw);
   const codAvailable = Boolean(active?.pay_on_delivery);
   const policyItems = [
     {
