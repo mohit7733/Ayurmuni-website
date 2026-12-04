@@ -87,6 +87,11 @@ const MedicalReceipt = loadPage(() => import("./pages/MedicalReceipt"));
 const PrivacyCenter = loadPage(() => import("./pages/PrivacyCenter"));
 const FeedbackInformation = loadPage(() => import("./pages/FeedbackInformation"));
 const LegalPoliciesHub = loadPage(() => import("./pages/LegalPoliciesHub"));
+/* Public Play Store compliance pages — separate from in-app policy hubs */
+const PlayPrivacyPolicy = loadPage(() => import("./pages/PlayPrivacyPolicy"));
+const PlayTermsConditions = loadPage(() => import("./pages/PlayTermsConditions"));
+const PlayDeleteAccount = loadPage(() => import("./pages/PlayDeleteAccount"));
+const PlayDataSafety = loadPage(() => import("./pages/PlayDataSafety"));
 const OrderHistory = loadPage(() => import("./pages/OrderHistory"));
 const OrderDetails = loadPage(() => import("./pages/OrderDetails"));
 const ReturnRequest = loadPage(() => import("./pages/ReturnRequest"));
@@ -303,6 +308,14 @@ export default function App() {
                     <Route path="/policy-accept" element={<PolicyAcceptPage />} />
                     <Route path="/policy-detail" element={<PolicyDetailPage />} />
                     <Route path="/terms" element={<TermsCondition />} />
+                    <Route path="/app/privacy-policy" element={<PlayPrivacyPolicy />} />
+                    <Route path="/app/privacy-policy/" element={<PlayPrivacyPolicy />} />
+                    <Route path="/app/terms-conditions" element={<PlayTermsConditions />} />
+                    <Route path="/app/terms-conditions/" element={<PlayTermsConditions />} />
+                    <Route path="/app/delete-account" element={<PlayDeleteAccount />} />
+                    <Route path="/app/delete-account/" element={<PlayDeleteAccount />} />
+                    <Route path="/app/data-safety" element={<PlayDataSafety />} />
+                    <Route path="/app/data-safety/" element={<PlayDataSafety />} />
                     <Route path="/network-error" element={<NetworkError />} />
                     <Route path="/about" element={<About />} />
                     <Route path="/contact" element={<Contact />} />
