@@ -140,12 +140,19 @@ export const doctorImage = (item) => {
   return nested ? doctorImage(nested) : '';
 };
 
+const truthyFlag = (value) =>
+  value === true || value === 'true' || value === 1 || value === '1';
+
 /** True when list/detail payload says the doctor has bookable slots. */
 export const doctorHasOpenSlots = (item) => {
   if (!item || typeof item !== 'object') return false;
-  if (item.has_availability === true || item.is_available === true) return true;
+  if (truthyFlag(item.has_availability) || truthyFlag(item.is_available)) return true;
   if (Number(item.available_slots_count) > 0) return true;
-  return String(item.availability_status || '').toLowerCase() === 'available';
+  if (String(item.earliest_available_date || '').trim()) return true;
+  const status = String(item.availability_status || item.availability || '')
+    .trim()
+    .toLowerCase();
+  return status === 'available' || status === 'online';
 };
 
 /** Patient-facing availability only: never show admin approval strings (port of app getDoctorAvailabilityLabel). */

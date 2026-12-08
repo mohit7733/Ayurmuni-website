@@ -728,7 +728,7 @@
 .hm-doc-card__chips {
   position: static;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   max-width: 100%;
@@ -743,7 +743,7 @@
 .hm-doc-card__chip {
   display: inline-flex;
   align-items: center;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   gap: 3px;
   min-width: 0;
   padding: 3px 6px;
@@ -784,9 +784,16 @@
   color: #1c7c4f;
 }
 
+.hm-doc-card__chip--unavailable {
+  border-color: color-mix(in srgb, #94a3b8 40%, var(--am-line));
+  background: #f1f5f9;
+  color: #64748b;
+}
+
 .hm-doc-card__avail-dot {
   width: 6px;
   height: 6px;
+  flex: none;
   border-radius: 50%;
   background: currentColor;
   box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 22%, transparent);
