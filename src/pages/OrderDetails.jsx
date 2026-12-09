@@ -524,7 +524,7 @@ export default function OrderDetails() {
                       />
                     </DetailCard>
                   ) : null}
-
+{/* 
                   <DetailCard id="order-help" title="Need help with this order?" icon={Headphones}>
                     <ActionStack>
                       <Button
@@ -535,7 +535,21 @@ export default function OrderDetails() {
                         {T.contactSupport}
                       </Button>
                     </ActionStack>
-                  </DetailCard>
+                  </DetailCard> */}
+<DetailCard id="order-help" title="Need help with this order?" icon={Headphones}>
+  <ActionStack>
+    <Button
+      variant="secondary"
+      leadingIcon={<Headphones size={16} />}
+      onClick={() => navigate("/contact")}
+    >
+      Contact support
+    </Button>
+  </ActionStack>
+</DetailCard>
+
+
+
                 </>
               }
             >
