@@ -43,3 +43,11 @@
     flex-basis: 100%;
   }
 }
+/* Match the hero row buttons: keep Download invoice content-sized instead of stretching. */
+.dx-hero .dx-actions--row > .pay-docs {
+  flex: 0 1 auto;
+}
+.dx-hero .pay-docs .am-btn {
+  width: auto;
+  min-width: 150px;
+}

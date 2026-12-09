@@ -3,7 +3,7 @@ export const BOOKING_COPY = {
   stepsLabel: 'Booking progress',
 
   // Slot page
-  slotTitle: 'Book appointment',
+  slotTitle: 'Book Appointment',
   slotRefresh: 'Refresh',
   slotRefreshing: 'Refreshing…',
   selectDate: 'Select a date',

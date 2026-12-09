@@ -31,7 +31,7 @@ export const DOCTOR_PROFILE_COPY = {
   slotsOpen: (n) => `${n} ${n === 1 ? "slot" : "slots"} open`,
   nextSlot: (date) => `Next: ${date}`,
   checkSlots: "Check upcoming slots",
-  book: "Book appointment",
+  book: "Book Appointment",
   doctorSlip: "Doctor slip",
   ratingsTitle: "Ratings & reviews",
   viewAllReviews: "View all",
