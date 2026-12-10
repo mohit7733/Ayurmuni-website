@@ -9,7 +9,7 @@ import {
   buildConsultationReceiptBillRows,
   parseConsultationReceiptBreakdown,
 } from '../utils/consultationReceiptUtils';
-import { formatConsultationId, formatPrescriptionId } from '../utils/formatDisplayId';
+import { formatConsultationId, formatPrescriptionId, pickBookingCode } from '../utils/formatDisplayId';
 import { readInvoiceCode } from './invoiceCode';
 import {
   formatIssuedLabel,
@@ -384,7 +384,10 @@ export const buildReceiptDocument = (receipt) => {
       ...(breakdown.orderId ? [{ label: 'Order ID', value: breakdown.orderId }] : []),
     ],
     rightMeta: [
-      { label: 'Consultation No', value: formatConsultationId(receipt?.consultation_id) },
+      {
+        label: pickBookingCode(receipt) ? 'Booking ID' : 'Consultation No',
+        value: pickBookingCode(receipt) || formatConsultationId(receipt?.consultation_id),
+      },
       { label: 'Doctor', value: doctorName || '-' },
       { label: 'Payment Method', value: breakdown.paymentMethod || '-' },
       ...(breakdown.packageName ? [{ label: 'Package', value: breakdown.packageName }] : []),
@@ -587,8 +590,10 @@ export const buildPrescriptionDocument = (data) => {
     ],
     rightMeta: [
       {
-        label: 'Consultation No',
-        value: formatConsultationId(pick(appointment?.consultation_id, normalized.consultationId, appointment?.id)),
+        label: pickBookingCode(appointment) ? 'Booking ID' : 'Consultation No',
+        value:
+          pickBookingCode(appointment) ||
+          formatConsultationId(pick(appointment?.consultation_id, normalized.consultationId, appointment?.id)),
       },
       { label: 'Doctor', value: doctorName || '-' },
       { label: 'Specialization', value: specialization || '-' },

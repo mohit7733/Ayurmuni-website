@@ -17,7 +17,7 @@ import {
   resolveDoctorSpecializations,
 } from '../consult/doctors';
 import { showSuccessToast } from '../config/key';
-import { formatAppointmentId } from '../utils/formatDisplayId';
+import { resolveBookingDisplayId } from '../utils/formatDisplayId';
 import {
   buildAppointmentCalendarEvent,
   openGoogleCalendar,
@@ -85,7 +85,7 @@ const appointmentFromStoredBooking = () => {
       endTime: pick(slot?.end_time, detail.end_time),
       concern: pick(slot?.concern, detail.concern),
       hospitalName: pick(detail.hospital_name, info?.hospital_name, info?.clinic_name),
-      bookingId: pick(detail.consultation_id, detail.booking_id, detail.appointment_id, detail.id),
+      bookingId: resolveBookingDisplayId(detail),
       status: pick(detail.appointment_status, detail.status, 'CONFIRMED'),
     };
   } catch {
@@ -248,7 +248,7 @@ export default function AddCalendar() {
                 {display.bookingId ? (
                   <div>
                     <dt>{T.bookingId}</dt>
-                    <dd>{formatAppointmentId(display.bookingId)}</dd>
+                    <dd>{display.bookingId}</dd>
                   </div>
                 ) : null}
               </dl>

@@ -74,6 +74,8 @@ export const BOOKING_COPY = {
   subTotal: 'Sub total',
   toPay: 'To pay',
   payNow: 'Pay now',
+  confirmBooking: 'Confirm booking',
+  freeTotal: '₹0',
   starting: 'Starting…',
   verifyingTitle: 'Verifying payment',
   verifyingText: 'Please do not close this page. This may take a few seconds.',

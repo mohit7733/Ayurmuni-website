@@ -1405,6 +1405,14 @@
   gap: var(--am-space-2);
   margin-top: var(--am-space-1);
 }
+/* Long booking codes (e.g. APT-1-20261210-000001) wrap instead of overflowing. */
+.bk-confirm-page .bk-success__meta .bk-id-badge {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
 
 .bk-confirm-layout {
   display: grid;

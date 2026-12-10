@@ -563,6 +563,11 @@ export default function Appointments() {
                       {item.patientName ? (
                         <p className="ap-card__patient">Patient · {item.patientName}</p>
                       ) : null}
+                      {item.bookingCode ? (
+                        <p className="ap-card__patient ap-card__booking">
+                          Booking ID · {item.bookingCode}
+                        </p>
+                      ) : null}
                     </div>
                   </button>
                   <div className="confirm-meta-grid appoint-meta">

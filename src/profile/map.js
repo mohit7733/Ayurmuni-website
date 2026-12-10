@@ -1,5 +1,6 @@
 import { formatRupee, mapCatalogProductItem, resolveImageUrl } from '../home/catalog';
 import { getAppointmentIds } from '../consult/appointmentUtils';
+import { pickBookingCode } from '../utils/formatDisplayId';
 import { doctorDisplayName, doctorExperience, doctorImage, getDoctorId } from '../consult/doctors';
 import { resolveOrderItems } from '../utils/orderDetailUtils';
 
@@ -164,6 +165,7 @@ export const mapAppointment = (item) => {
     id: String(id),
     appointmentId: ids.appointmentId || ids.consultationId,
     consultationId: ids.consultationId,
+    bookingCode: pickBookingCode(appointment, item),
     doctorId,
     doctorName: doctorDisplayName(doctor),
     image: doctorImage(doctor) || doctorImage(item),

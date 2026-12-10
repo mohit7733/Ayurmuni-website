@@ -126,7 +126,7 @@ export const formatOrderStockError = (message) => {
     lower.includes('not available') ||
     lower.includes('no stock')
   ) {
-    return 'Some items are out of stock. Please update your cart and try again.';
+    return text;
   }
   return null;
 };

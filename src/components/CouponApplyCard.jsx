@@ -108,7 +108,9 @@ export default function CouponApplyCard({
               You save {checkoutScope === 'consultation' ? formatConsultationAmount(discount) : formatRupee(discount, { decimals: 2 })}
               {Number(payable) > 0
                 ? ` · Payable ${checkoutScope === 'consultation' ? formatConsultationAmount(payable) : formatRupee(payable, { decimals: 2 })}`
-                : ''}
+                : checkoutScope === 'consultation' && payable != null && Number(payable) === 0
+                  ? ' · Nothing to pay'
+                  : ''}
             </p>
           </div>
           <button type="button" className="text-back" onClick={onRemove}>

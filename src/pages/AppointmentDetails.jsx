@@ -86,7 +86,7 @@ import {
   switchPatient,
 } from '../services/patientService';
 import { consultationHasPrescription } from '../utils/prescriptionDetailUtils';
-import { formatAppointmentId } from '../utils/formatDisplayId';
+import { formatBookingCode, pickBookingCode } from '../utils/formatDisplayId';
 import { getAppointmentShareMessage } from '../helper/shareMessage';
 
 /** API cancellation_reason values. Free-text labels are rejected as an invalid request. */
@@ -504,6 +504,10 @@ export default function AppointmentDetails() {
   const displayEnd =
     formatAppointmentTimeLabel(appointment?.end_time) || formatSlotTime(appointment?.end_time);
   const appointmentCode = appointment?.appointment_id ?? appointment?.id ?? ids.appointmentId;
+  const bookingDisplayId = formatBookingCode(
+    pickBookingCode(appointment, detail),
+    appointmentCode,
+  );
   const shareMessage = getAppointmentShareMessage({
     doctorName: formatDoctorDisplayName(doctorDisplayName(doctor)),
     patientPhone: patient?.phone || patient?.mobile || '',
@@ -592,7 +596,7 @@ export default function AppointmentDetails() {
               variant="band"
               titleId="appointment-title"
               avatar={doctorPhoto ? <img src={doctorPhoto} alt="" /> : nameInitials(doctorName, 2, 'D')}
-              eyebrow={appointmentCode ? `Appointment · #${formatAppointmentId(appointmentCode)}` : 'Appointment'}
+              eyebrow={bookingDisplayId ? `Appointment · #${bookingDisplayId}` : 'Appointment'}
               title={doctorName}
               lede={specialization}
               chips={
@@ -723,7 +727,7 @@ export default function AppointmentDetails() {
               <DetailCard id="appointment-facts" title="Appointment details" icon={CalendarDays}>
                 <InfoGrid
                   items={[
-                    { label: 'Appointment ID', value: appointmentCode ? formatAppointmentId(appointmentCode) : '' },
+                    { label: 'Booking ID', value: bookingDisplayId, wide: true },
                     { label: 'Date', value: displayDate || appointment?.appointment_date },
                     { label: 'Time', value: timeRange },
                     { label: 'Consultation type', value: consultType },

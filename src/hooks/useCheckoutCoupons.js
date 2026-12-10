@@ -13,10 +13,12 @@ export const filterEligibleCoupons = (list, scope, subtotal) =>
 const filterCheckoutCoupons = (list, scope) =>
   list.filter((item) => isCheckoutSourceCoupon(item) && couponMatchesScope(item, scope));
 
+// The backend discount is what checkout charges; the local calc only gates
+// eligibility (min bill, scope) and fills in when the API sends no amount.
 const resolveDiscount = (coupon, subtotal, apiDiscount) => {
   const local = calcCouponDiscount(coupon, subtotal);
   if (!local.ok) return 0;
-  if (apiDiscount > 0) return Math.min(apiDiscount, local.discount);
+  if (apiDiscount > 0) return Math.min(apiDiscount, Number(subtotal) || 0);
   return local.discount;
 };
 
@@ -142,7 +144,7 @@ export const useCheckoutCoupons = (scope, subtotal) => {
     const local = calcCouponDiscount(applied, subtotal);
     if (!local.ok) return 0;
     if (validatedDiscount != null && validatedDiscount > 0) {
-      return Math.min(validatedDiscount, local.discount, Math.round(subtotal));
+      return Math.min(validatedDiscount, Number(subtotal) || 0);
     }
     return local.discount;
   }, [applied, subtotal, validatedDiscount]);
@@ -157,7 +159,7 @@ export const useCheckoutCoupons = (scope, subtotal) => {
       return;
     }
     if (validatedDiscount != null && validatedDiscount > 0) {
-      const capped = Math.min(validatedDiscount, result.discount);
+      const capped = Math.min(validatedDiscount, Number(subtotal) || 0);
       if (capped !== validatedDiscount) setValidatedDiscount(capped);
     }
   }, [applied, subtotal, validatedDiscount]);

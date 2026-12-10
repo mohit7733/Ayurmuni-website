@@ -273,6 +273,7 @@
   line-height: 1.35;
 }
 .appointments-page.ap-premium .ap-card__facts { text-transform: capitalize; }
+.appointments-page.ap-premium .ap-card__booking { overflow-wrap: anywhere; }
 .appointments-page.ap-premium .ap-card .appoint-meta {
   margin-top: 12px; gap: 8px; padding: 8px; border-radius: 14px;
   background: var(--ap-cream); border: 1px solid var(--ap-line);

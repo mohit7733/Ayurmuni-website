@@ -324,6 +324,17 @@ export default function ConsultPay() {
     ? Math.max(0, roundMoney(feeBreakdown.total - planPayable))
     : 0;
   const planIsFree = usingPlan && planPayable === 0;
+  // A 100% coupon can bring the server quote to ₹0. book-slot then confirms
+  // the booking itself and no gateway opens. The server re-checks the amount.
+  const couponIsFree =
+    !usingPlan &&
+    Boolean(appliedCoupon?.code) &&
+    String(appliedCoupon.code).trim() === quotedCouponCode &&
+    feeQuote?.summaryTotalPayable != null &&
+    Number(feeQuote.summaryTotalPayable) <= 0;
+  const noPaymentNeeded = planIsFree || couponIsFree;
+  const totalLabel = noPaymentNeeded ? T.freeTotal : money(totalAmount);
+  const payLabel = couponIsFree ? T.confirmBooking : T.payNow;
   const selectedBenefit = selectedPlan
     ? getConsultBenefit(selectedPlan, { kind: planBenefitKind })
     : null;
@@ -553,7 +564,12 @@ export default function ConsultPay() {
         ...paymentResponse,
         data: { ...(paymentResponse?.data || {}), ...payment },
       });
-      if (isBookingAlreadyPaid(paymentData)) {
+      // ₹0 coupon booking: the server confirmed it without a gateway order.
+      if (
+        paymentData?.payment_required === false ||
+        paymentData?.confirmed === true ||
+        isBookingAlreadyPaid(paymentData)
+      ) {
         finish(
           paymentResponse,
           paymentResponse?.message || "Appointment confirmed",
@@ -957,7 +973,7 @@ export default function ConsultPay() {
               </div>
             )}
 
-            {!planIsFree && gateways.length > 0 ? (
+            {!noPaymentNeeded && gateways.length > 0 ? (
               <div className="bk-card">
                 <PaymentGatewaySelector
                   gateways={gateways}
@@ -973,9 +989,15 @@ export default function ConsultPay() {
             <div className="bk-card bk-payment-hero">
               <div className="bk-payment-hero__head">
                 <span className="bk-payment-tag">Total payable</span>
-                <strong>{priceLoading ? T.calculating : money(totalAmount)}</strong>
+                <strong>{priceLoading ? T.calculating : totalLabel}</strong>
               </div>
-              <p>{planIsFree ? `Paid via ${selectedPlan?.name || "plan"}` : "Secure payment at checkout"}</p>
+              <p>
+                {planIsFree
+                  ? `Paid via ${selectedPlan?.name || "plan"}`
+                  : couponIsFree
+                    ? "No payment needed"
+                    : "Secure payment at checkout"}
+              </p>
             </div>
 
             <section className="bk-card" aria-labelledby="bk-bill-title">
@@ -1033,7 +1055,7 @@ export default function ConsultPay() {
                 ) : null}
                 <div className="bk-bill__row is-total">
                   <dt>{T.toPay}</dt>
-                  <dd>{money(feeBreakdown.total)}</dd>
+                  <dd>{couponIsFree ? T.freeTotal : money(feeBreakdown.total)}</dd>
                 </div>
               </dl>
               )}
@@ -1048,7 +1070,7 @@ export default function ConsultPay() {
                 loading={paying}
                 onClick={pay}
               >
-                {paying ? T.starting : T.payNow}
+                {paying ? T.starting : payLabel}
               </Button>
             </div>
           </aside>
@@ -1061,7 +1083,7 @@ export default function ConsultPay() {
         aria-label={T.payNow}
       >
         <div className="bk-sticky__meta">
-          <strong>{priceLoading ? T.calculating : money(totalAmount)}</strong>
+          <strong>{priceLoading ? T.calculating : totalLabel}</strong>
           <small>{T.toPay}</small>
         </div>
         <Button
@@ -1070,7 +1092,7 @@ export default function ConsultPay() {
           loading={paying}
           onClick={pay}
         >
-          {paying ? T.starting : T.payNow}
+          {paying ? T.starting : payLabel}
         </Button>
       </div>
 
