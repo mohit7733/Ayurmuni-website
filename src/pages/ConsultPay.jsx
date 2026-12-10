@@ -1109,8 +1109,8 @@ export default function ConsultPay() {
         >
           <div className="bk-verify__panel">
             <Loader2 className="bk-verify__spinner" size={32} aria-hidden />
-            <p>{T.verifyingTitle}</p>
-            <h2 id="bk-verify-title">{T.verifyingText}</h2>
+            <h2 id="bk-verify-title">{T.verifyingTitle}</h2>
+            <p>{T.verifyingText}</p>
           </div>
         </div>
       ) : null}

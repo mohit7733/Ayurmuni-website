@@ -296,13 +296,16 @@ export const canModifyAppointment = (status, dateStr, timeStr, windowMinutes = 1
 export const canOfferReschedule = (status, dateStr, timeStr, item, windowMinutes = 180) =>
   canModifyAppointment(status, dateStr, timeStr, windowMinutes, item);
 
-/** Cancel stays available after a one-time reschedule (within the time window). */
-export const canOfferCancel = (status, dateStr, timeStr, windowMinutes = 180) => {
+/** Cancel stays available (even after a one-time reschedule) until the appointment start time. */
+export const canOfferCancel = (status, dateStr, timeStr) => {
   const value = normalizeApptStatus(status);
   if (!value) return false;
   if (NON_RESCHEDULABLE_STATUSES.includes(value)) return false;
   if (!CANCELABLE_STATUSES.includes(value)) return false;
-  return isWithinModifyWindow(dateStr, timeStr, windowMinutes);
+  const date = String(dateStr || '').trim();
+  if (!date) return false;
+  const mins = getMinutesUntilAppointment(date, String(timeStr || '').trim() || undefined);
+  return mins != null && Number.isFinite(mins) && mins > 0;
 };
 
 /** Receipt is available for any consultation that has an id; past statuses fall back. */

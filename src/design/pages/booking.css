@@ -324,6 +324,12 @@
 
 /* Verify overlay */
 .bk-verify {
+  position: fixed;
+  inset: 0;
+  z-index: var(--am-z-modal);
+  display: grid;
+  place-items: center;
+  padding: var(--am-gutter);
   background: radial-gradient(
     60% 60% at 50% 40%,
     rgba(10, 47, 39, 0.55),
@@ -334,13 +340,33 @@
   animation: am-fade-in var(--am-dur-base) var(--am-ease-out);
 }
 .bk-verify__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--am-space-2);
+  width: min(420px, 100%);
+  padding: var(--am-space-8) 24px;
+  border-radius: var(--am-radius-xl);
+  text-align: center;
   background:
     radial-gradient(90% 60% at 50% 0%, var(--am-primary-soft), transparent 70%),
     var(--am-surface);
   box-shadow: 0 30px 80px rgba(4, 32, 26, 0.45);
   animation: am-dialog-in var(--am-dur-slow) var(--am-ease-out);
 }
+.bk-verify__panel h2 {
+  margin: 0;
+  font-size: var(--am-text-xl);
+  color: var(--am-primary-strong);
+}
+.bk-verify__panel p {
+  margin: 0;
+  color: var(--am-text-muted);
+  font-size: var(--am-text-sm);
+}
 .bk-verify__spinner {
+  align-self: center;
+  color: var(--am-primary);
+  animation: am-spin 0.9s linear infinite;
   padding: var(--am-space-3);
   border-radius: 50%;
   background: var(--am-primary-soft);
@@ -536,6 +562,7 @@
   .bk-sticky,
   .bk-verify,
   .bk-verify__panel,
+  .bk-verify__spinner,
   .bk-success__icon,
   .bk-success__icon::before,
   .bk-success__icon::after,
