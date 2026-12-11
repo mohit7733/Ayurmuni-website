@@ -197,6 +197,13 @@
   font-size: var(--am-text-sm);
 }
 
+.ci-pop__empty .cta {
+  width: auto;
+  min-width: 180px;
+  padding: 0 24px;
+  cursor: pointer;
+}
+
 .ci-pop.is-chat .chat-header {
   padding-right: 52px;
 }

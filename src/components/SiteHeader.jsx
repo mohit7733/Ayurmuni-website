@@ -128,7 +128,7 @@ export default function SiteHeader({ minimal = false }) {
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!searchOpen) return undefined;
