@@ -1020,14 +1020,10 @@
     max-height: calc(100dvh - var(--am-header-h, 64px) - 150px);
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: var(--am-line-strong) transparent;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
-  .st-page--products .st-catalog > .st-cat-col::-webkit-scrollbar { width: 6px; }
-  .st-page--products .st-catalog > .st-cat-col::-webkit-scrollbar-thumb {
-    background: var(--am-line-strong);
-    border-radius: 999px;
-  }
+  .st-page--products .st-catalog > .st-cat-col::-webkit-scrollbar { display: none; }
   .hm-doctor-row > .hm-section.st-page--products,
   .hm-page .hm-doctor-row > .hm-section.st-page--products {
     overflow: visible;

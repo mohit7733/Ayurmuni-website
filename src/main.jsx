@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import './home/heroPrefetch';
 import App from './App.jsx';
 import { reloadForNewBuild } from './components/ErrorBoundary';
 

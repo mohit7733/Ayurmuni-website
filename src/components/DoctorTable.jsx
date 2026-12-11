@@ -5,11 +5,13 @@ import {
   doctorDisplayName,
   doctorExperience,
   doctorFeeLabel,
+  doctorHasOpenSlots,
   doctorImage,
   doctorLocation,
   doctorQualification,
   doctorRating,
   doctorSpeciality,
+  getDoctorAvailabilityLabel,
   getDoctorId,
   isDietitian,
   resolveDoctorHealthDiseases,
@@ -55,6 +57,8 @@ function DoctorCard({ item, fallbackSpeciality, index }) {
   const reviewCount = Number(item?.total_reviews || item?.review_count || 0);
   const verified = Boolean(item?.is_verified);
   const dietitian = isDietitian(item);
+  const available = doctorHasOpenSlots(item);
+  const availability = getDoctorAvailabilityLabel(item, available);
   const tags = focusTags(item, credential);
   const fav = useDoctorFavFlag(item);
 
@@ -100,24 +104,33 @@ function DoctorCard({ item, fallbackSpeciality, index }) {
       </div>
 
       <div className="hm-doc-card__body">
-        {(rating || verified || dietitian) ? (
-          <div className="hm-doc-card__chips">
-            {rating ? (
-              <span className="hm-doc-card__chip">
-                <Star size={11} aria-hidden fill="currentColor" />
-                {rating}
-                {reviewCount ? <em>({reviewCount})</em> : null}
-              </span>
-            ) : null}
-            {verified ? (
-              <span className="hm-doc-card__chip hm-doc-card__chip--verified">
-                <BadgeCheck size={12} aria-hidden />
-                Verified
-              </span>
-            ) : null}
-            {dietitian ? <DietitianBadge doctor={item} visible /> : null}
-          </div>
-        ) : null}
+        <div className="hm-doc-card__chips">
+          {available ? (
+            <span className="hm-doc-card__chip hm-doc-card__chip--available">
+              <i className="hm-doc-card__avail-dot" aria-hidden />
+              {availability}
+            </span>
+          ) : (
+            <span className="hm-doc-card__chip hm-doc-card__chip--unavailable">
+              <i className="hm-doc-card__avail-dot" aria-hidden />
+              {availability}
+            </span>
+          )}
+          {rating ? (
+            <span className="hm-doc-card__chip">
+              <Star size={11} aria-hidden fill="currentColor" />
+              {rating}
+              {reviewCount ? <em>({reviewCount})</em> : null}
+            </span>
+          ) : null}
+          {verified ? (
+            <span className="hm-doc-card__chip hm-doc-card__chip--verified">
+              <BadgeCheck size={12} aria-hidden />
+              Verified
+            </span>
+          ) : null}
+          {dietitian ? <DietitianBadge doctor={item} visible /> : null}
+        </div>
         <div className="hm-doc-card__id">
           <h3 className="hm-doc-card__name">
             <button type="button" className="hm-doc-card__name-btn am-stretched" onClick={openProfile}>

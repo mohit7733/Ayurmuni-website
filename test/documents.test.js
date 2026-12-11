@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { escapeHtml, renderDocumentHtml } from '../src/documents/documentHtml.js';
-import { buildPrescriptionDocument, buildReceiptDocument } from '../src/documents/documentData.js';
+import {
+  buildPrescriptionDocument,
+  buildReceiptDocument,
+  consultationInvoiceDate,
+  formatInvoiceDate,
+} from '../src/documents/documentData.js';
 
 const receipt = {
   consultation_id: 'c-123',
@@ -33,13 +38,79 @@ describe('document html', () => {
   it('renders a bordered receipt with line items, totals and signature', () => {
     const html = renderDocumentHtml(buildReceiptDocument(receipt), 'Receipt');
     expect(html).toContain('Sender:');
-    expect(html).toContain('Online Consultation - Ayurveda, Panchakarma');
+    expect(html).toContain('Online Consultation');
+    expect(html).not.toContain('Online Consultation -');
+    const withGst = buildReceiptDocument({
+      ...receipt,
+      consultation_fees: 0.99,
+      gst_amount: 0.18,
+      gst_percent: 18,
+      amount: 1.17,
+      administrative_charges: 0,
+    });
+    expect(withGst.lineItems[0].total).toBe('0.99');
+    expect(withGst.lineItems[0].taxableValue).toBe('0.99');
+    expect(withGst.taxBreakdown).toEqual([{ type: 'IGST', rate: '18%', amount: '0.18' }]);
+    expect(withGst.grandTotal).toBe('1.17');
+    const covered = buildReceiptDocument({
+      consultation_fees: 199,
+      gst_amount: 0,
+      gst_percent: 18,
+      amount: 0,
+      payment_method: 'package',
+      payment_information: { source: 'package_entitlement' },
+      package: { name: 'AyurMuni 3-Month Wellness Journey' },
+    });
+    expect(covered.lineItems[0].total).toBe('199.00');
+    expect(covered.lineItems[0].taxableValue).toBe('199.00');
+    expect(covered.taxBreakdown).toEqual([{ type: 'IGST', rate: '18%', amount: '35.82' }]);
+    expect(covered.grandTotal).toBe('234.82');
+    expect(covered.amountDue).toBe('0.00');
     expect(html).toContain('Administrative charges');
     expect(html).toContain('<th>S.No</th>');
+    const coded = buildReceiptDocument({
+      ...receipt,
+      payment_information: { invoice_no: 'CON-INV-9' },
+    });
+    expect(coded.leftMeta).toContainEqual({ label: 'Invoice Code', value: 'CON-INV-9' });
     expect(html).toContain('Amount (INR)');
+    expect(html).toContain('Tax Breakdown');
+    expect(html).not.toContain('IGST (INR)');
     expect(html).toContain('This is a computer generated Invoice');
-    expect(html).toContain('For Dr. Rao');
+    expect(html).not.toContain('For Dr. Rao');
+    expect(html).not.toContain('Declaration-');
     expect(html).toContain('@page { size: A4');
+  });
+
+  it('uses the payment date, not the 7 December visit date', () => {
+    expect(consultationInvoiceDate({ date: '07-Dec-2026' })).toBe('');
+    expect(
+      consultationInvoiceDate({
+        date: '07-Dec-2026',
+        payment: { paid_at: '2026-11-20T08:30:00.000Z' },
+      }),
+    ).toBe('2026-11-20T08:30:00.000Z');
+    expect(
+      consultationInvoiceDate({
+        date: '07-Dec-2026',
+        package: { booked_at: '2026-11-02T04:00:00.000Z' },
+      }),
+    ).toBe('2026-11-02T04:00:00.000Z');
+    expect(
+      consultationInvoiceDate({
+        date: '07-Dec-2026',
+        package: { starts_at: '2026-11-15T09:00:00.000Z' },
+      }),
+    ).toBe('2026-11-15T09:00:00.000Z');
+    expect(formatInvoiceDate(1790067057)).toBe('22-Sep-2026');
+    expect(formatInvoiceDate('1790067057')).toBe('22-Sep-2026');
+    const dated = buildReceiptDocument({
+      ...receipt,
+      payment: { created_at: 1790067057, id: 'pay_Tf1TbCOCYxOGEg' },
+      payment_information: { invoice_no: 'RCP-54432', receipt: 'pay_Tf1TbCOCYxOGEg' },
+    });
+    expect(dated.leftMeta.find((row) => row.label === 'Invoice Date').value).toBe('22-Sep-2026');
+    expect(dated.leftMeta.find((row) => row.label === 'Invoice Code').value).toBe('RCP-54432');
   });
 
   it('builds the prescription document like the app (medicines, sections, physician)', () => {

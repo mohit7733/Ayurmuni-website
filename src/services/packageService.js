@@ -105,7 +105,11 @@ export const mapConsultPackage = (row) => {
     Array.isArray(value) ? value.map((line) => String(line || '').trim()).filter(Boolean) : [];
   const includes = lines(row?.benefits?.includes);
   const feeRow = row.fees && typeof row.fees === 'object' ? row.fees : null;
-  const price = money(feeRow?.selling_price ?? row.selling_price);
+  const selling = money(feeRow?.selling_price ?? row.selling_price);
+  const gst = money(feeRow?.gst_amount);
+  const total = money(feeRow?.total_payable_amount);
+  const gstIncluded = gst > 0 && selling > gst && (total <= 0 || Math.abs(selling - total) < 0.05);
+  const price = gstIncluded ? Math.round((selling - gst) * 100) / 100 : selling;
   const tags = Array.isArray(row?.tags)
     ? row.tags.map((tag) => String(tag || '').trim()).filter(Boolean)
     : [];

@@ -92,10 +92,6 @@ export default function EditProfile() {
       showSuccessToast('First name is required', 'error');
       return;
     }
-    if (!lastName) {
-      showSuccessToast('Last name is required', 'error');
-      return;
-    }
     setLoading(true);
     try {
       const res = await update_Profile({
@@ -182,7 +178,6 @@ export default function EditProfile() {
               />
               <Input
                 label={T.lastName}
-                required
                 value={form.last_name}
                 onChange={(e) => setField('last_name', e.target.value)}
               />
@@ -192,14 +187,14 @@ export default function EditProfile() {
                 value={form.email}
                 onChange={(e) => setField('email', e.target.value)}
               />
-              <Input
+              {/* <Input
                 label={T.secondaryNumber}
                 inputMode="numeric"
                 value={form.secondary_number}
                 onChange={(e) =>
                   setField('secondary_number', e.target.value.replace(/[^0-9]/g, '').slice(0, 10))
                 }
-              />
+              /> */}
               <Input
                 label={T.dateOfBirth}
                 type="date"

@@ -58,12 +58,30 @@ const pickPaymentData = (orderResponse) => {
   };
 };
 
+const enrichNotFoundMessage = (message, cartItems) => {
+  const lower = String(message || '').toLowerCase();
+  if (!lower.includes('not found') && !lower.includes('does not exist') && !lower.includes('no product')) {
+    return message;
+  }
+  const names = (cartItems || [])
+    .map((item) => item.name || item.variant_title || item.product_name)
+    .filter(Boolean);
+  if (!names.length) return message;
+  return `${message} (${names.join(', ')})`;
+};
+
 const isCouponOrderError = (message) => {
   const msg = String(message || '').toLowerCase();
   return msg.includes('coupon') || msg.includes('matching product') || msg.includes('does not apply');
 };
 
 const money = (value) => formatRupee(value, { decimals: 2 });
+
+/** POST order/ confirmed a ₹0 order (100% coupon) server-side: no gateway to open. */
+const isFreeOrderResponse = (result) => {
+  const data = result?.data && typeof result.data === 'object' ? result.data : {};
+  return data.payment_required === false || data.confirmed === true;
+};
 
 export default function Checkout() {
   const navigate = useNavigate();
@@ -230,11 +248,17 @@ export default function Checkout() {
           if (!parsed) failMessage = baseRes?.message || baseRes?.data?.message || failMessage;
         }
         setFeeConfig(parsed);
-        setFeeError(parsed ? null : failMessage || 'Unable to load order fees. Please try again.');
+        if (!parsed) {
+          const rawMsg = failMessage || 'Unable to load order fees. Please try again.';
+          const enriched = enrichNotFoundMessage(rawMsg, items);
+          setFeeError(enriched);
+        } else {
+          setFeeError(null);
+        }
       } catch (error) {
         if (alive) {
           setFeeConfig(null);
-          setFeeError(error?.message || 'Unable to load order fees. Please try again.');
+          setFeeError(enrichNotFoundMessage(error?.message || 'Unable to load order fees. Please try again.', items));
         }
       } finally {
         if (alive) setFeeLoading(false);
@@ -273,6 +297,15 @@ export default function Checkout() {
   const total = feeBreakdown.total;
   const selectedAddress = addresses.find((item) => String(item.id) === String(addressId));
   const busy = placing || verifying;
+  // Online (prepaid) total without COD charges; ₹0 means the coupon covers everything.
+  const prepaidTotal = Math.round((Number(total) - (method === 'cod' ? Number(codFee) || 0 : 0)) * 100) / 100;
+  const isFreeOrder =
+    Boolean(feeConfig) && !feeLoading && !feeError && Boolean(appliedCoupon?.code) && prepaidTotal <= 0;
+
+  useEffect(() => {
+    // A ₹0 order is placed as prepaid; the server confirms it without a gateway.
+    if (isFreeOrder && method === 'cod') setMethod('online');
+  }, [isFreeOrder, method]);
 
   const failMessage = (result, fallback) =>
     formatOrderStockError(result?.message) ||
@@ -353,12 +386,12 @@ export default function Checkout() {
         await finishOrder(result);
         return;
       }
-      const failMsg = failMessage(result, 'Order failed');
+      const failMsg = enrichNotFoundMessage(failMessage(result, 'Order failed'), items);
       if (handleCouponFailure(failMsg)) return;
       setOrderError(failMsg);
       showSuccessToast(failMsg, 'error');
     } catch (error) {
-      const failMsg = formatOrderStockError(error?.message) || error?.message || 'Order failed';
+      const failMsg = enrichNotFoundMessage(formatOrderStockError(error?.message) || error?.message || 'Order failed', items);
       if (handleCouponFailure(failMsg)) return;
       setOrderError(failMsg);
       showSuccessToast(failMsg, 'error');
@@ -456,13 +489,18 @@ export default function Checkout() {
       );
       // success: true with "Complete payment to confirm order" is a created Razorpay order.
       if (!result?.success) {
-        const failMsg = failMessage(result, 'Order failed');
+        const failMsg = enrichNotFoundMessage(failMessage(result, 'Order failed'), items);
         if (handleCouponFailure(failMsg)) return;
         setOrderError(failMsg);
         showSuccessToast(failMsg, 'error');
         return;
       }
       const payment = pickPaymentData(result);
+      if (isFreeOrderResponse(result)) {
+        showSuccessToast(T.freeOrderPlaced, 'success');
+        await finishOrder(result);
+        return;
+      }
       if (gateway === 'razorpay') {
         await payWithRazorpay(result);
         return;
@@ -502,7 +540,25 @@ export default function Checkout() {
         sessionId: checkout.sessionId,
         mode: checkout.mode,
         paymentId: checkout.paymentId,
+        // Cashfree's hosted thank-you page can stay blank inside the modal after a
+        // redirect-based payment. Poll verify-payment so a captured payment still lands
+        // on the order confirmation instead of leaving the customer on the stuck page.
+        settledCheck: async () => {
+          const probe = buildCashfreeVerifyPayload(checkout, {});
+          if (!probe.payment_id || !probe.gateway_order_id) return false;
+          const reply = await verifyOrderPayment(probe);
+          return (
+            isCashfreePaymentVerified(reply) &&
+            !String(reply?.message || '').toLowerCase().includes('pending')
+          );
+        },
       });
+      if (cfResult?.settled) {
+        // Full page load clears the stuck Cashfree modal; /payment/return verifies and
+        // opens /order-confirmation using the pending order saved above.
+        window.location.assign('/payment/return');
+        return;
+      }
       if (cfResult?.redirect) return;
       if (!shouldVerifyCashfreePayment(cfResult)) {
         clearCashfreePending();
@@ -539,7 +595,7 @@ export default function Checkout() {
         setVerifying(false);
       }
     } catch (error) {
-      const failMsg = formatOrderStockError(error?.message) || error?.message || 'Something went wrong. Please try again.';
+      const failMsg = enrichNotFoundMessage(formatOrderStockError(error?.message) || error?.message || 'Something went wrong. Please try again.', items);
       if (handleCouponFailure(failMsg)) return;
       setOrderError(failMsg);
       showSuccessToast(failMsg, 'error');
@@ -555,6 +611,10 @@ export default function Checkout() {
     }
     if (!selectedAddress?.id) {
       showSuccessToast('Please add a delivery address before checkout', 'error');
+      return;
+    }
+    if (isFreeOrder) {
+      handleOnline();
       return;
     }
     if (method === 'cod') {
@@ -671,6 +731,8 @@ export default function Checkout() {
 
             <div className="co-card">
               <h2>{T.paymentTitle}</h2>
+              {isFreeOrder ? <p className="co-online-hint">{T.freeOrderHint}</p> : null}
+              {isFreeOrder ? null : (
               <div className="co-pay" role="radiogroup" aria-label={T.paymentTitle}>
                 <button
                   type="button"
@@ -697,8 +759,9 @@ export default function Checkout() {
                   <small>{codAvailable ? T.codHint : T.codUnavailable}</small>
                 </button>
               </div>
-              {method === 'online' ? <p className="co-online-hint">{T.onlineHint}</p> : null}
-              {method === 'online' ? (
+              )}
+              {method === 'online' && !isFreeOrder ? <p className="co-online-hint">{T.onlineHint}</p> : null}
+              {method === 'online' && !isFreeOrder ? (
                 <PaymentGatewaySelector gateways={gateways} selected={gateway} onSelect={setGateway} disabled={busy} />
               ) : null}
             </div>
@@ -797,7 +860,7 @@ export default function Checkout() {
               <div className="co-sticky__meta">
                 <strong>{money(total)}</strong>
                 <small className="co-sticky__hint">
-                  <span>{method === 'cod' ? T.payOnDelivery : T.payNow}</span>
+                  <span>{isFreeOrder ? T.nothingToPay : method === 'cod' ? T.payOnDelivery : T.payNow}</span>
                   <span className="co-sticky__sep" aria-hidden>
                     ·
                   </span>
@@ -810,7 +873,7 @@ export default function Checkout() {
                 loading={busy}
                 onClick={place}
               >
-                {busy ? T.placing : method === 'cod' ? T.placeOrder : T.payNow}
+                {busy ? T.placing : isFreeOrder || method === 'cod' ? T.placeOrder : T.payNow}
               </Button>
             </div>
           </aside>

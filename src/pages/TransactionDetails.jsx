@@ -4,6 +4,7 @@ import {
   CalendarClock,
   ChevronRight,
   CreditCard,
+  Download,
   HelpCircle,
   Package,
   ReceiptText,
@@ -29,8 +30,12 @@ import {
 } from '../components/detail/Detail';
 import { formatConsultationAmount, formatRupee } from '../home/catalog';
 import { formatEventType, getStatusDetailLabel } from '../profile/transactions';
-import { getCustomerPaymentHistory } from '../services/orderService';
+import { downloadInvoiceFile, getCustomerPaymentHistory } from '../services/orderService';
+import { showSuccessToast } from '../config/key';
+import { saveBrowserFile } from '../utils/prescriptionDetailUtils';
 import { requireAuth } from '../services/guestAuth';
+import { resolveDocumentAccess } from '../payment/documentAccess';
+import PaymentDocumentActions from '../components/payment/PaymentDocumentActions';
 
 const LOOKUP_PAGES = 5;
 
@@ -99,6 +104,7 @@ export default function TransactionDetails() {
   const seed = location.state?.transaction || null;
   const [transaction, setTransaction] = useState(seed);
   const [loading, setLoading] = useState(!seed);
+  const [invoiceBusy, setInvoiceBusy] = useState(false);
 
   useEffect(() => {
     requireAuth('Please login to view payments');
@@ -136,6 +142,15 @@ export default function TransactionDetails() {
   const isCredit = txn?.entry_type === 'credit';
   const orderId = txn?.order?.id || txn?.order?.order_id;
   const appointmentId = txn?.appointment?.id;
+  const consultationId = [
+    txn?.consultation_id,
+    txn?.consultation?.consultation_id,
+    txn?.consultation?.id,
+    txn?.appointment?.consultation_id,
+    txn?.consultation_payment?.consultation_id,
+  ]
+    .map((value) => String(value ?? '').trim())
+    .find((value) => value && value !== 'null' && value !== 'undefined');
   const statusLabel = !txn
     ? ''
     : isCredit && String(txn.status).toLowerCase() === 'success'
@@ -151,6 +166,25 @@ export default function TransactionDetails() {
   const refundTimeline = txn ? buildRefundTimeline(txn) : [];
   const consultationPayment = txn?.consultation_payment;
   const orderPayment = txn?.order_payment;
+  const documentAccess = txn
+    ? resolveDocumentAccess(txn, { kind: 'transaction', amount: Number(txn.amount) })
+    : null;
+
+  const downloadOrderInvoice = async () => {
+    if (!orderId || invoiceBusy) return;
+    setInvoiceBusy(true);
+    try {
+      const response = await downloadInvoiceFile(orderId);
+      if (!response?.success || !response.data) throw new Error('Invoice PDF data not found');
+      const code = String(txn?.order?.order_code || orderId).replace(/[^a-zA-Z0-9._-]/g, '_');
+      saveBrowserFile(new Blob([response.data], { type: 'application/pdf' }), `Invoice_${code}.pdf`);
+      showSuccessToast('Invoice downloaded', 'success');
+    } catch (error) {
+      showSuccessToast(error?.message || 'Invoice is not available for this payment yet', 'error');
+    } finally {
+      setInvoiceBusy(false);
+    }
+  };
 
   return (
     <AppShell tab="profile">
@@ -222,6 +256,32 @@ export default function TransactionDetails() {
                         View order
                       </Button>
                     ) : null}
+                    {documentAccess?.showInvoice && orderId ? (
+                      <Button
+                        variant="secondary"
+                        leadingIcon={<Download size={16} aria-hidden />}
+                        loading={invoiceBusy}
+                        onClick={downloadOrderInvoice}
+                      >
+                        {consultationId ? 'Download order invoice' : 'Download invoice'}
+                      </Button>
+                    ) : null}
+                    {documentAccess?.showInvoice && consultationId ? (
+                      <Button
+                        variant="secondary"
+                        leadingIcon={<ReceiptText size={16} aria-hidden />}
+                        onClick={() => navigate(`/profile/receipts/${consultationId}`)}
+                      >
+                        {orderId ? 'Download consultation invoice' : 'Download invoice'}
+                      </Button>
+                    ) : null}
+                    {documentAccess?.receiptDownloads?.length ? (
+                      <PaymentDocumentActions
+                        access={{ ...documentAccess, showInvoice: false, refund: null }}
+                        showPayments={documentAccess.receipts.length > 1}
+                        showRefund={false}
+                      />
+                    ) : null}
                     {appointmentId ? (
                       <Button
                         leadingIcon={<Stethoscope size={16} aria-hidden />}
@@ -287,7 +347,7 @@ export default function TransactionDetails() {
                       </span>
                       <span className="dx-link__copy">
                         <strong>Open appointment</strong>
-                        <span>Prescription, receipt and chat</span>
+                        <span>Prescription, invoice and chat</span>
                       </span>
                       <ChevronRight className="dx-link__chev" size={18} aria-hidden />
                     </button>

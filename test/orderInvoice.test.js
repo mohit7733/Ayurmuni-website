@@ -18,15 +18,18 @@ describe('product invoice', () => {
       invoice_date: '2026-11-23T10:00:00.000Z',
       invoice_code: 'INS0050',
       total_amount: 1199,
+      order_status: 'delivered',
+      payment_status: 'success',
       customer_name: 'Mohit Beniwal',
       items: [item],
     });
     expect(doc.lineItems[0].description).toBe('Ashwagandha Capsules');
     expect(doc.lineItems[0].rate).toBe('1141.90');
     expect(doc.lineItems[0].taxableValue).toBe('1141.90');
-    expect(doc.lineItems[0].tax).toBe('57.10\n(5.0%)');
-    expect(doc.lineItems[0].total).toBe('1199.00');
-    expect(doc.totals.map((row) => row.value)).toEqual(['1', '', '1141.90', '57.10', '1199.00']);
+    expect(doc.lineItems[0].total).toBe('1141.90');
+    expect(doc.totals.map((row) => row.value)).toEqual(['1', '', '1141.90', '1141.90']);
+    expect(doc.taxBreakdown).toEqual([{ type: 'IGST', rate: '5%', amount: '57.10' }]);
+    expect(doc.grandTotal).toBe('1199.00');
 
     const html = renderDocumentHtml(doc, 'Invoice');
     expect(html).toContain('Ashwagandha Capsules');
@@ -37,6 +40,9 @@ describe('product invoice', () => {
     expect(html).toContain('INS0050');
     expect(html).toContain('ORD-20261112-000010');
     expect(html).toContain('This is a computer generated Invoice');
+    expect(html).toContain('INVOICE');
+    expect(html).toContain('Payment Status');
+    expect(html).toContain('Paid');
   });
 
   it('reads a product name from any of the order fields', () => {
@@ -68,10 +74,62 @@ describe('product invoice', () => {
     ]);
     expect(doc.lineItems[1].taxableValue).toBe('-100.00');
     expect(doc.lineItems[1].total).toBe('-100.00');
-    expect(doc.totals[4].value).toBe('945.00');
+    expect(doc.grandTotal).toBe('945.00');
+    expect(doc.totals[3].value).toBe('900.00');
     const html = renderDocumentHtml(doc);
     expect(html).toContain('Ashwagandha Capsules');
     expect(html).toContain('Discount (SAVE100)');
+  });
+
+  it('uses the server GST and extra charges from the order summary', () => {
+    const doc = buildOrderInvoiceDocument({
+      order_code: 'ORD-3',
+      total_amount: 1169,
+      items: [
+        {
+          product_name: 'Ashwagandha Capsules',
+          quantity: 1,
+          selling_price: 1000,
+          unicommerce_gst_class: { tax_percentage: 5 },
+        },
+      ],
+      summary: {
+        product_gst: 90,
+        platform_fee: 40,
+        delivery_amount: 39,
+        cod_charges: 0,
+      },
+    });
+    expect(doc.lineItems.map((row) => row.description)).toEqual([
+      'Ashwagandha Capsules',
+      'Shipping',
+      'Platform fee',
+    ]);
+    expect(doc.lineItems[1].taxableValue).toBe('39.00');
+    expect(doc.lineItems[2].taxableValue).toBe('40.00');
+    expect(doc.taxBreakdown[0].amount).toBe('90.00');
+    expect(doc.grandTotal).toBe('1169.00');
+  });
+
+  it('does not invent GST when the server charged none', () => {
+    const doc = buildOrderInvoiceDocument({
+      order_code: 'ORD-4',
+      total_amount: 1000,
+      items: [
+        {
+          product_name: 'Triphala',
+          quantity: 1,
+          selling_price: 1000,
+          unicommerce_gst_class: { tax_percentage: 12 },
+        },
+      ],
+      summary: { product_gst: 0, platform_fee: 0, delivery_amount: 0 },
+    });
+    expect(doc.lineItems).toHaveLength(1);
+    expect(doc.lineItems[0].total).toBe('1000.00');
+    expect(doc.taxBreakdown).toEqual([{ type: 'IGST', rate: '-', amount: '0.00' }]);
+    expect(doc.totals[3].value).toBe('1000.00');
+    expect(doc.grandTotal).toBe('1000.00');
   });
 
   it('uses the same invoice layout for a name that only exists on the variant', () => {

@@ -7,6 +7,8 @@ import {
   isProductOutOfStock,
 } from "../product/stock";
 import { requireAuth } from "../services/guestAuth";
+import { PENDING_ACTION } from "../services/pendingAction";
+import useResumePendingCartAction from "../hooks/useResumePendingCartAction";
 import { showPrescriptionRequired } from "../services/prescriptionGate";
 import { showSuccessToast } from "../config/key";
 import "../design/cart-button.css";
@@ -39,7 +41,17 @@ export default function CartAddButton({ item, className = "", compact = false })
 
   const updateQty = async (nextQty) => {
     if (!variantId) return false;
-    if (!(await requireAuth("Please login to add items to cart"))) return false;
+    if (
+      !(await requireAuth("Please login to add items to cart", {
+        pendingAction: {
+          type: PENDING_ACTION.ADD_TO_CART,
+          variantId,
+          quantity: Math.max(1, Number(nextQty) || 1),
+        },
+      }))
+    ) {
+      return false;
+    }
     const next = Math.max(0, Number(nextQty) || 0);
     // Rx qty can only go down on the cart page — block decreases everywhere else.
     if (rx && next < cartQty) return false;
@@ -76,6 +88,12 @@ export default function CartAddButton({ item, className = "", compact = false })
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setJustAdded(false), 1100);
   };
+
+  useResumePendingCartAction({
+    variantId,
+    ready: !out,
+    resume: (pending) => updateQty(Math.max(1, Number(pending.quantity) || 1)),
+  });
 
   const base = `am-cart-btn ${className}`.trim();
 

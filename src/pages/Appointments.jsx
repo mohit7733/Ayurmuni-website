@@ -55,11 +55,6 @@ const PAST_STATUS = [
   "past",
 ];
 
-const FOLLOW_UP_FILTERS = [
-  // { key: "all", label: "All visits" },
-  // { key: "follow_up", label: "Follow-up" },
-];
-
 const followUpDetails = (item) => {
   const raw = item?.raw || {};
   const appointment = raw.appointment || {};
@@ -76,24 +71,8 @@ const followUpDetails = (item) => {
   };
 };
 
-const isFollowUpVisit = (item) => followUpDetails(item).scheduled;
-
-const UPCOMING_STATUS_FILTERS = [
-  { key: "all", label: "Any status" },
-  { key: "pending", label: "Pending" },
-  { key: "confirmed", label: "Confirmed" },
-  { key: "reschedule", label: "Reschedule" },
-];
-
-const PAST_STATUS_FILTERS = [
-  { key: "all", label: "Any status" },
-  { key: "completed", label: "Completed" },
-  { key: "cancelled", label: "Cancelled" },
-  { key: "missed", label: "Missed" },
-];
-
-const ALL_STATUS_FILTERS = [
-  { key: "all", label: "Any status" },
+/** Same status chips as the app. None selected = show every status. */
+const STATUS_FILTERS = [
   { key: "pending", label: "Pending" },
   { key: "confirmed", label: "Confirmed" },
   { key: "reschedule", label: "Reschedule" },
@@ -101,6 +80,38 @@ const ALL_STATUS_FILTERS = [
   { key: "cancelled", label: "Cancelled" },
   { key: "missed", label: "Missed" },
 ];
+
+/** Upcoming list and its status chips: confirmed visits and reschedule requests only. */
+const UPCOMING_LIST_STATUSES = new Set([
+  "confirmed",
+  "reschedule",
+  "rescheduled",
+  "re-scheduled",
+  "re_scheduled",
+]);
+
+export const matchesAppointmentScope = (status, scope) => {
+  const value = String(status || "").toLowerCase();
+  const upcomingStatus = UPCOMING_LIST_STATUSES.has(value);
+  if (scope === "upcoming") return upcomingStatus;
+  if (scope === "past") return !upcomingStatus;
+  return true;
+};
+
+export const statusFiltersForScope = (scope) => {
+  if (scope === "upcoming") {
+    return STATUS_FILTERS.filter((item) => item.key === "confirmed" || item.key === "reschedule");
+  }
+  if (scope === "past") {
+    return STATUS_FILTERS.filter(
+      (item) => item.key !== "confirmed" && item.key !== "reschedule" && item.key !== "pending",
+    );
+  }
+  if (scope === "all") {
+    return STATUS_FILTERS.filter((item) => item.key !== "pending");
+  }
+  return STATUS_FILTERS;
+};
 
 const STATUS_STYLE = {
   confirmed: { background: "#e3f3ec", color: "#0b6b4f" },
@@ -200,8 +211,7 @@ export default function Appointments() {
   const [params] = useSearchParams();
   const upcomingOnly = params.get("mode") === "upcoming";
   const [tab, setTab] = useState("upcoming");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [followUpFilter, setFollowUpFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("");
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -234,7 +244,7 @@ export default function Appointments() {
           page: pageNo,
           page_size: PAGE_SIZE,
           timeframe: listScope,
-          ...(statusFilter !== "all" ? { status: statusFilter } : {}),
+          ...(statusFilter ? { status: statusFilter } : {}),
         });
         if (requestId !== listRequestRef.current) return;
         const mapped = mapList(res);
@@ -262,15 +272,19 @@ export default function Appointments() {
 
   const handleTabChange = (nextTab) => {
     setTab(nextTab);
-    setStatusFilter("all");
-    setFollowUpFilter("all");
+    setStatusFilter("");
+  };
+
+  const toggleStatusFilter = (key) => {
+    setStatusFilter((prev) => (prev === key ? "" : key));
   };
 
   const visible = useMemo(
     () =>
       items.filter((item) => {
         const status = String(item.status || "").toLowerCase();
-        if (statusFilter !== "all" && status !== statusFilter && status !== `${statusFilter}d`) {
+        if (!matchesAppointmentScope(status, listScope)) return false;
+        if (statusFilter && status !== statusFilter && status !== `${statusFilter}d`) {
           if (
             !(
               statusFilter === "reschedule" &&
@@ -280,10 +294,9 @@ export default function Appointments() {
             return false;
           }
         }
-        if (followUpFilter === "follow_up" && !isFollowUpVisit(item)) return false;
         return true;
       }),
-    [items, statusFilter, followUpFilter],
+    [items, listScope, statusFilter],
   );
 
   const openDetails = (item, action) => {
@@ -328,19 +341,13 @@ export default function Appointments() {
     });
   };
 
-  const statusChips =
-    listScope === "upcoming" || listScope === "today"
-      ? UPCOMING_STATUS_FILTERS
-      : listScope === "past"
-        ? PAST_STATUS_FILTERS
-        : ALL_STATUS_FILTERS;
-  const filtersOn = followUpFilter !== "all" || statusFilter !== "all";
+  const statusChips = statusFiltersForScope(listScope);
+  const filtersOn = Boolean(statusFilter);
   const resultLabel = loading
     ? "Loading…"
     : `${visible.length} ${visible.length === 1 ? "appointment" : "appointments"}`;
   const clearFilters = () => {
-    setFollowUpFilter("all");
-    setStatusFilter("all");
+    setStatusFilter("");
   };
 
   return (
@@ -379,79 +386,58 @@ export default function Appointments() {
         />
 
         <div className="ap-layout">
-          <aside className="st-cat-col ap-side" aria-label="Filter appointments">
-            <p className="st-cat-col__eyebrow">Filter</p>
-            <h3 id="ap-filter-title">Appointments</h3>
+          <aside className="ap-refine" aria-label="Filter appointments">
+            <header className="ap-refine__head">
+              <h3 id="ap-filter-title">Filters</h3>
+              {filtersOn ? (
+                <button type="button" className="ap-refine__reset" onClick={clearFilters}>
+                  Clear all
+                </button>
+              ) : null}
+            </header>
+
             {!upcomingOnly ? (
-              <div className="ap-side__group">
-                <p className="ap-side__label" id="ap-when-label">When</p>
-                <ul className="st-cat-filter" role="tablist" aria-labelledby="ap-when-label">
+              <section className="ap-refine__section" aria-labelledby="ap-when-label">
+                <p className="ap-refine__label" id="ap-when-label">
+                  When
+                </p>
+                <div className="ap-tabs" role="tablist" aria-labelledby="ap-when-label">
                   {TIMEFRAME_TABS.map((item) => (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={tab === item.id}
-                        className={tab === item.id ? "is-on" : ""}
-                        onClick={() => handleTabChange(item.id)}
-                      >
-                        <span className="st-cat-filter__mark" aria-hidden>
-                          {item.label.charAt(0)}
-                        </span>
-                        <span className="st-cat-filter__copy">
-                          <strong>{item.label}</strong>
-                        </span>
-                      </button>
-                    </li>
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === item.id}
+                      className={`ap-tabs__btn${tab === item.id ? " is-on" : ""}`}
+                      onClick={() => handleTabChange(item.id)}
+                    >
+                      {item.label}
+                    </button>
                   ))}
-                </ul>
-              </div>
+                </div>
+              </section>
             ) : null}
-            {/* <div className="ap-side__group">
-              <p className="ap-side__label" id="ap-visit-label">Visit</p>
-              <ul className="st-cat-filter" role="group" aria-labelledby="ap-visit-label">
-                {FOLLOW_UP_FILTERS.map((item) => (
-                  <li key={item.key}>
-                    <button
-                      type="button"
-                      aria-pressed={followUpFilter === item.key}
-                      className={followUpFilter === item.key ? "is-on" : ""}
-                      onClick={() => setFollowUpFilter(item.key)}
-                    >
-                      <span className="st-cat-filter__mark" aria-hidden>
-                        {item.label.charAt(0)}
-                      </span>
-                      <span className="st-cat-filter__copy">
-                        <strong>{item.label}</strong>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div> */}
-            <div className="ap-side__group">
-              <p className="ap-side__label" id="ap-status-label">Status</p>
-              <ul className="st-cat-filter" role="group" aria-labelledby="ap-status-label">
+
+            <section className="ap-refine__section" aria-labelledby="ap-status-label">
+              <p className="ap-refine__label" id="ap-status-label">
+                Status
+              </p>
+              <div className="ap-opts" role="group" aria-labelledby="ap-status-label">
                 {statusChips.map((item) => (
-                  <li key={item.key}>
-                    <button
-                      type="button"
-                      aria-pressed={statusFilter === item.key}
-                      className={statusFilter === item.key ? "is-on" : ""}
-                      onClick={() => setStatusFilter(item.key)}
-                    >
-                      <span className="st-cat-filter__mark" aria-hidden>
-                        {item.label.charAt(0)}
-                      </span>
-                      <span className="st-cat-filter__copy">
-                        <strong>{item.label}</strong>
-                      </span>
-                    </button>
-                  </li>
+                  <button
+                    key={item.key}
+                    type="button"
+                    aria-pressed={statusFilter === item.key}
+                    className={`ap-opt${statusFilter === item.key ? " is-on" : ""}`}
+                    onClick={() => toggleStatusFilter(item.key)}
+                  >
+                    {item.label}
+                  </button>
                 ))}
-              </ul>
-            </div>
+              </div>
+            </section>
           </aside>
+
           <div className="ap-layout__main">
             <div className="ap-filters__meta">
               <span className="ap-toolbar__count" aria-live="polite">{resultLabel}</span>
@@ -477,11 +463,11 @@ export default function Appointments() {
             </strong>
             <p>
               {filtersOn
-                ? "Clear Visit or Status to see the rest of this list."
+                ? "Clear Status to see the rest of this list."
                 : listScope === "upcoming"
                   ? "Book a doctor to schedule your next consultation."
                   : listScope === "past"
-                    ? "Finished visits show up here, including ones still marked confirmed."
+                    ? "Finished visits show up here."
                     : "Upcoming and past visits show up here."}
             </p>
             {filtersOn ? (
@@ -576,6 +562,11 @@ export default function Appointments() {
                       ) : null}
                       {item.patientName ? (
                         <p className="ap-card__patient">Patient · {item.patientName}</p>
+                      ) : null}
+                      {item.bookingCode ? (
+                        <p className="ap-card__patient ap-card__booking">
+                          Booking ID · {item.bookingCode}
+                        </p>
                       ) : null}
                     </div>
                   </button>

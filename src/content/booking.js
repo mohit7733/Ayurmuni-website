@@ -3,7 +3,7 @@ export const BOOKING_COPY = {
   stepsLabel: 'Booking progress',
 
   // Slot page
-  slotTitle: 'Book appointment',
+  slotTitle: 'Book Appointment',
   slotRefresh: 'Refresh',
   slotRefreshing: 'Refreshing…',
   selectDate: 'Select a date',
@@ -74,6 +74,8 @@ export const BOOKING_COPY = {
   subTotal: 'Sub total',
   toPay: 'To pay',
   payNow: 'Pay now',
+  confirmBooking: 'Confirm booking',
+  freeTotal: '₹0',
   starting: 'Starting…',
   verifyingTitle: 'Verifying payment',
   verifyingText: 'Please do not close this page. This may take a few seconds.',

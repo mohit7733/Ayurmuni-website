@@ -15,7 +15,7 @@ import {
 import { getAppointmentShareMessage } from '../helper/shareMessage';
 import { formatConsultationAmount } from '../home/catalog';
 import { getConsultationPaymentSource } from '../utils/doctorSlipUtils';
-import { formatAppointmentId } from '../utils/formatDisplayId';
+import { resolveBookingDisplayId } from '../utils/formatDisplayId';
 import { showSuccessToast } from '../config/key';
 import { Utils } from '../common/utils';
 import { trackGoogleAdsLeadConversion } from '../services/googleAds';
@@ -51,7 +51,8 @@ const SHARE_OPTIONS = [
   { id: 'copy', title: 'Copy', icon: Copy },
 ];
 
-const bookingCode = (detail) =>
+// Unchanged id used for the Google Ads conversion event (kept as before).
+const trackingBookingId = (detail) =>
   pick(
     detail?.consultation_id,
     detail?.booking_id,
@@ -138,7 +139,7 @@ export default function BookingConfirm() {
 
   useEffect(() => {
     if (!detail) return;
-    trackGoogleAdsLeadConversion(bookingCode(detail) || 'booking');
+    trackGoogleAdsLeadConversion(trackingBookingId(detail) || 'booking');
     trackMetaConsultationBooked(detail);
   }, [detail]);
 
@@ -197,7 +198,7 @@ export default function BookingConfirm() {
       ),
       hospitalName: pick(detail.hospital_name, info?.hospital_name, info?.clinic_name, detail.clinic_name),
       consultationMode: pick(detail.consultation_mode, detail.mode, slot?.consultation_mode, 'Video consultation'),
-      bookingId: bookingCode(detail),
+      bookingId: resolveBookingDisplayId(detail),
       status,
       amount: pick(detail.amount, detail.consultation_fee, detail.total_amount, detail.summary?.total_payable_amount, slot?.amount),
       startRaw: timeRaw,
@@ -294,8 +295,8 @@ export default function BookingConfirm() {
           <div className="bk-success__meta">
             <Badge tone={statusTone}>{statusLabel}</Badge>
             {booking.bookingId ? (
-              <Badge tone="neutral">
-                {T.bookingId} {formatAppointmentId(booking.bookingId)}
+              <Badge tone="neutral" className="bk-id-badge">
+                {T.bookingId} {booking.bookingId}
               </Badge>
             ) : null}
           </div>

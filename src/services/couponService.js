@@ -89,16 +89,17 @@ export const validateCoupon = async (data) => {
       });
 
     const amount = Math.max(0, Math.round(Number(data.amount) || 0));
-    let discount = Math.round(
-      Number(
-        payload.discount_amount ??
-          payload.discount ??
-          payload.coupon_discount ??
-          payload.amount_saved ??
-          payload.savings ??
-          0,
-      ) || 0,
-    );
+    let discount =
+      Math.round(
+        (Number(
+          payload.discount_amount ??
+            payload.discount ??
+            payload.coupon_discount ??
+            payload.amount_saved ??
+            payload.savings ??
+            0,
+        ) || 0) * 100,
+      ) / 100;
 
     if (discount <= 0 && coupon && amount > 0) {
       const local = calcCouponDiscount(coupon, amount);
@@ -123,7 +124,8 @@ export const validateCoupon = async (data) => {
           response,
         };
       }
-      discount = Math.min(discount, local.discount);
+      // Keep the backend amount; the local calc is only an eligibility check.
+      discount = Math.min(discount, amount);
     }
 
     if (!coupon && discount <= 0) {

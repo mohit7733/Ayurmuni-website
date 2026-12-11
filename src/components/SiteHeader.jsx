@@ -128,7 +128,7 @@ export default function SiteHeader({ minimal = false }) {
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!searchOpen) return undefined;
@@ -619,7 +619,7 @@ export default function SiteHeader({ minimal = false }) {
                     </Link>
                     <Link className="site-menu-row" to="/profile/appointments" onClick={() => setUserOpen(false)}>
                       <Stethoscope size={16} aria-hidden />
-                      My Consultations
+                      My Appointments
                     </Link>
                     <Link className="site-menu-row" to="/profile/chats" onClick={() => setUserOpen(false)}>
                       <MessageCircle size={16} aria-hidden />

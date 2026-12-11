@@ -1,3 +1,4 @@
+import { applyDoctorFeesToResponse } from '../consult/doctors';
 import { apiClient } from './apiClient';
 
 // Port of the app's services/HomeServices.tsx (same endpoints and query params).
@@ -21,7 +22,8 @@ export const getSuggestedDoctor = async (options) => {
   const query = new URLSearchParams();
   query.set('suggested', 'true');
   appendParam(query, 'health_disease_id', options?.health_disease_id);
-  return apiClient(`customers/doctors/?${query.toString()}`, { method: 'GET' });
+  const response = await apiClient(`customers/doctors/?${query.toString()}`, { method: 'GET' });
+  return applyDoctorFeesToResponse(response);
 };
 
 /** GET customers/doctors/?page_size=12[&health_disease_id] */
@@ -29,7 +31,8 @@ export const getDoctorsBrowse = async (options) => {
   const query = new URLSearchParams();
   query.set('page_size', String(options?.page_size ?? 12));
   appendParam(query, 'health_disease_id', options?.health_disease_id);
-  return apiClient(`customers/doctors/?${query.toString()}`, { method: 'GET' });
+  const response = await apiClient(`customers/doctors/?${query.toString()}`, { method: 'GET' });
+  return applyDoctorFeesToResponse(response);
 };
 
 export const getSuggestedProducts = async (options) => {

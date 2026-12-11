@@ -198,7 +198,8 @@ export const calcCouponDiscount = (coupon, subtotal) => {
   if (coupon.max_discount != null && coupon.max_discount > 0) {
     discount = Math.min(discount, coupon.max_discount);
   }
-  discount = Math.min(Math.max(0, Math.round(discount)), amount);
+  // Paise precision, same as the backend quote (no whole-rupee rounding).
+  discount = Math.min(Math.max(0, Math.round(discount * 100) / 100), amount);
   if (discount <= 0) {
     return { ok: false, discount: 0, error: 'Coupon is not valid for this amount' };
   }

@@ -228,8 +228,8 @@ export default function DoctorProfile() {
     );
   };
 
+  // Opens the slot picker, which guests may browse. Login is asked on Continue to pay.
   const book = async () => {
-    if (!(await requireAuth('Please login to book an appointment'))) return;
     if (!id) return;
     navigate(`/consult/doctors/${id}/slots`, { state: { doctor } });
   };

@@ -12,6 +12,7 @@ import {
   consultationChargeLabel,
   hasPrescribedData,
 } from '../../utils/doctorSlipUtils';
+import { pickBookingCode } from '../../utils/formatDisplayId';
 import {
   getMedicinePrice,
   getMedicineScheduleChips,
@@ -262,7 +263,8 @@ export function VisitCard({ item, doctor, onOpen, onPrescription }) {
   const medCount = Array.isArray(item?.prescription?.items) ? item.prescription.items.length : 0;
   const openable = typeof onOpen === 'function';
   const ref = getConsultationKey(item);
-  const shortRef = ref ? String(ref).slice(0, 8).toUpperCase() : '—';
+  const shortRef =
+    pickBookingCode(item) || (ref ? String(ref).slice(0, 8).toUpperCase() : '—');
   const typeLabel = item?.consultation_type
     ? String(item.consultation_type).replace(/_/g, ' ')
     : '';

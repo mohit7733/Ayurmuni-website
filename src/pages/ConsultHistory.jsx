@@ -11,6 +11,7 @@ import {
 } from '../consult/appointmentUtils';
 import { formatSlotTime } from '../consult/doctors';
 import { mapAppointment } from '../profile/map';
+import { resolveDocumentAccess } from '../payment/documentAccess';
 import { requireAuth } from '../services/guestAuth';
 import { getConsultHistory } from '../services/consultService';
 import { invalidateApiCache } from '../services/apiClient';
@@ -250,7 +251,9 @@ export default function ConsultHistory() {
             {filtered.map((item) => {
               const status = String(item.status || '').toLowerCase();
               const showReschedule = canOfferReschedule(status, item.date, item.time, item);
-              const showReceipt = Boolean(item.consultationId);
+              const showReceipt =
+                Boolean(item.consultationId) &&
+                resolveDocumentAccess(item, { kind: 'consultation' }).showInvoice;
               const showBookAgain = !showReschedule && PAST_STATUSES.includes(status);
               const weekday = weekdayFrom(item.date);
               const dateLabel = formatAppointmentDateFull(item.date);
@@ -293,7 +296,7 @@ export default function ConsultHistory() {
                         className="ghost"
                         onClick={() => navigate(`/profile/receipts/${item.consultationId}`)}
                       >
-                        Receipt
+                        Download invoice
                       </button>
                     ) : null}
                     {showReschedule ? (

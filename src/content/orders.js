@@ -47,6 +47,7 @@ export const ORDERS_COPY = {
   qty: (n) => `Qty ${n}`,
   status: 'Status',
   invoice: 'Invoice',
+  receipt: 'Receipt',
   returnOrder: 'Return',
   cancelOrder: 'Cancel',
   shareOrder: 'Share',

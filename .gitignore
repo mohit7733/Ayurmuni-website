@@ -9,5 +9,6 @@ dist
 
 # Keep local / avoid committing these
 .env.example
+
 index.html
 src/services/metaPixel.js

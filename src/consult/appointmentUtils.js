@@ -296,13 +296,16 @@ export const canModifyAppointment = (status, dateStr, timeStr, windowMinutes = 1
 export const canOfferReschedule = (status, dateStr, timeStr, item, windowMinutes = 180) =>
   canModifyAppointment(status, dateStr, timeStr, windowMinutes, item);
 
-/** Cancel stays available after a one-time reschedule (within the time window). */
-export const canOfferCancel = (status, dateStr, timeStr, windowMinutes = 180) => {
+/** Cancel stays available (even after a one-time reschedule) until the appointment start time. */
+export const canOfferCancel = (status, dateStr, timeStr) => {
   const value = normalizeApptStatus(status);
   if (!value) return false;
   if (NON_RESCHEDULABLE_STATUSES.includes(value)) return false;
   if (!CANCELABLE_STATUSES.includes(value)) return false;
-  return isWithinModifyWindow(dateStr, timeStr, windowMinutes);
+  const date = String(dateStr || '').trim();
+  if (!date) return false;
+  const mins = getMinutesUntilAppointment(date, String(timeStr || '').trim() || undefined);
+  return mins != null && Number.isFinite(mins) && mins > 0;
 };
 
 /** Receipt is available for any consultation that has an id; past statuses fall back. */
@@ -389,6 +392,29 @@ export const isActiveAppointmentStatus = (status) =>
 
 export const isJoinClosedAppointmentStatus = (status) =>
   JOIN_CLOSED_APPOINTMENT_STATUSES.has(String(status || '').trim().toLowerCase());
+
+/** Cancelled by the patient, doctor, or admin. A pending cancellation request is still a visit. */
+export const isCancelledAppointmentStatus = (status) => {
+  const value = normalizeApptStatus(status).replace(/[\s-]+/g, '_');
+  if (!value || value === 'cancellation_requested') return false;
+  return value === 'cancelled' || value === 'canceled' || value === 'cancel';
+};
+
+export const isCancelledConsultation = (source) => {
+  if (!source || typeof source !== 'object') return false;
+  const root = source.rawData ?? source;
+  const appt = source.appointment ?? root.appointment ?? {};
+  return [
+    source.status,
+    source.appointment_status,
+    appt.status,
+    appt.appointment_status,
+    root.status,
+    root.appointment_status,
+    root.consultation_status,
+    appt.consultation_status,
+  ].some(isCancelledAppointmentStatus);
+};
 
 /** Date / start / end from list items, raw API rows or detail payloads. */
 export function resolveAppointmentSlot(source) {

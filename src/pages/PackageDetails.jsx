@@ -6,7 +6,7 @@ import { Button, EmptyState, ErrorState, SectionHold } from "../components/ui";
 import { formatPlanMoney, getPlanTheme, isCarePlan, planBilling, planCta, planDiscount, planDuration, themeStyle } from "../packages/planTheme";
 import PackagePaymentModal from "../components/PackagePaymentModal";
 import usePackagePurchase from "../hooks/usePackagePurchase";
-import { isAuthenticated, requireAuth } from "../services/guestAuth";
+import { requireAuth } from "../services/guestAuth";
 import { loadPackageById } from "../services/packageService";
 import { trackMetaViewContent } from "../services/metaPixel";
 import "../design/pages/packages-premium.css";
@@ -23,18 +23,10 @@ export default function PackageDetails() {
   const [item, setItem] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [needsLogin, setNeedsLogin] = useState(false);
 
   const load = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);
     setError("");
-    const authed = await isAuthenticated();
-    if (!authed) {
-      setNeedsLogin(true);
-      setLoading(false);
-      return;
-    }
-    setNeedsLogin(false);
     try {
       setItem(await loadPackageById(packageId));
     } catch (err) {
@@ -103,17 +95,9 @@ export default function PackageDetails() {
 
         {loading ? <SectionHold label="Loading package" minHeight={320} /> : null}
 
-        {!loading && needsLogin ? (
-          <EmptyState
-            title="Sign in to view this package"
-            description="Package details are available on your AyurMuni account."
-            action={<Button variant="primary" onClick={() => requireAuth("Sign in to view packages.")}>Sign in</Button>}
-          />
-        ) : null}
-
         {!loading && error ? <ErrorState title="Could not load package" description={error} onRetry={() => load()} /> : null}
 
-        {!loading && !needsLogin && !error && !item ? (
+        {!loading && !error && !item ? (
           <EmptyState
             title="Package not found"
             description="This package may have been unpublished."
@@ -145,7 +129,7 @@ export default function PackageDetails() {
               <h2 className="pp-detail__name">{item.name}</h2>
               <p className="pp-detail__dur">{planDuration(item)}</p>
               <div className="pp-detail__price-row">
-                <strong>{formatPlanMoney(payable)}</strong>
+                <strong>{formatPlanMoney(item.price)}</strong>
                 {item.mrp > item.price ? <s>{formatPlanMoney(item.mrp)}</s> : null}
               </div>
               {saving > 0 ? <p className="pp-detail__note">You save {formatPlanMoney(saving)}</p> : null}

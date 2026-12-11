@@ -88,24 +88,36 @@ describe('parseConsultationReceiptBreakdown', () => {
     }).paymentMethod).toBe('Package');
   });
 
-  it('shows ₹0 paid when a package covers the listed consultation fee', () => {
+  it('does not invent a package credit when the plan paid no money', () => {
     const parsed = parseConsultationReceiptBreakdown({
-      consultation_fees: 499,
+      consultation_fees: 199,
       amount: 0,
       payment_method: 'package',
       payment_status: 'success',
-      payment_information: { source: 'package_entitlement', listed_amount: '499' },
+      payment_information: { source: 'package_entitlement', listed_amount: '199' },
     });
     expect(parsed.paymentMethod).toBe('Package');
-    expect(parsed.consultationFee).toBe(499);
+    expect(parsed.consultationFee).toBe(199);
+    expect(parsed.packageVisit).toBe(true);
+    expect(parsed.apiAmount).toBe(0);
     expect(parsed.totalPaid).toBe(0);
-    expect(parsed.packageFunded).toBe(true);
-    expect(parsed.packageName).toBe('');
-    expect(parsed.packageId).toBe('');
-    expect(receiptBreakdownIsIncomplete(parsed)).toBe(false);
+    expect(labels(parsed).some((row) => row[0] === 'Covered by package')).toBe(false);
+    expect(labels(parsed)).toEqual([['Consultation fee', 'add', 199]]);
+  });
+
+  it('applies the plan GST rate when the visit itself was covered', () => {
+    const parsed = parseConsultationReceiptBreakdown({
+      consultation_fees: 199,
+      amount: 0,
+      gst_amount: 0,
+      gst_percent: 18,
+      payment_method: 'package',
+      payment_information: { source: 'package_entitlement' },
+    });
+    expect(parsed.gstAmount).toBe(35.82);
     expect(labels(parsed)).toEqual([
-      ['Consultation fee', 'add', 499],
-      ['Covered by package', 'subtract', 499],
+      ['Consultation fee', 'add', 199],
+      ['GST (18%)', 'add', 35.82],
     ]);
   });
 
@@ -179,6 +191,23 @@ describe('parseConsultationReceiptBreakdown', () => {
       ['Consultation fee', 'add', 499],
       ['Platform fee (10%)', 'add', 80],
       ['GST (18%)', 'add', 40],
+    ]);
+  });
+
+  it('keeps GST and extra charges that the summary lines left out', () => {
+    const parsed = parseConsultationReceiptBreakdown({
+      amount: 559,
+      summary: {
+        lines: [{ key: 'consultation_fee', label: 'Consultation fee', effect: 'add', amount: '499.00' }],
+      },
+      fees: { platform_fee: '40.00', gst_amount: '20.00', gst_percent: 18 },
+    });
+    expect(parsed.platformFee).toBe(40);
+    expect(parsed.gstAmount).toBe(20);
+    expect(labels(parsed)).toEqual([
+      ['Consultation fee', 'add', 499],
+      ['Platform fee', 'add', 40],
+      ['GST (18%)', 'add', 20],
     ]);
   });
 

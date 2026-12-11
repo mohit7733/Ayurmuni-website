@@ -40,6 +40,8 @@ import {
   canRescheduleAppointment,
   canShowConsultationReceipt,
   hasAlreadyRescheduled,
+  isCancelledAppointmentStatus,
+  isCancelledConsultation,
 } from '../src/consult/appointmentUtils';
 import {
   flattenDoctorSpecializations,
@@ -187,6 +189,25 @@ describe('appointment gating', () => {
     expect(canRescheduleAppointment('')).toBe(false);
   });
 
+  it('treats a cancelled visit as cancelled no matter who cancelled it', () => {
+    expect(isCancelledAppointmentStatus('cancelled')).toBe(true);
+    expect(isCancelledAppointmentStatus('Canceled')).toBe(true);
+    expect(isCancelledAppointmentStatus('cancellation_requested')).toBe(false);
+    expect(isCancelledAppointmentStatus('confirmed')).toBe(false);
+    ['patient', 'doctor', 'admin'].forEach((cancelledBy) => {
+      expect(
+        isCancelledConsultation({
+          appointment: { appointment_status: 'cancelled', cancelled_by: cancelledBy },
+        }),
+      ).toBe(true);
+    });
+    expect(
+      isCancelledConsultation({
+        appointment: { appointment_status: 'confirmed', cancelled_by: 'doctor' },
+      }),
+    ).toBe(false);
+  });
+
   it('shows receipt when a consultation id exists or the status is terminal', () => {
     expect(canShowConsultationReceipt('confirmed', 12)).toBe(true);
     expect(canShowConsultationReceipt('completed', null)).toBe(true);
@@ -208,6 +229,9 @@ describe('doctor card helpers', () => {
 
   it('never shows admin approval strings as availability', () => {
     expect(getDoctorAvailabilityLabel({ has_availability: true })).toBe('Available');
+    expect(getDoctorAvailabilityLabel({ has_availability: 'true' })).toBe('Available');
+    expect(getDoctorAvailabilityLabel({ available_slots_count: 3 })).toBe('Available');
+    expect(getDoctorAvailabilityLabel({ earliest_available_date: '2026-12-08' })).toBe('Available');
     expect(getDoctorAvailabilityLabel({ availability_status: 'approved' })).toBe('Unavailable');
     expect(getDoctorAvailabilityLabel({ availability_status: 'Few slots left' })).toBe('Limited slots');
     expect(getDoctorAvailabilityLabel({})).toBe('Unavailable');

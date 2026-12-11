@@ -41,6 +41,7 @@ import {
 } from '../consult/doctors';
 import { formatDoctorDisplayName } from '../consult/appointmentUtils';
 import { requireAuth, isAuthenticated } from '../services/guestAuth';
+import { PENDING_ACTION } from '../services/pendingAction';
 import { showSuccessToast } from '../config/key';
 import {
   addMedicalRecord,
@@ -171,6 +172,8 @@ export default function DoctorSlot() {
     if (!slotId || globalFee != null) return undefined;
     let cancelled = false;
     (async () => {
+      // Payments fee quote needs an account: guests see the doctor's listed fee instead.
+      if (!(await isAuthenticated())) return;
       try {
         const response = await getConsultationFeeQuote(slotId);
         if (cancelled || !isApiSuccess(response)) return;
@@ -279,7 +282,6 @@ export default function DoctorSlot() {
   };
 
   const goPay = async () => {
-    if (!(await requireAuth('Please login to book a consultation'))) return;
     if (!selectedSlot?.id) {
       showSuccessToast('Please pick a slot', 'error');
       return;
@@ -297,7 +299,21 @@ export default function DoctorSlot() {
       medical_record_ids: selectedRecords,
       medical_records: records.filter((item) => selectedRecords.includes(String(item.id))),
     };
+    // Keep the chosen slot for the pay page even when login happens in between.
     sessionStorage.setItem(CONSULT_PAY_KEY, JSON.stringify(payload));
+    if (
+      !(await requireAuth('Please login to book a consultation', {
+        returnTo: `/consult/doctors/${doctorId}/pay`,
+        pendingAction: {
+          type: PENDING_ACTION.BOOK_SLOT,
+          doctorId: String(doctorId),
+          date: selectedDate,
+          slotId: String(selectedSlot.id),
+        },
+      }))
+    ) {
+      return;
+    }
     navigate(`/consult/doctors/${doctorId}/pay`, { state: payload });
   };
 

@@ -32,7 +32,26 @@ const PUBLIC_FOOTER_LINKS = new Set([
   '/profile/help-center',
   '/profile/legal-policies',
   '/policy-detail',
+  // Public browse / detail sections (account actions inside them still ask for login).
+  '/products',
+  '/medicines',
+  '/yoga',
+  '/diet',
+  '/packages',
+  '/search',
+  '/panchakarma',
+  '/mentor',
 ]);
+
+/** Footer links may carry a query (e.g. Featured Brands); match on the path only. */
+const isPublicFooterLink = (to) => {
+  if (typeof to !== 'string' || !to) return false;
+  if (PUBLIC_FOOTER_LINKS.has(to)) return true;
+  const pathname = to.split(/[?#]/)[0];
+  return [...PUBLIC_FOOTER_LINKS].some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+};
 
 export default function SiteFooter() {
   const loggedIn = useLoggedIn();
@@ -45,7 +64,7 @@ export default function SiteFooter() {
       return;
     }
     const to = typeof item === 'string' ? item : item?.to;
-    if (loggedIn || PUBLIC_FOOTER_LINKS.has(to)) return;
+    if (loggedIn || isPublicFooterLink(to)) return;
     event.preventDefault();
     navigateToLogin('Please login to continue', to);
   };

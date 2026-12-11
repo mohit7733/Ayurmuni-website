@@ -136,6 +136,7 @@ export default function ChatConversation({
           call_status: appointment.call_status,
           appointment_status: appointment.appointment_status,
           appointment_date: appointment.appointment_date,
+          cancelled_by: appointment.cancelled_by || data.cancelled_by || '',
           follow_up: appointment.follow_up || data.prescription?.follow_up || data.follow_up,
         },
       }));
@@ -281,9 +282,19 @@ export default function ChatConversation({
         ) : null}
         <div className="chat-avatar-wrap">
           {headerAvatar ? (
-            <img src={headerAvatar} alt="" />
+            <img
+              src={headerAvatar}
+              alt=""
+              onError={() =>
+                setMeta((prev) =>
+                  participantRole === 'doctor'
+                    ? { ...prev, patientAvatar: '' }
+                    : { ...prev, doctorAvatar: '' },
+                )
+              }
+            />
           ) : (
-            <span>{String(headerTitle || '?').charAt(0).toUpperCase()}</span>
+            <span>{String(headerTitle || '?').replace(/^dr\.?\s*/i, '').charAt(0).toUpperCase() || '?'}</span>
           )}
           {peerOnline ? <i className="on" aria-label="Online" /> : null}
         </div>

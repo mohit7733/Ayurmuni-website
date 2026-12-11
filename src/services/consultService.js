@@ -90,8 +90,10 @@ export const toggleFavDoctor = async (doctorId) =>
     method: 'POST',
   });
 
-export const getRecentVisitedDoctors = async () =>
-  apiClient('customers/doctors/recent/', { method: 'GET' });
+export const getRecentVisitedDoctors = async () => {
+  const response = await apiClient('customers/doctors/recent/', { method: 'GET' });
+  return applyDoctorFeesToResponse(response);
+};
 
 const HISTORY_STATUSES = new Set([
   'pending',

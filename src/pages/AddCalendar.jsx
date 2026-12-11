@@ -8,6 +8,7 @@ import {
   formatAppointmentTimeLabel,
   formatAppointmentWeekday,
   formatDoctorDisplayName,
+  isCancelledAppointmentStatus,
 } from '../consult/appointmentUtils';
 import {
   CONSULT_BOOKING_KEY,
@@ -16,7 +17,7 @@ import {
   resolveDoctorSpecializations,
 } from '../consult/doctors';
 import { showSuccessToast } from '../config/key';
-import { formatAppointmentId } from '../utils/formatDisplayId';
+import { resolveBookingDisplayId } from '../utils/formatDisplayId';
 import {
   buildAppointmentCalendarEvent,
   openGoogleCalendar,
@@ -84,7 +85,7 @@ const appointmentFromStoredBooking = () => {
       endTime: pick(slot?.end_time, detail.end_time),
       concern: pick(slot?.concern, detail.concern),
       hospitalName: pick(detail.hospital_name, info?.hospital_name, info?.clinic_name),
-      bookingId: pick(detail.consultation_id, detail.booking_id, detail.appointment_id, detail.id),
+      bookingId: resolveBookingDisplayId(detail),
       status: pick(detail.appointment_status, detail.status, 'CONFIRMED'),
     };
   } catch {
@@ -167,13 +168,16 @@ export default function AddCalendar() {
   const statusTone = BOOKING_STATUS_TONE[statusKey] || 'success';
   const statusLabel = bookingStatusLabel(display.status);
 
-  if (!hasAppointment) {
+  const cancelled = isCancelledAppointmentStatus(display.status);
+
+  if (!hasAppointment || cancelled) {
     return (
       <AppShell tab="consult">
         <div className="bk-page">
           <PageHeader title={T.calTitle} subtitle={T.calSubtitle} />
           <EmptyState
-            title={T.calMissing}
+            title={cancelled ? 'This consultation was cancelled' : T.calMissing}
+            description={cancelled ? "A cancelled visit can't be added to your calendar." : undefined}
             action={
               <>
                 <Button variant="secondary" onClick={() => navigate('/consult')}>
@@ -244,7 +248,7 @@ export default function AddCalendar() {
                 {display.bookingId ? (
                   <div>
                     <dt>{T.bookingId}</dt>
-                    <dd>{formatAppointmentId(display.bookingId)}</dd>
+                    <dd>{display.bookingId}</dd>
                   </div>
                 ) : null}
               </dl>

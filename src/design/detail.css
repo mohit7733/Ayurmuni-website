@@ -240,6 +240,7 @@
   font-weight: var(--am-weight-bold);
   letter-spacing: 0.14em;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 .dx-title {
   margin: 0;

@@ -636,6 +636,8 @@
 }
 
 .am-slip-visit__ref {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   background: rgba(23, 48, 42, 0.06);
   color: var(--am-ink, #17302a);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

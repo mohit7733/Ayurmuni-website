@@ -144,7 +144,7 @@ export const PROFILE_COPY = {
 };
 
 const PROFILE_CARE = [
-  { title: 'My Consultations', to: '/profile/appointments', icon: 'calendar' },
+  { title: 'My Appointments', to: '/profile/appointments', icon: 'calendar' },
   { title: 'Consultation History', to: '/consult/history', icon: 'history' },
   { title: 'My Plans', to: '/profile/plans', icon: 'plans' },
   { title: 'Ayurchat', to: '/profile/chats', icon: 'chat' },

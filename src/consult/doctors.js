@@ -1,5 +1,11 @@
 import { calculateFeeBreakdown, parseFeeQuoteConfig } from '../cart/feeQuote';
-import { doctorDisplayName, doctorFeeLabel, formatRupee, resolveImageUrl } from '../home/catalog';
+import {
+  consultationFeeAmount,
+  doctorDisplayName,
+  doctorFeeLabel,
+  formatRupee,
+  resolveImageUrl,
+} from '../home/catalog';
 
 export const CONSULT_BOOKING_KEY = 'ayurmuni_consult_booking';
 export const CONSULT_PAY_KEY = 'ayurmuni_consult_pay';
@@ -134,14 +140,25 @@ export const doctorImage = (item) => {
   return nested ? doctorImage(nested) : '';
 };
 
+const truthyFlag = (value) =>
+  value === true || value === 'true' || value === 1 || value === '1';
+
+/** True when list/detail payload says the doctor has bookable slots. */
+export const doctorHasOpenSlots = (item) => {
+  if (!item || typeof item !== 'object') return false;
+  if (truthyFlag(item.has_availability) || truthyFlag(item.is_available)) return true;
+  if (Number(item.available_slots_count) > 0) return true;
+  if (String(item.earliest_available_date || '').trim()) return true;
+  const status = String(item.availability_status || item.availability || '')
+    .trim()
+    .toLowerCase();
+  return status === 'available' || status === 'online';
+};
+
 /** Patient-facing availability only: never show admin approval strings (port of app getDoctorAvailabilityLabel). */
 const APPROVAL_STATUS_RE = /not\s*approved|unapproved|pending\s*approval|rejected|inactive|disabled/i;
 export const getDoctorAvailabilityLabel = (item, available) => {
-  const isAvailable =
-    available ??
-    (item?.has_availability === true ||
-      item?.is_available === true ||
-      String(item?.availability_status || '').toLowerCase() === 'available');
+  const isAvailable = available ?? doctorHasOpenSlots(item);
   if (isAvailable) return 'Available';
   const raw = String(item?.availability_status || item?.availability || '').trim();
   if (!raw || APPROVAL_STATUS_RE.test(raw)) return 'Unavailable';
@@ -235,20 +252,9 @@ export const doctorExperience = (item) => {
 };
 
 /** Published global fee when set, otherwise the doctor's own consultation fee. Never a slot amount. */
-export const listedConsultationFee = (doctor) => {
-  const globalFee = readGlobalConsultationFee(doctor);
-  if (globalFee != null && globalFee > 0) return globalFee;
-  const own = toFeeNumber(doctor?.consultation_fee ?? doctor?.consult_fee);
-  if (own != null && own >= 0) return own;
-  return 0;
-};
+export const listedConsultationFee = (doctor) => consultationFeeAmount(doctor);
 
-export const doctorConsultFee = (item) => {
-  const fee = Number(
-    item?.consultation_fee ?? item?.global_fee ?? item?.fee ?? item?.consult_fee,
-  );
-  return Number.isFinite(fee) && fee >= 0 ? fee : 0;
-};
+export const doctorConsultFee = (item) => consultationFeeAmount(item);
 
 export const doctorQualification = (item) =>
   String(item?.qualification || item?.designation || item?.degree || '').trim();

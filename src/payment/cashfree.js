@@ -445,8 +445,20 @@ const isCashfreeOrigin = (origin) => {
   }
 };
 
-/** Opens hosted checkout in a modal. Resolves with { error, redirect, paymentDetails, gateway }. */
-export const openCashfreeCheckout = async ({ sessionId, mode, paymentId, meta } = {}) => {
+const WATCH_FIRST_MS = 8000;
+const WATCH_EVERY_MS = 4000;
+const WATCH_MAX_MS = 15 * 60 * 1000;
+
+/**
+ * Opens hosted checkout in a modal. Resolves with { error, redirect, paymentDetails, gateway }.
+ *
+ * settledCheck (optional): async () => boolean. Cashfree's hosted "thankyou/process" page can
+ * stay blank inside the modal after a redirect-based payment (net banking, 3DS, wallets) and
+ * never post the result back, so the checkout promise never resolves. While the modal is open
+ * we poll settledCheck; once it reports the payment as captured we resolve
+ * { settled: true, redirect: true } so the caller can leave the stuck modal.
+ */
+export const openCashfreeCheckout = async ({ sessionId, mode, paymentId, meta, settledCheck } = {}) => {
   try {
     const { trackMetaAddPaymentInfo, trackMetaInitiateCheckout } = await import(
       '../services/metaPixel'
@@ -491,11 +503,46 @@ export const openCashfreeCheckout = async ({ sessionId, mode, paymentId, meta } 
     // Modal checkout reports the result in this promise. Do not send a localhost
     // returnUrl; Cashfree rejects it. The session id may end in "paymentpayment";
     // that suffix is part of the id and must be kept.
-    const result = await cashfree.checkout({
-      mode,
-      paymentSessionId: String(sessionId || '').replace(/\s+/g, ''),
-      redirectTarget: '_modal',
-    });
+    const checkoutPromise = cashfree
+      .checkout({
+        mode,
+        paymentSessionId: String(sessionId || '').replace(/\s+/g, ''),
+        redirectTarget: '_modal',
+      })
+      .then((value) => ({ value }));
+    checkoutPromise.catch(() => {});
+    let watchTimer = 0;
+    let watching = typeof settledCheck === 'function';
+    const watchPromise = watching
+      ? new Promise((resolve) => {
+          const startedAt = Date.now();
+          const tick = async () => {
+            if (!watching || Date.now() - startedAt > WATCH_MAX_MS) return;
+            try {
+              if (await settledCheck()) {
+                resolve({ settled: true });
+                return;
+              }
+            } catch {
+              /* verify can fail while the payment is still pending */
+            }
+            if (watching) watchTimer = setTimeout(tick, WATCH_EVERY_MS);
+          };
+          watchTimer = setTimeout(tick, WATCH_FIRST_MS);
+        })
+      : new Promise(() => {});
+    let first;
+    try {
+      first = await Promise.race([checkoutPromise, watchPromise]);
+    } finally {
+      watching = false;
+      clearTimeout(watchTimer);
+    }
+    if (first?.settled) {
+      const gateway = mergeGateway(paymentId, captured, ...messages);
+      return { redirect: true, settled: true, gateway, rawMessage: messages.at(-1) ?? null, messages };
+    }
+    const result = first?.value;
     if (result?.paymentDetails && !captured.gateway_payment_id) await sleep(700);
     const gateway = mergeGateway(paymentId, captured, ...messages, result?.paymentDetails);
     const pending = readCashfreePending();

@@ -18,8 +18,16 @@ import AppShell from '../components/AppShell';
 import PageHeader from '../components/PageHeader';
 import { Button, Chip, EmptyState, ErrorState, SearchField, SectionHold } from '../components/ui';
 import { formatPlanMoney } from '../packages/planTheme';
-import { isAuthenticated, requireAuth } from '../services/guestAuth';
-import { getMyPackages, isPlanExpired } from '../services/packageService';
+import { showSuccessToast } from '../config/key';
+import { requireAuth } from '../services/guestAuth';
+import { getMyPackages, getPurchasedPackageId, isPlanExpired, loadConsultPackages } from '../services/packageService';
+import { user_profile } from '../services/profileService';
+import { buildPlanReceiptDocument } from '../documents/planReceipt';
+import { readInvoiceCode } from '../documents/invoiceCode';
+import { resolveDocumentAccess } from '../payment/documentAccess';
+import PaymentDocumentActions from '../components/payment/PaymentDocumentActions';
+import { createDocumentPdfBytes } from '../documents/documentPdf';
+import { saveBrowserFile } from '../utils/prescriptionDetailUtils';
 import PackageCount from '../components/PackageCount';
 import {
   daysLeft,
@@ -76,6 +84,7 @@ const BenefitIcon = ({ label, size = 15 }) => {
 };
 
 function PlanCard({ plan, highlighted }) {
+  const [receiptBusy, setReceiptBusy] = useState(false);
   const expired = isPlanExpired(plan);
   const statusKey = getPlanStatusKey(plan);
   const status = getPlanStatus(plan);
@@ -88,6 +97,27 @@ function PlanCard({ plan, highlighted }) {
   const expiryDate = formatPlanDate(plan.expires_at);
   const expiryTime = formatPlanTime(plan.expires_at);
   const benefits = ownPurchaseBenefits(plan);
+  const documentAccess = resolveDocumentAccess(plan, { kind: 'plan', amount });
+  const invoiceCode = readInvoiceCode(plan);
+
+  const downloadReceipt = async () => {
+    if (!documentAccess.showInvoice || receiptBusy) return;
+    setReceiptBusy(true);
+    try {
+      const profile = await user_profile().catch(() => null);
+      const catalogId = getPurchasedPackageId(plan);
+      const catalogList = catalogId ? await loadConsultPackages().catch(() => []) : [];
+      const catalog = catalogList.find((item) => String(item.id) === String(catalogId)) || null;
+      const bytes = createDocumentPdfBytes(buildPlanReceiptDocument({ plan, profile, catalog }));
+      const stem = String(plan.name || plan.id).replace(/[^a-zA-Z0-9._-]/g, '_');
+      saveBrowserFile(new Blob([bytes], { type: 'application/pdf' }), `Invoice_${stem}.pdf`);
+      showSuccessToast('Invoice downloaded', 'success');
+    } catch (error) {
+      showSuccessToast(error?.message || 'Could not download the invoice.', 'error');
+    } finally {
+      setReceiptBusy(false);
+    }
+  };
   const showValidity = Boolean(expiryDate) && remainingDays !== null && plan.status === 'active' && !expired;
   const cardRef = useRef(null);
 
@@ -212,6 +242,14 @@ function PlanCard({ plan, highlighted }) {
             <p className="mp-benefits__empty">No benefits listed for this plan.</p>
           )}
         </div>
+
+        {invoiceCode ? <p className="mp-note">Invoice code {invoiceCode}</p> : null}
+
+        <PaymentDocumentActions
+          access={documentAccess}
+          onInvoice={downloadReceipt}
+          invoiceLoading={receiptBusy}
+        />
 
         <p className="mp-id">Plan ID · {String(plan.id).slice(0, 8).toUpperCase()}</p>
       </div>

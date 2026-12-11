@@ -12,6 +12,8 @@ import {
   LOW_STOCK_THRESHOLD,
 } from "../product/stock";
 import { requireAuth } from "../services/guestAuth";
+import { PENDING_ACTION } from "../services/pendingAction";
+import useResumePendingCartAction from "../hooks/useResumePendingCartAction";
 import { showPrescriptionRequired } from "../services/prescriptionGate";
 import { showSuccessToast } from "../config/key";
 import { toggleWishlistItem, useWishlistFlag } from "../product/wishlistSync";
@@ -63,7 +65,17 @@ export default function ProductCard({
   const [wishBusy, setWishBusy] = useState(false);
 
   const updateQty = async (nextQty) => {
-    if (!(await requireAuth("Please login to add items to cart"))) return;
+    if (
+      !(await requireAuth("Please login to add items to cart", {
+        pendingAction: {
+          type: PENDING_ACTION.ADD_TO_CART,
+          variantId,
+          quantity: Math.max(1, Number(nextQty) || 1),
+        },
+      }))
+    ) {
+      return;
+    }
     const next = Math.max(0, Number(nextQty) || 0);
     // Rx qty can only go down on the cart page — block decreases everywhere else.
     if (rx && next < cartQty) return;
@@ -81,6 +93,13 @@ export default function ProductCard({
     }
     await syncCartQuantity(item, next);
   };
+
+  // The nested CartAddButton resumes its own pending add; avoid running it twice.
+  useResumePendingCartAction({
+    variantId,
+    ready: !(cartButton || app) && !out,
+    resume: (pending) => updateQty(Math.max(1, Number(pending.quantity) || 1)),
+  });
 
   const stopCardNav = (event) => {
     event.preventDefault();
