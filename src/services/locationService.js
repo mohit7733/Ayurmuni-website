@@ -1,4 +1,11 @@
 import { fetchWithTimeout } from './apiClient';
+import { hasGoogleMapsKey } from './googleMaps';
+import {
+  googleGeocodePincode,
+  googlePlaceDetails,
+  googleReverseGeocode,
+  googleSearchPlaces,
+} from './googleLocation';
 
 export const getDefaultRegion = () => ({
   latitude: 28.4595,
@@ -171,6 +178,18 @@ export const reverseGeocode = async (coords, { signal } = {}) => {
   const key = `${Number(coords.latitude).toFixed(5)},${Number(coords.longitude).toFixed(5)}`;
   if (reverseCache.has(key)) return { ...reverseCache.get(key), ...coords };
 
+  // Google Geocoder first; fall back to Nominatim/Photon if it is unavailable.
+  if (hasGoogleMapsKey()) {
+    try {
+      const fromGoogle = await googleReverseGeocode(coords, { signal });
+      if (reverseCache.size > 200) reverseCache.clear();
+      reverseCache.set(key, fromGoogle);
+      return fromGoogle;
+    } catch (error) {
+      if (isAbortError(error)) throw error;
+    }
+  }
+
   let data;
   try {
     data = await nominatim(
@@ -191,6 +210,15 @@ export const reverseGeocode = async (coords, { signal } = {}) => {
 export const geocodePincode = async (pincode) => {
   const cleaned = String(pincode || '').replace(/[^0-9]/g, '');
   if (cleaned.length !== 6) return null;
+
+  if (hasGoogleMapsKey()) {
+    try {
+      const fromGoogle = await googleGeocodePincode(cleaned);
+      if (fromGoogle) return fromGoogle;
+    } catch {
+      // fall through to Nominatim
+    }
+  }
 
   try {
     const data = await nominatim(
@@ -233,6 +261,14 @@ export const enrichAddressWithPincode = async (address) => {
 export const searchPlaces = async (query, { signal } = {}) => {
   const q = String(query || '').trim();
   if (!q) return [];
+  if (hasGoogleMapsKey()) {
+    try {
+      const fromGoogle = await googleSearchPlaces(q, { signal });
+      if (fromGoogle.length > 0) return fromGoogle;
+    } catch (error) {
+      if (isAbortError(error)) throw error;
+    }
+  }
   const data = await nominatim(
     `/search?q=${encodeURIComponent(q)}&countrycodes=in&format=jsonv2&addressdetails=1&limit=6`,
     signal,
@@ -250,6 +286,7 @@ export const searchPlaces = async (query, { signal } = {}) => {
 };
 
 export const getPlaceDetails = async (item) => {
+  if (item?.source === 'google') return googlePlaceDetails(item);
   if (item?.latitude && item?.longitude) {
     const parsed = parseNominatim(item.raw || item, {
       latitude: item.latitude,
