@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Banknote,
   CalendarDays,
-  CalendarDays,
   Check,
   ChevronDown,
   ChevronLeft,
