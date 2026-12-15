@@ -203,12 +203,23 @@ const isUnpaidStatus = (value) =>
  * Ask verify-payment until Cashfree Get Payments has captured the order.
  * The payment id from the modal is optional; the API confirms with payment_id + gateway_order_id.
  */
-export const verifyCashfreeUntilSettled = async (verifyFn, payload, { attempts = 4, waitMs = 1200 } = {}) => {
+export const isCashfreeVerifyPending = (response) => {
+  if (!response || typeof response !== 'object') return false;
+  if (isCashfreePaymentVerified(response)) return false;
+  const message = String(response?.message || '').toLowerCase();
+  if (message.includes('pending') || message.includes('processing') || message.includes('not yet')) {
+    return true;
+  }
+  const statuses = statusValues(response);
+  return statuses.some((value) => /^(pending|created|initiated|active|processing)$/i.test(value));
+};
+
+export const verifyCashfreeUntilSettled = async (verifyFn, payload, { attempts = 8, waitMs = 1500 } = {}) => {
   let last = null;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     last = await verifyFn(payload);
     if (isCashfreePaymentVerified(last)) return last;
-    const pending = String(last?.message || '').toLowerCase().includes('pending');
+    const pending = isCashfreeVerifyPending(last);
     if (!pending || attempt === attempts - 1) return last;
     await sleep(waitMs);
   }
@@ -445,9 +456,28 @@ const isCashfreeOrigin = (origin) => {
   }
 };
 
-const WATCH_FIRST_MS = 8000;
-const WATCH_EVERY_MS = 4000;
+// Poll backend verify early — Cashfree's thankyou/process page often never posts back
+// after UPI / netbanking / 3DS redirects, so waiting on the modal promise alone leaves a blank screen.
+const WATCH_FIRST_MS = 2000;
+const WATCH_EVERY_MS = 2500;
 const WATCH_MAX_MS = 15 * 60 * 1000;
+
+/**
+ * Cashfree rejects localhost / loopback return URLs. Deployed origins get /payment/return so
+ * redirect-based methods leave their blank thankyou page and land on our verify screen.
+ */
+export const buildCashfreeReturnUrl = () => {
+  if (typeof window === 'undefined') return '';
+  const host = String(window.location.hostname || '').toLowerCase();
+  if (!host || host === 'localhost' || host === '127.0.0.1' || host.endsWith('.local')) return '';
+  return `${window.location.origin}/payment/return`;
+};
+
+/** Hard navigation clears a stuck Cashfree modal/iframe and re-enters verify on our domain. */
+export const goToCashfreePaymentReturn = () => {
+  if (typeof window === 'undefined') return;
+  window.location.assign('/payment/return');
+};
 
 /**
  * Opens hosted checkout in a modal. Resolves with { error, redirect, paymentDetails, gateway }.
@@ -457,6 +487,9 @@ const WATCH_MAX_MS = 15 * 60 * 1000;
  * never post the result back, so the checkout promise never resolves. While the modal is open
  * we poll settledCheck; once it reports the payment as captured we resolve
  * { settled: true, redirect: true } so the caller can leave the stuck modal.
+ *
+ * When possible we also pass returnUrl → /payment/return so full-page Cashfree redirects
+ * come back to us instead of staying on thankyou/process.
  */
 export const openCashfreeCheckout = async ({ sessionId, mode, paymentId, meta, settledCheck } = {}) => {
   try {
@@ -503,13 +536,14 @@ export const openCashfreeCheckout = async ({ sessionId, mode, paymentId, meta, s
     // Modal checkout reports the result in this promise. Do not send a localhost
     // returnUrl; Cashfree rejects it. The session id may end in "paymentpayment";
     // that suffix is part of the id and must be kept.
-    const checkoutPromise = cashfree
-      .checkout({
-        mode,
-        paymentSessionId: String(sessionId || '').replace(/\s+/g, ''),
-        redirectTarget: '_modal',
-      })
-      .then((value) => ({ value }));
+    const returnUrl = buildCashfreeReturnUrl();
+    const checkoutOptions = {
+      mode,
+      paymentSessionId: String(sessionId || '').replace(/\s+/g, ''),
+      redirectTarget: '_modal',
+    };
+    if (returnUrl) checkoutOptions.returnUrl = returnUrl;
+    const checkoutPromise = cashfree.checkout(checkoutOptions).then((value) => ({ value }));
     checkoutPromise.catch(() => {});
     let watchTimer = 0;
     let watching = typeof settledCheck === 'function';
@@ -540,6 +574,16 @@ export const openCashfreeCheckout = async ({ sessionId, mode, paymentId, meta, s
     }
     if (first?.settled) {
       const gateway = mergeGateway(paymentId, captured, ...messages);
+      const pending = readCashfreePending();
+      if (pending) {
+        saveCashfreePending({
+          ...pending,
+          orderId: pending.orderId || gateway.gateway_order_id,
+          gatewayPaymentId: pending.gatewayPaymentId || gateway.gateway_payment_id,
+          signature: pending.signature || gateway.gateway_signature,
+          gateway,
+        });
+      }
       return { redirect: true, settled: true, gateway, rawMessage: messages.at(-1) ?? null, messages };
     }
     const result = first?.value;
@@ -555,6 +599,8 @@ export const openCashfreeCheckout = async ({ sessionId, mode, paymentId, meta, s
         gateway,
       });
     }
+    // Redirect-based methods: Cashfree may set result.redirect and leave a blank thankyou page.
+    // Callers should send the user to /payment/return and verify via the backend (source of truth).
     return { ...result, gateway, rawMessage: messages.at(-1) ?? null, messages };
   } finally {
     window.removeEventListener('message', onMessage);

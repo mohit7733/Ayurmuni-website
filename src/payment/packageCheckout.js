@@ -4,7 +4,9 @@ import { getActivePatientId, purchasePackage, rememberPackagePurchased, refreshP
 import { user_profile } from "../services/profileService";
 import {
   clearCashfreePending,
+  goToCashfreePaymentReturn,
   harvestCashfreeGateway,
+  isCashfreePaymentVerified,
   openCashfreeCheckout,
   saveCashfreePending,
   shouldVerifyCashfreePayment,
@@ -56,8 +58,21 @@ async function payWithCashfree(item, parsed, onVerified) {
     orderId: parsed.gatewayOrderId,
     sessionId: parsed.sessionId,
   });
-  const result = await openCashfreeCheckout({ sessionId: parsed.sessionId, mode: parsed.mode, paymentId: parsed.purchaseId });
-  if (result?.redirect) return "redirect";
+  const result = await openCashfreeCheckout({
+    sessionId: parsed.sessionId,
+    mode: parsed.mode,
+    paymentId: parsed.purchaseId,
+    settledCheck: async () => {
+      const reply = await verifyPackagePayment(
+        buildPackageGatewayVerifyPayload(parsed, {}),
+      );
+      return isPackageActivated(reply) || isCashfreePaymentVerified(reply);
+    },
+  });
+  if (result?.settled || result?.redirect) {
+    goToCashfreePaymentReturn();
+    return "redirect";
+  }
   if (!shouldVerifyCashfreePayment(result)) {
     clearCashfreePending();
     showSuccessToast(result?.error?.message || "Payment cancelled. You can try again anytime.", "error");

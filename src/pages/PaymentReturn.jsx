@@ -11,6 +11,7 @@ import {
   buildCashfreeVerifyPayload,
   clearCashfreePending,
   isCashfreePaymentVerified,
+  isCashfreeVerifyPending,
   readCashfreePending,
   verifyCashfreeUntilSettled,
 } from '../payment/cashfree';
@@ -20,6 +21,30 @@ import { verifyPendingPackage } from '../payment/packageCheckout';
 import { verifyPendingDietPlan } from '../payment/dietCheckout';
 import { showSuccessToast } from '../config/key';
 import { useCart } from '../hooks/useCart';
+
+const CONFIRM_LOCK_KEY = 'ayurmuni_cashfree_confirm_lock';
+
+/** One in-flight verify across Strict Mode remounts / duplicate Cashfree returns. */
+let paymentReturnInFlight = null;
+
+const readConfirmLock = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem(CONFIRM_LOCK_KEY) || 'null');
+  } catch {
+    return null;
+  }
+};
+
+const writeConfirmLock = (paymentId, href) => {
+  try {
+    sessionStorage.setItem(
+      CONFIRM_LOCK_KEY,
+      JSON.stringify({ paymentId: String(paymentId || ''), href, at: Date.now() }),
+    );
+  } catch {
+    /* ignore */
+  }
+};
 
 export default function PaymentReturn() {
   const navigate = useNavigate();
@@ -33,9 +58,31 @@ export default function PaymentReturn() {
 
   useEffect(() => {
     let cancelled = false;
+
     (async () => {
       const pending = readCashfreePending();
       const orderId = String(params.get('order_id') || pending?.orderId || '').trim();
+      const lock = readConfirmLock();
+      if (
+        lock?.href &&
+        pending?.paymentId &&
+        String(lock.paymentId) === String(pending.paymentId) &&
+        Date.now() - Number(lock.at || 0) < 15 * 60 * 1000
+      ) {
+        navigate(lock.href, { replace: true });
+        return;
+      }
+
+      const flightKey = `${pending?.kind || ''}:${pending?.paymentId || pending?.purchaseId || orderId}`;
+      if (paymentReturnInFlight?.key === flightKey) {
+        try {
+          await paymentReturnInFlight.promise;
+        } catch {
+          /* shared worker reports via its own UI path */
+        }
+        return;
+      }
+
       if (!pending?.kind) {
         if (!cancelled) {
           setPhase('failed');
@@ -43,18 +90,20 @@ export default function PaymentReturn() {
         }
         return;
       }
-      if (pending.kind === 'diet') {
-        const planHref = pending.dietPlanId ? `/diet/${pending.dietPlanId}` : '/diet';
-        try {
+
+      const work = (async () => {
+        if (pending.kind === 'diet') {
+          const planHref = pending.dietPlanId ? `/diet/${pending.dietPlanId}` : '/diet';
           const result = await verifyPendingDietPlan(pending, Object.fromEntries(params.entries()));
-          if (cancelled) return;
           if (!result.ok) {
-            setRecovery({ href: planHref, label: 'Back to diet plan' });
-            setPhase('failed');
-            setMessage(result.message || 'Payment was not completed. You can try again.');
-            return;
+            return {
+              phase: 'failed',
+              message: result.message || 'Payment was not completed. You can try again.',
+              recovery: { href: planHref, label: 'Back to diet plan' },
+            };
           }
           clearCashfreePending();
+          writeConfirmLock(pending.purchaseId || pending.paymentId, planHref);
           if (result.started) {
             showSuccessToast(result.verify?.message || 'Payment confirmed. Your diet plan has started.', 'success');
           } else {
@@ -63,69 +112,74 @@ export default function PaymentReturn() {
               'error',
             );
           }
-          navigate(planHref, { replace: true });
-        } catch (error) {
-          if (cancelled) return;
-          setRecovery({ href: planHref, label: 'Back to diet plan' });
-          setPhase('failed');
-          setMessage(error?.message || 'Unable to verify payment');
+          return { navigateTo: planHref };
         }
-        return;
-      }
-      if (pending.kind === 'package') {
-        try {
+
+        if (pending.kind === 'package') {
           const { ok, verify } = await verifyPendingPackage(pending, Object.fromEntries(params.entries()));
-          if (cancelled) return;
           if (!ok) {
-            setPhase('failed');
-            setMessage(verify?.message || 'Payment was not completed. You can try again.');
-            return;
+            return {
+              phase: 'failed',
+              message: verify?.message || 'Payment was not completed. You can try again.',
+            };
           }
           clearCashfreePending();
+          writeConfirmLock(pending.purchaseId || pending.paymentId, '/profile/plans');
           showSuccessToast(verify?.message || 'Package activated successfully.', 'success');
-          navigate('/profile/plans', { replace: true });
-        } catch (error) {
-          if (cancelled) return;
-          setPhase('failed');
-          setMessage(error?.message || 'Unable to verify payment');
+          return { navigateTo: '/profile/plans' };
         }
-        return;
-      }
-      const checkout = {
-        paymentId: pending.paymentId,
-        orderId: orderId || pending.orderId || pending.gateway?.gateway_order_id,
-        gatewayPaymentId: pending.gatewayPaymentId || pending.gateway?.gateway_payment_id,
-        signature: pending.signature || pending.gateway?.gateway_signature,
-        sessionId: pending.sessionId,
-      };
-      try {
+
+        const checkout = {
+          paymentId: pending.paymentId,
+          orderId: orderId || pending.orderId || pending.gateway?.gateway_order_id,
+          gatewayPaymentId: pending.gatewayPaymentId || pending.gateway?.gateway_payment_id,
+          signature: pending.signature || pending.gateway?.gateway_signature,
+          sessionId: pending.sessionId,
+        };
+
         const payload = buildCashfreeVerifyPayload(checkout, {
           gateway: pending.gateway,
           searchParams: Object.fromEntries(params.entries()),
           rawMessage: pending.placed,
         });
         if (!payload.payment_id || !payload.gateway_order_id) {
-          if (cancelled) return;
-          setPhase('failed');
-          setMessage('Payment details missing. Start checkout again.');
-          return;
+          return { phase: 'failed', message: 'Payment details missing. Start checkout again.' };
         }
-        const verify = await verifyCashfreeUntilSettled(
-          pending.kind === 'consultation' ? verifyConsultationPayment : verifyOrderPayment,
-          payload,
-        );
-        if (cancelled) return;
+
+        const verifyFn =
+          pending.kind === 'consultation' ? verifyConsultationPayment : verifyOrderPayment;
+        const verify = await verifyCashfreeUntilSettled(verifyFn, payload, {
+          attempts: 10,
+          waitMs: 1500,
+        });
+
         const confirmed =
           pending.kind === 'consultation'
             ? isConsultationPaymentSettled(verify)
             : isCashfreePaymentVerified(verify);
+
         if (!confirmed) {
-          setPhase('failed');
-          setMessage(verify?.message || 'Payment was not completed. You can try again.');
-          return;
+          if (isCashfreeVerifyPending(verify)) {
+            return {
+              phase: 'pending',
+              message:
+                verify?.message ||
+                'Payment is still processing. This can take a moment after UPI or net banking.',
+              recovery:
+                pending.kind === 'consultation'
+                  ? { href: '/consult', label: 'Back to consult' }
+                  : { href: '/profile/orders', label: 'My orders' },
+            };
+          }
+          return {
+            phase: 'failed',
+            message: verify?.message || 'Payment was not completed. You can try again.',
+          };
         }
+
         clearCashfreePending();
         showSuccessToast('Payment Successful', 'success');
+
         if (pending.kind === 'consultation') {
           sessionStorage.removeItem(CONSULT_PAY_KEY);
           sessionStorage.removeItem(CONSULT_PENDING_PAYMENT_KEY);
@@ -145,9 +199,10 @@ export default function PaymentReturn() {
               ...(paidRupees != null ? { paid_amount: paidRupees, amount: paidRupees } : {}),
             }),
           );
-          navigate('/consult/booking-confirm', { replace: true });
-          return;
+          writeConfirmLock(pending.paymentId, '/consult/booking-confirm');
+          return { navigateTo: '/consult/booking-confirm' };
         }
+
         sessionStorage.removeItem(CHECKOUT_KEY);
         const order = verify?.data?.order ?? verify?.data ?? pending.placed?.data ?? pending.placed ?? {};
         sessionStorage.setItem(
@@ -157,42 +212,80 @@ export default function PaymentReturn() {
             items: Array.isArray(pending.items) ? pending.items : [],
           }),
         );
-        // Redirect return: the cart provider still holds the pre-order cart; clear the ordered lines.
         await clearRef.current(Array.isArray(pending.items) ? pending.items : []);
-        navigate('/order-confirmation', { replace: true });
-      } catch (error) {
-        if (cancelled) return;
-        setPhase('failed');
-        setMessage(error?.message || 'Unable to verify payment');
+        writeConfirmLock(pending.paymentId, '/order-confirmation');
+        return { navigateTo: '/order-confirmation' };
+      })()
+        .catch((error) => ({
+          phase: 'failed',
+          message: error?.message || 'Unable to verify payment',
+          recovery:
+            pending.kind === 'diet'
+              ? {
+                  href: pending.dietPlanId ? `/diet/${pending.dietPlanId}` : '/diet',
+                  label: 'Back to diet plan',
+                }
+              : null,
+        }))
+        .finally(() => {
+          if (paymentReturnInFlight?.key === flightKey) paymentReturnInFlight = null;
+        });
+
+      paymentReturnInFlight = { key: flightKey, promise: work };
+      const outcome = await work;
+      if (cancelled) return;
+      if (outcome?.navigateTo) {
+        navigate(outcome.navigateTo, { replace: true });
+        return;
+      }
+      if (outcome?.phase) {
+        setPhase(outcome.phase);
+        setMessage(outcome.message || '');
+        setRecovery(outcome.recovery || null);
       }
     })();
+
     return () => {
       cancelled = true;
     };
   }, [navigate, params]);
 
-  if (phase === 'failed') {
+  const retryVerify = () => {
+    paymentReturnInFlight = null;
+    setPhase('working');
+    setMessage('');
+    window.location.assign('/payment/return');
+  };
+
+  if (phase === 'failed' || phase === 'pending') {
     return (
       <AppShell tab="cart">
         <section className="co-page">
           <EmptyState
-            title="Payment not confirmed"
+            title={phase === 'pending' ? 'Payment processing' : 'Payment not confirmed'}
             description={message}
             action={
-              recovery ? (
-                <Button variant="primary" onClick={() => navigate(recovery.href)}>
-                  {recovery.label}
-                </Button>
-              ) : (
-                <>
-                  <Button variant="secondary" onClick={() => navigate('/profile/orders')}>
-                    My orders
+              <>
+                {phase === 'pending' ? (
+                  <Button variant="primary" onClick={retryVerify}>
+                    Check again
                   </Button>
-                  <Button variant="primary" onClick={() => navigate('/cart')}>
-                    Back to cart
+                ) : null}
+                {recovery ? (
+                  <Button variant={phase === 'pending' ? 'secondary' : 'primary'} onClick={() => navigate(recovery.href)}>
+                    {recovery.label}
                   </Button>
-                </>
-              )
+                ) : (
+                  <>
+                    <Button variant="secondary" onClick={() => navigate('/profile/orders')}>
+                      My orders
+                    </Button>
+                    <Button variant="primary" onClick={() => navigate('/cart')}>
+                      Back to cart
+                    </Button>
+                  </>
+                )}
+              </>
             }
           />
         </section>
@@ -206,7 +299,10 @@ export default function PaymentReturn() {
         <div className="co-verify__panel">
           <p>Verifying payment</p>
           <h2>Please do not close this page</h2>
-          <p>Payment is being verified. This may take a few seconds.</p>
+          <p>
+            Your payment is being confirmed with the bank. This can take a few seconds after UPI or
+            net banking — do not pay again.
+          </p>
         </div>
       </div>
     </AppShell>
