@@ -107,7 +107,7 @@ export default function Products() {
     (async () => {
       setOrdersLoading(true);
       try {
-        const res = await getOrders({ page: 1, page_size: 5 });
+        const res = await getOrders({ buy_again: true, page: 1, page_size: 5 });
         if (!alive) return;
         setRecentProducts(
           mapOrdersToRecentProducts(normalizeOrdersList(res), 8),
