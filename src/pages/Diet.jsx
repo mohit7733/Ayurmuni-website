@@ -4,7 +4,7 @@ import { Calendar, Check, ChevronDown, Leaf, Salad, X } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import { ActiveDietCard } from '../components/ActiveDietPlan';
 import dietCoverImg from '/images/login/14.webp';
-import { SectionHead, ViewAll } from '../components/ServiceHome';
+import { SectionHead } from '../components/ServiceHome';
 import DietListCard from '../components/DietListCard';
 import '../design/pages/store.css';
 import '../design/brand.css';
@@ -31,7 +31,6 @@ import {
   PageBar,
   SearchField,
   searchSuggestions,
-  isTestingLabel,
   SkeletonGrid,
   Tile,
 } from '../components/ui';
@@ -172,13 +171,6 @@ const isFreePlan = (p) => {
   if (Number.isFinite(price) && price > 0) return false;
   return p?.is_paid !== true;
 };
-const isTestingPlan = (plan) => {
-  const status = String(plan?.status || plan?.patient_assignment_status || '')
-    .trim()
-    .toLowerCase();
-  if (status === 'testing' || status === 'test' || status === 'draft') return true;
-  return isTestingLabel(plan?.name || plan?.title || plan?.plan_name || '');
-};
 const GROUP_MATCH = {
   status: (p, v) => getDietListStatus(p) === (v === 'active' ? 'active' : 'paused'),
   prakriti: (p, v) => String(p?.prakriti || '').trim().toLowerCase() === String(v).toLowerCase(),
@@ -202,12 +194,8 @@ const durationLabel = (plan) => {
 export default function Diet() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const healthCategoryId = params.get('category') || params.get('health_category_id') || '';
   const healthDiseaseId = params.get('disease') || params.get('health_disease_id') || '';
   const categoryName = (params.get('name') || '').trim();
-  const wantsAll =
-    params.get('view') === 'all' || Boolean(healthCategoryId) || Boolean(healthDiseaseId);
-
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
   // Multi-select groups (OR within a group, AND across groups) - filtered client-side.
@@ -251,11 +239,22 @@ export default function Diet() {
     [ratingFilter, debounced, sortFilter, healthDiseaseId],
   );
 
+  // Always load the full catalog (type=all) and paginate until every plan is in.
   const { plans, loadingList, loadingMore, hasMore, loadMore } = useDietPlans({
-    listType: wantsAll ? 'all' : null,
+    listType: 'all',
     listFilters,
   });
-  const catalogPlans = useMemo(() => plans.filter((plan) => !isTestingPlan(plan)), [plans]);
+  // Show every catalog plan the API returns. Do not drop names that contain "test" —
+  // that was hiding most of the ~27 plans (e.g. "Rishabh test", "testing diet").
+  const catalogPlans = useMemo(() => {
+    const seen = new Set();
+    return plans.filter((plan) => {
+      const id = String(plan?.id || plan?.diet_plan_id || '').trim();
+      if (!id || seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+  }, [plans]);
 
   // Grow option lists from loaded plans; never shrink on filter (app behaviour).
   useEffect(() => {
@@ -263,14 +262,14 @@ export default function Diet() {
     setFilterCatalog((prev) => mergeFilterCatalog(prev, catalogPlans));
   }, [catalogPlans]);
 
-  // Quiet seed from the catalog, as the app does: GET ?type=all&page=1&page_size=50.
+  // Quiet seed for filter facets — match list page size so counts cover the full catalog.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await getDietPlans({ type: 'all', page: 1, page_size: 50 });
+        const res = await getDietPlans({ type: 'all', page: 1, page_size: 100 });
         if (cancelled || res?.success === false) return;
-        const mapped = normalizeDietPlanList(res).filter((plan) => !isTestingPlan(plan));
+        const mapped = normalizeDietPlanList(res);
         if (mapped.length) setFilterCatalog((prev) => mergeFilterCatalog(prev, mapped));
       } catch {
         /* non-blocking */
@@ -438,7 +437,7 @@ export default function Diet() {
               id="dt-list-title"
               title={listTitle}
               description={listText}
-              action={!wantsAll ? <ViewAll label={H.dietTitle} onClick={() => navigate('/diet?view=all')} /> : null}
+              action={null}
             />
 
             {activeDiet ? (
