@@ -1,9 +1,89 @@
 import { fetchWithTimeout } from './apiClient';
+import { isGoogleMapsConfigured, loadGoogleMaps } from './googleMaps';
 
 export const getDefaultRegion = () => ({
   latitude: 28.4595,
   longitude: 77.0266,
 });
+
+const componentLong = (components, type) =>
+  components.find((entry) => Array.isArray(entry.types) && entry.types.includes(type))?.long_name ||
+  '';
+
+const parseGoogleResult = (result, coords) => {
+  const components = Array.isArray(result?.address_components) ? result.address_components : [];
+  const city =
+    componentLong(components, 'locality') ||
+    componentLong(components, 'administrative_area_level_2') ||
+    componentLong(components, 'sublocality') ||
+    componentLong(components, 'sublocality_level_1') ||
+    '';
+  const state = componentLong(components, 'administrative_area_level_1') || '';
+  const zipcode = String(componentLong(components, 'postal_code') || '')
+    .replace(/[^0-9]/g, '')
+    .slice(0, 6);
+  const line1 =
+    [
+      componentLong(components, 'street_number'),
+      componentLong(components, 'route'),
+      componentLong(components, 'neighborhood') || componentLong(components, 'sublocality_level_1'),
+    ]
+      .filter(Boolean)
+      .join(', ') ||
+    result?.formatted_address?.split(',')[0] ||
+    '';
+  const suburb =
+    componentLong(components, 'sublocality') ||
+    componentLong(components, 'sublocality_level_1') ||
+    componentLong(components, 'neighborhood') ||
+    '';
+  const lat = Number(result?.geometry?.location?.lat?.() ?? result?.geometry?.location?.lat ?? coords.latitude);
+  const lng = Number(result?.geometry?.location?.lng?.() ?? result?.geometry?.location?.lng ?? coords.longitude);
+  return {
+    address_line_1: line1,
+    address_line_2: suburb && suburb !== line1 ? suburb : '',
+    city,
+    state,
+    zipcode,
+    country: componentLong(components, 'country') || 'India',
+    formatted_address:
+      result?.formatted_address || [line1, city, state, zipcode].filter(Boolean).join(', '),
+    latitude: Number.isFinite(lat) ? lat : coords.latitude,
+    longitude: Number.isFinite(lng) ? lng : coords.longitude,
+  };
+};
+
+export const GEOCODE_UNAVAILABLE_MESSAGE =
+  "Couldn't fetch the address right now. Please try again, search, or enter a pincode.";
+
+export const isAbortError = (error) =>
+  error?.name === 'AbortError' || error?.code === 20;
+
+const geocodeError = (cause) => {
+  const err = new Error(GEOCODE_UNAVAILABLE_MESSAGE);
+  err.code = 'geocode_unavailable';
+  err.retryable = true;
+  err.cause = cause;
+  return err;
+};
+
+const googleGeocode = async (request) => {
+  const maps = await loadGoogleMaps();
+  const geocoder = new maps.Geocoder();
+  return new Promise((resolve, reject) => {
+    geocoder.geocode(request, (results, status) => {
+      if (status === 'OK' && Array.isArray(results) && results[0]) {
+        resolve(results);
+        return;
+      }
+      if (status === 'ZERO_RESULTS') {
+        resolve([]);
+        return;
+      }
+      reject(geocodeError(new Error(`Google Geocoder ${status}`)));
+    });
+  });
+};
 
 const parseNominatim = (item, coords) => {
   const addr = item?.address || {};
@@ -34,20 +114,6 @@ const parseNominatim = (item, coords) => {
     latitude: coords.latitude,
     longitude: coords.longitude,
   };
-};
-
-export const GEOCODE_UNAVAILABLE_MESSAGE =
-  "Couldn't fetch the address right now. Please try again, search, or enter a pincode.";
-
-export const isAbortError = (error) =>
-  error?.name === 'AbortError' || error?.code === 20;
-
-const geocodeError = (cause) => {
-  const err = new Error(GEOCODE_UNAVAILABLE_MESSAGE);
-  err.code = 'geocode_unavailable';
-  err.retryable = true;
-  err.cause = cause;
-  return err;
 };
 
 const abortError = () => {
@@ -170,6 +236,25 @@ const geocodePincodeIndiaPost = async (pincode) => {
 export const reverseGeocode = async (coords, { signal } = {}) => {
   const key = `${Number(coords.latitude).toFixed(5)},${Number(coords.longitude).toFixed(5)}`;
   if (reverseCache.has(key)) return { ...reverseCache.get(key), ...coords };
+  if (signal?.aborted) throw abortError();
+
+  if (isGoogleMapsConfigured()) {
+    try {
+      const results = await googleGeocode({
+        location: { lat: Number(coords.latitude), lng: Number(coords.longitude) },
+      });
+      if (signal?.aborted) throw abortError();
+      if (results[0]) {
+        const parsed = parseGoogleResult(results[0], coords);
+        if (reverseCache.size > 200) reverseCache.clear();
+        reverseCache.set(key, parsed);
+        return parsed;
+      }
+    } catch (error) {
+      if (isAbortError(error)) throw error;
+      // Fall through to OSM providers.
+    }
+  }
 
   let data;
   try {
@@ -191,6 +276,23 @@ export const reverseGeocode = async (coords, { signal } = {}) => {
 export const geocodePincode = async (pincode) => {
   const cleaned = String(pincode || '').replace(/[^0-9]/g, '');
   if (cleaned.length !== 6) return null;
+
+  if (isGoogleMapsConfigured()) {
+    try {
+      const results = await googleGeocode({
+        address: cleaned,
+        componentRestrictions: { country: 'IN', postalCode: cleaned },
+      });
+      if (results[0]) {
+        return parseGoogleResult(results[0], {
+          latitude: results[0].geometry.location.lat(),
+          longitude: results[0].geometry.location.lng(),
+        });
+      }
+    } catch {
+      // fall through
+    }
+  }
 
   try {
     const data = await nominatim(
@@ -233,6 +335,52 @@ export const enrichAddressWithPincode = async (address) => {
 export const searchPlaces = async (query, { signal } = {}) => {
   const q = String(query || '').trim();
   if (!q) return [];
+  if (signal?.aborted) throw abortError();
+
+  if (isGoogleMapsConfigured()) {
+    try {
+      const maps = await loadGoogleMaps();
+      if (signal?.aborted) throw abortError();
+      const service = new maps.places.AutocompleteService();
+      const predictions = await new Promise((resolve, reject) => {
+        service.getPlacePredictions(
+          {
+            input: q,
+            componentRestrictions: { country: 'in' },
+          },
+          (results, status) => {
+            if (status === maps.places.PlacesServiceStatus.OK && Array.isArray(results)) {
+              resolve(results);
+              return;
+            }
+            if (
+              status === maps.places.PlacesServiceStatus.ZERO_RESULTS ||
+              status === maps.places.PlacesServiceStatus.NOT_FOUND
+            ) {
+              resolve([]);
+              return;
+            }
+            reject(geocodeError(new Error(`Places Autocomplete ${status}`)));
+          },
+        );
+      });
+      if (signal?.aborted) throw abortError();
+      return predictions.slice(0, 6).map((item) => ({
+        place_id: String(item.place_id),
+        description: item.description,
+        main_text: item.structured_formatting?.main_text || item.description?.split(',')[0] || item.description,
+        secondary_text:
+          item.structured_formatting?.secondary_text ||
+          item.description?.split(',').slice(1).join(',').trim() ||
+          '',
+        provider: 'google',
+      }));
+    } catch (error) {
+      if (isAbortError(error)) throw error;
+      // Fall through to Nominatim.
+    }
+  }
+
   const data = await nominatim(
     `/search?q=${encodeURIComponent(q)}&countrycodes=in&format=jsonv2&addressdetails=1&limit=6`,
     signal,
@@ -246,10 +394,39 @@ export const searchPlaces = async (query, { signal } = {}) => {
     latitude: parseFloat(item.lat),
     longitude: parseFloat(item.lon),
     raw: item,
+    provider: 'nominatim',
   }));
 };
 
 export const getPlaceDetails = async (item) => {
+  if (item?.provider === 'google' && item?.place_id && isGoogleMapsConfigured()) {
+    const maps = await loadGoogleMaps();
+    const attribution = document.createElement('div');
+    const service = new maps.places.PlacesService(attribution);
+    const place = await new Promise((resolve, reject) => {
+      service.getDetails(
+        {
+          placeId: item.place_id,
+          fields: ['address_component', 'formatted_address', 'geometry', 'name', 'place_id'],
+        },
+        (result, status) => {
+          if (status === maps.places.PlacesServiceStatus.OK && result) {
+            resolve(result);
+            return;
+          }
+          reject(new Error(`Places Details ${status}`));
+        },
+      );
+    });
+    const lat = place.geometry?.location?.lat?.() ?? place.geometry?.location?.lat;
+    const lng = place.geometry?.location?.lng?.() ?? place.geometry?.location?.lng;
+    const parsed = parseGoogleResult(place, {
+      latitude: Number(lat) || getDefaultRegion().latitude,
+      longitude: Number(lng) || getDefaultRegion().longitude,
+    });
+    return enrichAddressWithPincode(parsed);
+  }
+
   if (item?.latitude && item?.longitude) {
     const parsed = parseNominatim(item.raw || item, {
       latitude: item.latitude,
