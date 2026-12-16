@@ -79,6 +79,23 @@ describe('cart rx grouping', () => {
     expect(isCartQtyLocked(approvedUpload)).toBe(false);
     expect(isCartQtyLocked(inStockDoctor)).toBe(true);
     expect(isCartQtyLocked({ source: 'cart', _isOutOfStock: true })).toBe(false);
+    expect(
+      isCartQtyLocked({
+        source: 'prescribed',
+        rx_source: 'doctor',
+        rx_group: { status: 'sent' },
+        _isOutOfStock: true,
+      }),
+    ).toBe(false);
+    expect(
+      isCartQtyLocked({
+        source: 'prescribed',
+        rx_source: 'doctor',
+        rx_group: { status: 'sent' },
+        _isRemoved: true,
+        _isOutOfStock: true,
+      }),
+    ).toBe(false);
   });
 
   it('groups uploads by prescription_request_id and doctors by group id', () => {

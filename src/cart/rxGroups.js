@@ -27,11 +27,11 @@ export const isApprovedPrescriptionLine = (line) => {
 
 /**
  * Doctor-prescribed lines cannot drop below 1 while they are still in stock.
- * An approved line that is out of stock can be decreased or removed.
+ * Out-of-stock and unavailable lines can be decreased or removed at any prescription status.
  */
 export const isCartQtyLocked = (line) => {
   if (line?.source !== 'prescribed' || isApprovedUploadLine(line)) return false;
-  if (line?._isOutOfStock && isApprovedPrescriptionLine(line)) return false;
+  if (line?._isOutOfStock || line?._isRemoved) return false;
   return true;
 };
 
