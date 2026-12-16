@@ -6679,9 +6679,9 @@ button.rx-file-preview {
 .video-pip {
   position: fixed;
   right: 16px;
-  bottom: 88px;
-  width: 148px;
-  z-index: 80;
+  bottom: calc(var(--am-tabbar-h, 64px) + 16px + env(safe-area-inset-bottom));
+  width: 168px;
+  z-index: 120;
   background: var(--am-text);
   border-radius: 14px;
   overflow: hidden;

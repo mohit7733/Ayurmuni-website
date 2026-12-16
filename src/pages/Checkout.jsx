@@ -9,6 +9,7 @@ import { useCart } from '../hooks/useCart';
 import { useCheckoutCoupons } from '../hooks/useCheckoutCoupons';
 import usePaymentGateways from '../hooks/usePaymentGateways';
 import PaymentGatewaySelector from '../components/PaymentGatewaySelector';
+import { findRemovedVariantIds, withoutBlockedCheckoutItems } from '../cart/availability';
 import {
   CHECKOUT_KEY,
   ORDER_RESULT_KEY,
@@ -105,20 +106,41 @@ export default function Checkout() {
     preloadCashfree();
   }, []);
 
+  const saveCheckoutItems = (next) => {
+    setItems(next);
+    sessionStorage.setItem(CHECKOUT_KEY, JSON.stringify(next));
+  };
+
   useEffect(() => {
     const fromState = location.state?.selectedProducts;
-    if (Array.isArray(fromState) && fromState.length) {
-      setItems(fromState);
-      sessionStorage.setItem(CHECKOUT_KEY, JSON.stringify(fromState));
-      return;
-    }
-    try {
-      const cached = JSON.parse(sessionStorage.getItem(CHECKOUT_KEY) || '[]');
-      setItems(Array.isArray(cached) ? cached : []);
-    } catch {
-      setItems([]);
-    }
+    const raw = Array.isArray(fromState) && fromState.length
+      ? fromState
+      : (() => {
+          try {
+            const cached = JSON.parse(sessionStorage.getItem(CHECKOUT_KEY) || '[]');
+            return Array.isArray(cached) ? cached : [];
+          } catch {
+            return [];
+          }
+        })();
+    saveCheckoutItems(withoutBlockedCheckoutItems(raw));
   }, [location.state]);
+
+  useEffect(() => {
+    const ids = items.map((item) => item.variant_id).filter(Boolean);
+    if (!ids.length) return undefined;
+    let alive = true;
+    findRemovedVariantIds(ids).then((gone) => {
+      if (!alive || !gone.length) return;
+      const next = withoutBlockedCheckoutItems(items, gone);
+      if (next.length === items.length) return;
+      saveCheckoutItems(next);
+      showSuccessToast(next.length ? T.removedMany : T.removedOne, 'error');
+    });
+    return () => {
+      alive = false;
+    };
+  }, [items]);
 
   useEffect(() => {
     const picked = location.state?.selectedAddress;
@@ -251,6 +273,22 @@ export default function Checkout() {
         setFeeConfig(parsed);
         if (!parsed) {
           const rawMsg = failMessage || 'Unable to load order fees. Please try again.';
+          const lower = String(rawMsg).toLowerCase();
+          const missingProduct =
+            lower.includes('not found') ||
+            lower.includes('does not exist') ||
+            lower.includes('not available') ||
+            lower.includes('out of stock');
+          if (missingProduct) {
+            const gone = await findRemovedVariantIds(items.map((item) => item.variant_id));
+            if (!alive) return;
+            const next = withoutBlockedCheckoutItems(items, gone);
+            if (next.length !== items.length) {
+              saveCheckoutItems(next);
+              showSuccessToast(next.length ? T.removedMany : T.removedOne, 'error');
+              return;
+            }
+          }
           const enriched = enrichNotFoundMessage(rawMsg, items);
           setFeeError(enriched);
         } else {

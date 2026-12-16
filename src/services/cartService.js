@@ -28,13 +28,21 @@ export const getVariantIdFromItem = (item) =>
 export const getCartLineId = (item) =>
   String(item?.cart_item_id ?? item?.id ?? '').trim();
 
-/** Cart line id for a variant already in my_cart; empty when not in cart. */
+const cartLines = (cartData) => {
+  const root = cartData?.data ?? cartData ?? {};
+  const lines = Array.isArray(root?.my_cart?.items) ? [...root.my_cart.items] : [];
+  (root?.prescription_cart?.items || []).forEach((group) => {
+    const rows = Array.isArray(group?.items) ? group.items : [group];
+    rows.forEach((line) => lines.push(line));
+  });
+  return lines;
+};
+
+/** Cart line id for a variant already in the cart; empty when not in cart. */
 export const findCartItemIdByVariant = (cartData, variantId) => {
   const id = String(variantId ?? '').trim();
   if (!id) return '';
-  const root = cartData?.data ?? cartData ?? {};
-  const lines = Array.isArray(root?.my_cart?.items) ? root.my_cart.items : [];
-  for (const line of lines) {
+  for (const line of cartLines(cartData)) {
     if (getVariantIdFromItem(line) !== id) continue;
     const lineId = getCartLineId(line);
     if (lineId && lineId !== id) return lineId;

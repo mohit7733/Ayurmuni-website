@@ -19,12 +19,14 @@ import {
 import AppShell from "../components/AppShell";
 import { formatRupee } from "../home/catalog";
 import { useCart } from "../hooks/useCart";
+import { findRemovedVariantIds } from "../cart/availability";
 import { buildCartSections, CHECKOUT_KEY } from "../cart/mapCart";
 import {
   buildDoctorDetailRoute,
   buildUploadVerifyRoute,
   groupRxLines,
   isApprovedUploadLine,
+  isCartQtyLocked,
   groupSubtotal,
   toggleGroupSelection,
 } from "../cart/rxGroups";
@@ -84,6 +86,7 @@ export default function Cart() {
   const [feeLoading, setFeeLoading] = useState(false);
   const [qtyConfirm, setQtyConfirm] = useState(null);
   const [collapsedRx, setCollapsedRx] = useState({});
+  const [removedIds, setRemovedIds] = useState(() => new Set());
   const doctorQtyRef = useRef({});
 
   useEffect(() => {
@@ -98,9 +101,41 @@ export default function Cart() {
   const prescribedSection = sections.find((s) => s.type === "prescribed");
   const cartCount = cartSection?.items.length ?? 0;
   const prescribedCount = prescribedSection?.items.length ?? 0;
-  const visible =
+  const rawVisible =
     (tab === "prescribed" ? prescribedSection : cartSection)?.items || [];
-  const outOfStockCount = visible.filter((item) => item._isOutOfStock).length;
+  const visible = useMemo(
+    () =>
+      rawVisible.map((item) =>
+        removedIds.has(String(item.variant_id))
+          ? { ...item, _isRemoved: true, _isOutOfStock: true }
+          : item,
+      ),
+    [rawVisible, removedIds],
+  );
+  const removedCount = visible.filter((item) => item._isRemoved).length;
+  const outOfStockCount = visible.filter(
+    (item) => item._isOutOfStock && !item._isRemoved,
+  ).length;
+
+  const variantKey = sections
+    .flatMap((section) => section.items.map((item) => item.variant_id))
+    .filter(Boolean)
+    .join(",");
+
+  useEffect(() => {
+    const ids = variantKey ? variantKey.split(",") : [];
+    if (!ids.length) {
+      setRemovedIds(new Set());
+      return undefined;
+    }
+    let alive = true;
+    findRemovedVariantIds(ids).then((gone) => {
+      if (alive) setRemovedIds(new Set(gone));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [variantKey]);
 
   const idKey = sections
     .flatMap((s) => s.items.map((item) => item.id))
@@ -130,6 +165,20 @@ export default function Cart() {
     if (tab === "cart" && !cartCount && prescribedCount) setTab("prescribed");
     if (tab === "prescribed" && !prescribedCount && cartCount) setTab("cart");
   }, [tab, cartCount, prescribedCount]);
+
+  const blockedIds = visible
+    .filter((item) => item._isOutOfStock || item._isRemoved)
+    .map((item) => item.id)
+    .join(",");
+
+  useEffect(() => {
+    if (!blockedIds) return;
+    const blocked = new Set(blockedIds.split(","));
+    setSelected((prev) => {
+      const next = prev.filter((id) => !blocked.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [blockedIds]);
 
   const selectedProducts = visible.filter(
     (item) => selected.includes(item.id) && !item._isOutOfStock,
@@ -216,7 +265,7 @@ export default function Cart() {
     const rxRequired =
       isPrescriptionRequired(item) || item.prescription_required;
     const oldQty = Math.max(0, Number(item.quantity) || 0);
-    const lockedQty = isPrescribed && !approvedUpload;
+    const lockedQty = isCartQtyLocked(item);
 
     if (lockedQty && action === "remove") return;
 
@@ -238,10 +287,16 @@ export default function Cart() {
       action === "minus"
         ? Math.max(lockedQty ? 1 : 0, oldQty - 1)
         : oldQty + 1;
-    const stockMsg = getAddQtyBlockMessage(item, nextQty, { cartLine: true });
-    if (stockMsg) {
-      showSuccessToast(stockMsg, "error");
-      return;
+    // Stock caps how many can be added. It must not block a lower quantity.
+    if (nextQty > oldQty) {
+      const stockMsg = getAddQtyBlockMessage(item, nextQty, {
+        cartLine: true,
+        currentQty: oldQty,
+      });
+      if (stockMsg) {
+        showSuccessToast(stockMsg, "error");
+        return;
+      }
     }
 
     if (lockedQty && action === "plus") {
@@ -275,13 +330,26 @@ export default function Cart() {
     await syncCartQuantity(item, qtyConfirm.nextQty);
   };
 
-  const goCheckout = () => {
+  const goCheckout = async () => {
     const checkoutProducts = selectedProducts.filter(
-      (item) => !item._isOutOfStock,
+      (item) => !item._isOutOfStock && !item._isRemoved,
     );
     if (!checkoutProducts.length) {
       showSuccessToast(
-        "Out of stock. Remove it and continue with in-stock items.",
+        "Unavailable items can’t be checked out. Remove them or select an available product.",
+        "error",
+      );
+      return;
+    }
+    const gone = await findRemovedVariantIds(
+      checkoutProducts.map((item) => item.variant_id),
+    );
+    if (gone.length) {
+      setRemovedIds((prev) => new Set([...prev, ...gone]));
+      showSuccessToast(
+        gone.length === 1
+          ? "This product is no longer available. Remove it from the cart to continue."
+          : "Some products are no longer available. Remove them from the cart to continue.",
         "error",
       );
       return;
@@ -320,7 +388,7 @@ export default function Cart() {
     const adding = addingVariantId === item.variant_id;
     const isPrescribed = item.source === "prescribed";
     const approvedUpload = isApprovedUploadLine(item);
-    const lockedQty = isPrescribed && !approvedUpload;
+    const lockedQty = isCartQtyLocked(item);
     const mrp = mrpOf(item);
     const off = mrp ? Math.round(((mrp - Number(item.price)) / mrp) * 100) : 0;
     return (
@@ -331,8 +399,8 @@ export default function Cart() {
         <input
           type="checkbox"
           className="cp-check"
-          checked={selected.includes(item.id)}
-          disabled={item._isOutOfStock}
+          checked={selected.includes(item.id) && !item._isOutOfStock}
+          disabled={item._isOutOfStock || item._isRemoved}
           aria-label={T.selectItem}
           onChange={() => toggle(item.id, item._isOutOfStock)}
         />
@@ -354,7 +422,9 @@ export default function Cart() {
             <p className="cp-line__meta">
               {item.size ? <span>{item.size}</span> : null}
               {item._isOutOfStock ? (
-                <span className="cp-line__oos">{T.outOfStock}</span>
+                <span className="cp-line__oos">
+                  {item._isRemoved ? T.notAvailable : T.outOfStock}
+                </span>
               ) : null}
             </p>
           ) : null}
@@ -520,11 +590,9 @@ export default function Cart() {
                 ) : null}
               </div>
 
-              {outOfStockCount > 0 ? (
+              {removedCount > 0 || outOfStockCount > 0 ? (
                 <p className="cp-notice" role="status">
-                  {outOfStockCount === 1
-                    ? T.outOfStockBannerOne
-                    : T.outOfStockBannerMany(outOfStockCount)}
+                  {T.unavailableBanner(removedCount, outOfStockCount)}
                 </p>
               ) : null}
 

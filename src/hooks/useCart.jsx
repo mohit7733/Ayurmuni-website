@@ -77,17 +77,19 @@ export function CartProvider({ children }) {
       const variantId = String(item?.variant_id || item?.id || '').trim();
       if (!variantId) return false;
       const previousQty = Number(quantitiesRef.current[variantId]) || 0;
+      const lineQty = Math.max(0, Number(item?.quantity) || 0);
       const nextQty = Math.max(0, Number(newQty) || 0);
-      // Only send cart_item_id when this variant is already in my_cart.
       // First add: POST cart/?variant_id=…&quantity=…
       // Update:     POST cart/?variant_id=…&quantity=…&cart_item_id=…
+      // A decrease must update the existing line. Without the line id the server treats the
+      // absolute quantity as a new add and rejects it when that number is above stock.
       let cartItemId = '';
-      if (previousQty > 0) {
+      const existingLine = previousQty > 0 || lineQty > 0 || item?.source === 'cart' || item?.source === 'prescribed';
+      if (existingLine) {
         const fromItem = String(item?.cart_item_id ?? '').trim();
         cartItemId =
           (fromItem && fromItem !== variantId ? fromItem : '') ||
           findCartItemIdByVariant(cartDataRef.current, variantId);
-        // Cart page lines use id as the cart line id (not the variant id).
         if (!cartItemId && (item?.source === 'cart' || item?.source === 'prescribed')) {
           const lineId = String(item?.id ?? '').trim();
           if (lineId && lineId !== variantId) cartItemId = lineId;

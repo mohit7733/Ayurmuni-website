@@ -22,6 +22,7 @@ import {
 import MarqueeCollage from '../components/MarqueeCollage';
 import * as AuthService from '../services/authService';
 import { parseDeletedAccountInfo } from '../services/profileService';
+import { markOtpPending } from '../services/guestAuth';
 import { Button, Modal } from '../components/ui';
 import PolicyContent from '../components/PolicyContent';
 import { AUTH_COPY as T } from '../content/auth';
@@ -179,6 +180,7 @@ export default function Login() {
           held_at: Date.now(),
         });
         Utils.storeData('_OTP', OTP);
+        await markOtpPending(phone);
         navigate('/otp', {
           state: {
             phone,
@@ -194,6 +196,7 @@ export default function Login() {
 
       if (response?.success) {
         Utils.storeData('_OTP', OTP);
+        await markOtpPending(phone);
         showSuccessToast(response.message || 'OTP sent successfully', 'success');
         navigate('/otp', {
           state: {

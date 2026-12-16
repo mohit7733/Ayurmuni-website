@@ -4,6 +4,7 @@ import AgoraVideoTile from '../components/AgoraVideoTile';
 import { useVideoCall } from '../context/VideoCallContext';
 import CallTimeWarning from '../components/CallTimeWarning';
 import { requireAuth } from '../services/guestAuth';
+import { isConsultationScreen } from '../services/videoCallApi';
 
 export default function VideoCall() {
   const { appointmentId } = useParams();
@@ -47,20 +48,34 @@ export default function VideoCall() {
   };
 
   useEffect(() => {
+    let onPage = true;
     (async () => {
       if (!(await requireAuth('Please login to join the video call'))) return;
+      if (!onPage) return;
       if (!appointmentId) {
         endingRef.current = true;
         navigate('/profile/appointments', { replace: true });
         return;
       }
-      startCall({
+      await startCall({
         appointmentId,
         role: extras.role || 'patient',
         otherPartyName: extras.otherPartyName,
         otherPartyImage: extras.otherPartyImage,
       });
+      // The page was left while the channel was still connecting: keep the call in the float.
+      if (!onPage && !endingRef.current && !isConsultationScreen(window.location.pathname)) {
+        minimizeCall();
+      }
     })();
+    return () => {
+      onPage = false;
+      window.setTimeout(() => {
+        if (endingRef.current) return;
+        if (isConsultationScreen(window.location.pathname)) return;
+        minimizeCall();
+      }, 0);
+    };
   }, [appointmentId]);
 
   const prevViewModeRef = useRef(viewMode);
@@ -69,7 +84,9 @@ export default function VideoCall() {
     prevViewModeRef.current = viewMode;
     if ((prev === 'fullscreen' || prev === 'minimized') && viewMode === 'idle') {
       endingRef.current = true;
-      navigate('/profile/appointments', { replace: true });
+      if (isConsultationScreen(window.location.pathname)) {
+        navigate('/profile/appointments', { replace: true });
+      }
     }
   }, [viewMode, navigate]);
 
@@ -104,10 +121,10 @@ export default function VideoCall() {
             className="video-icon-btn"
             onClick={() => {
               minimizeCall();
-              navigate('/profile/appointments', { replace: true });
+              navigate('/home');
             }}
           >
-            PiP
+            Minimize
           </button>
         ) : null}
       </header>

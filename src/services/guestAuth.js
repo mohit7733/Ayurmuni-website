@@ -110,6 +110,27 @@ export async function persistProfileAndSyncAccess(profile) {
   return syncAccessFromProfile(profile);
 }
 
+const OTP_PENDING_KEY = '_OTP_PENDING';
+
+const pendingPhoneDigits = (value) => String(value ?? '').replace(/\D/g, '').slice(-10);
+
+/** A valid mobile number was submitted and the OTP screen is still unfinished. */
+export async function markOtpPending(phone) {
+  const digits = pendingPhoneDigits(phone);
+  if (digits.length !== 10) return;
+  await Utils.storeData(OTP_PENDING_KEY, { phone: digits });
+}
+
+export async function clearOtpPending() {
+  await Utils.removeData(OTP_PENDING_KEY);
+}
+
+export async function getOtpPendingPhone() {
+  const pending = await Utils.getData(OTP_PENDING_KEY);
+  const digits = pendingPhoneDigits(pending?.phone);
+  return digits.length === 10 ? digits : '';
+}
+
 export function navigateToLogin(message, fromPath) {
   if (message) showSuccessToast(message, 'error');
   const from = rememberReturnPath(fromPath || currentLocationPath());
@@ -136,7 +157,16 @@ export async function requireAuth(
   const opts = options && typeof options === 'object' ? options : {};
   if (!(await isAuthenticated())) {
     if (opts.pendingAction) rememberPendingAction(opts.pendingAction);
-    navigateToLogin('Please verify OTP to continue', opts.returnTo);
+    const pendingPhone = await getOtpPendingPhone();
+    const from = rememberReturnPath(opts.returnTo || currentLocationPath());
+    if (pendingPhone) {
+      showSuccessToast('Please verify OTP to continue', 'error');
+      navigate('/otp', { phone: pendingPhone, from: from || undefined });
+      return false;
+    }
+    const loginMessage =
+      message && /login|sign in/i.test(message) ? message : 'Please login to continue';
+    navigateToLogin(loginMessage, from);
     return false;
   }
 

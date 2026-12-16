@@ -7,6 +7,7 @@ const {
   apiEndCall,
   apiPostCallEvent,
   clearJoinedDeliveryState,
+  isConsultationScreen,
   reportJoinedEvent,
   shouldPostLeftOnDisconnect,
 } = await import('../src/services/videoCallApi.js');
@@ -113,6 +114,18 @@ describe('videoCallApi', () => {
       String(url).includes('/events/'),
     );
     expect(eventCalls).toHaveLength(0);
+  });
+});
+
+describe('isConsultationScreen', () => {
+  it('keeps the full call only on the consultation route', () => {
+    expect(isConsultationScreen('/profile/video/appt-1')).toBe(true);
+    expect(isConsultationScreen('/products')).toBe(false);
+    expect(isConsultationScreen('/medicines')).toBe(false);
+    expect(isConsultationScreen('/diet')).toBe(false);
+    expect(isConsultationScreen('/yoga')).toBe(false);
+    expect(isConsultationScreen('/profile')).toBe(false);
+    expect(isConsultationScreen('/profile/video')).toBe(false);
   });
 });
 

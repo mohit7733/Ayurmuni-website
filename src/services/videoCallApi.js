@@ -185,6 +185,10 @@ export async function reportJoinedEvent(appointmentId, sessionId) {
  * Web equivalent of the app's Agora onLeaveChannel: the client reached DISCONNECTED for any reason
  * other than our own client.leave() (reason 'LEAVE'), so the server should still get a 'left' event.
  */
+export function isConsultationScreen(pathname) {
+  return String(pathname || '').startsWith('/profile/video/');
+}
+
 export function shouldPostLeftOnDisconnect({ current, reason, endedByUser, appointmentId }) {
   if (current !== 'DISCONNECTED') return false;
   if (reason === 'LEAVE') return false;

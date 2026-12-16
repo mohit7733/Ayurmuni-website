@@ -9,6 +9,8 @@ import {
   groupRxLines,
   groupSubtotal,
   isApprovedUploadLine,
+  isApprovedPrescriptionLine,
+  isCartQtyLocked,
   isUploadRxLine,
   pickPrescribedItems,
   previewItemsFor,
@@ -50,6 +52,33 @@ describe('cart rx grouping', () => {
     expect(isApprovedUploadLine({ rx_source: 'upload', rx_status: 'approved' })).toBe(true);
     expect(isApprovedUploadLine({ rx_source: 'upload', rx_group: { status: 'pending_review' } })).toBe(false);
     expect(isApprovedUploadLine({ rx_source: 'doctor', rx_group: { status: 'approved' } })).toBe(false);
+  });
+
+  it('lets an out-of-stock approved prescription line be removed', () => {
+    const approvedDoctor = {
+      source: 'prescribed',
+      rx_source: 'doctor',
+      rx_group: { status: 'approved' },
+      _isOutOfStock: true,
+    };
+    const inStockDoctor = {
+      source: 'prescribed',
+      rx_source: 'doctor',
+      rx_group: { status: 'approved' },
+      _isOutOfStock: false,
+    };
+    const approvedUpload = {
+      source: 'prescribed',
+      rx_source: 'upload',
+      rx_status: 'approved',
+      _isOutOfStock: true,
+    };
+
+    expect(isApprovedPrescriptionLine(approvedDoctor)).toBe(true);
+    expect(isCartQtyLocked(approvedDoctor)).toBe(false);
+    expect(isCartQtyLocked(approvedUpload)).toBe(false);
+    expect(isCartQtyLocked(inStockDoctor)).toBe(true);
+    expect(isCartQtyLocked({ source: 'cart', _isOutOfStock: true })).toBe(false);
   });
 
   it('groups uploads by prescription_request_id and doctors by group id', () => {

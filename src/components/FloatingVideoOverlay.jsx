@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import AgoraVideoTile from './AgoraVideoTile';
 import { useVideoCall } from '../context/VideoCallContext';
+import { isConsultationScreen } from '../services/videoCallApi';
 
 export default function FloatingVideoOverlay() {
   const navigate = useNavigate();
@@ -32,7 +33,9 @@ export default function FloatingVideoOverlay() {
 
   const onEnd = async () => {
     await endCall();
-    navigate('/profile/appointments', { replace: true });
+    if (isConsultationScreen(window.location.pathname)) {
+      navigate('/profile/appointments', { replace: true });
+    }
   };
 
   return (

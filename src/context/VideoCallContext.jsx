@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { showSuccessToast } from '../config/key';
 import { replace } from '../navigation/nav';
 import { activateKeepAwake, deactivateKeepAwake } from '../utils/keepAwake';
 
@@ -24,6 +25,7 @@ import {
   buildTokenInfo,
   clearJoinedDeliveryState,
   reportJoinedEvent,
+  isConsultationScreen,
   requestCallPermissions,
   shouldPostLeftOnDisconnect,
 } from '../services/videoCallApi';
@@ -157,14 +159,15 @@ export function VideoCallProvider({ children }) {
   }, []);
 
   const navigateAwayFromCall = useCallback(() => {
-    replace('/profile/appointments');
+    if (isConsultationScreen(window.location.pathname)) replace('/profile/appointments');
   }, []);
 
   const endCallDueToRemote = useCallback(
-    async (_reason = 'The doctor has ended the call.') => {
+    async (reason = 'The doctor has ended the call.') => {
       if (endedByUserRef.current || endingRemoteRef.current) return;
       endingRemoteRef.current = true;
       endedByUserRef.current = true;
+      showSuccessToast(reason, 'error');
       const appointmentId = appointmentIdRef.current;
       if (appointmentId) {
         await apiPostCallEvent(appointmentId, 'left', sessionIdRef.current);
@@ -358,12 +361,15 @@ export function VideoCallProvider({ children }) {
 
   const startCall = useCallback(
     async (params) => {
+      const screenMode = () =>
+        isConsultationScreen(window.location.pathname) ? 'fullscreen' : 'minimized';
+
       if (
         appointmentIdRef.current === params.appointmentId &&
         (isJoinedRef.current || clientRef.current)
       ) {
         setCallParams(params);
-        setViewMode('fullscreen');
+        setViewMode(screenMode());
         return;
       }
 
@@ -373,7 +379,7 @@ export function VideoCallProvider({ children }) {
       }
 
       setCallParams(params);
-      setViewMode('fullscreen');
+      setViewMode(screenMode());
       appointmentIdRef.current = params.appointmentId;
       callRoleRef.current = params.role ?? 'patient';
       await prepareAndJoin();
@@ -382,6 +388,7 @@ export function VideoCallProvider({ children }) {
   );
 
   const minimizeCall = useCallback(() => {
+    if (endedByUserRef.current || endingRemoteRef.current) return;
     if (!appointmentIdRef.current && !callParams) return;
     setViewMode('minimized');
   }, [callParams]);

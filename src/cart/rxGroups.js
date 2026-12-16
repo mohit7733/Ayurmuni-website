@@ -18,6 +18,23 @@ export const isApprovedUploadLine = (line) =>
   isUploadRxLine(line) &&
   (isPrescriptionApproved(line?.rx_group) || isPrescriptionApproved({ status: line?.rx_status }));
 
+/** Doctor or uploaded prescription whose review status is approved. */
+export const isApprovedPrescriptionLine = (line) => {
+  if (isApprovedUploadLine(line)) return true;
+  if (line?.source !== 'prescribed') return false;
+  return isPrescriptionApproved(line?.rx_group || { status: line?.rx_status });
+};
+
+/**
+ * Doctor-prescribed lines cannot drop below 1 while they are still in stock.
+ * An approved line that is out of stock can be decreased or removed.
+ */
+export const isCartQtyLocked = (line) => {
+  if (line?.source !== 'prescribed' || isApprovedUploadLine(line)) return false;
+  if (line?._isOutOfStock && isApprovedPrescriptionLine(line)) return false;
+  return true;
+};
+
 const requestIdOf = (line) => {
   const raw = line?.rx_group?.prescription_request_id ?? line?.prescription_request_id;
   return raw == null || raw === '' ? '' : String(raw);

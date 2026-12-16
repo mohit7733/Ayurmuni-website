@@ -227,9 +227,48 @@ const ROUTE_ALIASES = {
   careplan: 'PackagesScreen',
 };
 
+// Detail screens: the admin sends `<Screen>/<id>` (e.g. ProductDetails/<variantId>).
+const DETAIL_ROUTES = {
+  ProductDetails: (id) => `/products/${id}`,
+  MedicineDetails: (id) => `/medicines/${id}`,
+  DoctorProfile: (id) => `/consult/doctors/${id}`,
+  PackageDetails: (id) => `/packages/${id}`,
+  DietDetails: (id) => `/diet/${id}`,
+  YogaSession: (id) => `/yoga/${id}`,
+  // Admin "Redirect Type: Brand" sends CategoryProduct/<brandId>. The brand page already
+  // exists; mode=both lists that brand's products and medicines (same as Featured Brands).
+  CategoryProduct: (id) => `/products/category?mode=both&brand=${id}`,
+};
+
+ROUTE_ALIASES.categoryproduct = 'CategoryProduct';
+ROUTE_ALIASES.medicinedetails = 'MedicineDetails';
+ROUTE_ALIASES.packagedetails = 'PackageDetails';
+// Admin screenMap: base + detail screen per service (doctors, products, diets, medicine, yoga).
+ROUTE_ALIASES.medicines = 'MedicineScreen';
+ROUTE_ALIASES.diets = 'DietScreen';
+ROUTE_ALIASES.yogas = 'YogaScreen';
+ROUTE_ALIASES.dietdetails = 'DietDetails';
+ROUTE_ALIASES.yogasession = 'YogaSession';
+
+// Medicines share the `ProductDetails` screen name; the banner's service category decides the page.
+const isMedicineBanner = (bannerItem) => {
+  const category = bannerItem?.service_category;
+  const candidate =
+    category && typeof category === 'object'
+      ? category
+      : {
+          id: bannerItem?.service_category_id ?? (typeof category === 'string' ? category : undefined),
+          name: bannerItem?.service_category_name ?? (typeof category === 'string' ? category : undefined),
+          service_category_code: bannerItem?.service_category_code,
+        };
+  // resolveServiceCategoryKey only matches categories that have an id.
+  return resolveServiceCategoryKey({ ...candidate, id: candidate.id ?? 'banner' }) === 'medicine';
+};
+
 export const resolveBannerNavigation = (bannerItem) => {
   const raw = String(
     bannerItem?.redirect_url ||
+      bannerItem?.redirect_link ||
       bannerItem?.link ||
       bannerItem?.deep_link ||
       bannerItem?.deeplink ||
@@ -239,11 +278,19 @@ export const resolveBannerNavigation = (bannerItem) => {
   if (/^https?:\/\//i.test(raw)) {
     return { href: raw, external: true };
   }
-  const cleanUrl = raw.replace(/^\/+|\/+$/g, '');
-  const [routeRaw] = cleanUrl.split('/');
+  const cleanUrl = raw.replace(/[?#].*$/, '').replace(/^\/+|\/+$/g, '');
+  const [routeRaw, idRaw] = cleanUrl.split('/');
   const key = String(routeRaw || '')
     .toLowerCase()
     .replace(/[\s_-]+/g, '');
   const screen = ROUTE_ALIASES[key] || routeRaw;
+  const id = String(idRaw || '').trim();
+  const detailPath =
+    id && (screen === 'ProductDetails' && isMedicineBanner(bannerItem)
+      ? DETAIL_ROUTES.MedicineDetails
+      : DETAIL_ROUTES[screen]);
+  if (detailPath) {
+    return { path: detailPath(encodeURIComponent(id)), external: false };
+  }
   return { path: mapAppScreenToPath(screen), external: false };
 };

@@ -1,4 +1,5 @@
 import { resolveImageUrl } from '../home/catalog';
+import { isCartLineRemoved } from './availability';
 import { isPrescriptionRequired } from '../product/stock';
 
 const toPositive = (value) => {
@@ -103,7 +104,8 @@ export const mapCartProduct = (item, extras = {}) => {
       item?.available_quantity ?? item?.variant?.quantity ?? item?.stock_quantity,
     prescribed_quantity:
       item?.prescribed_quantity ?? item?.doctor_quantity ?? item?.prescription_quantity,
-    _isOutOfStock: isCartLineOutOfStock(item),
+    _isRemoved: isCartLineRemoved(item),
+    _isOutOfStock: isCartLineOutOfStock(item) || isCartLineRemoved(item),
   };
 };
 

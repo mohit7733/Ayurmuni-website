@@ -14,9 +14,17 @@ export const CART_COPY = {
   emptyRxTitle: 'No prescribed medicines',
   emptyRxText: 'Medicines from your doctor’s prescription will appear here.',
   shopProducts: 'Browse more products',
-  outOfStockBannerOne: '1 product is out of stock',
-  outOfStockBannerMany: (n) => `${n} products are out of stock`,
   outOfStock: 'Out of stock',
+  notAvailable: 'Unavailable',
+  unavailableBanner: (unavailable, outOfStock) => {
+    const phrase = (count, label) =>
+      count === 1 ? `1 product is ${label}` : `${count} products are ${label}`;
+    const parts = [];
+    if (unavailable > 0) parts.push(phrase(unavailable, 'unavailable'));
+    if (outOfStock > 0) parts.push(phrase(outOfStock, 'out of stock'));
+    if (parts.length === 2) return `${parts[0]} and ${parts[1]}.`;
+    return parts.length ? `${parts[0]}.` : '';
+  },
   selectAll: 'Select all',
   selectItem: 'Select item',
   viewPrescription: 'View prescription',
