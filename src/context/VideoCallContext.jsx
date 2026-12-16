@@ -7,6 +7,16 @@ import {
   useRef,
   useState,
 } from 'react';
+import {
+  clearCallPipSession,
+  closeCallPip,
+  prepareCallPipPreview,
+  readMediaStreamTrack,
+  registerCallPipSession,
+  requestCallPip,
+  selectCallVideoTrack,
+  setCallPipReturnHandler,
+} from '../call/browserPip';
 import { showSuccessToast } from '../config/key';
 import { replace } from '../navigation/nav';
 import { activateKeepAwake, deactivateKeepAwake } from '../utils/keepAwake';
@@ -88,6 +98,10 @@ export function VideoCallProvider({ children }) {
   const cameraDevicesRef = useRef([]);
   const cameraIndexRef = useRef(0);
   const endCallDueToRemoteRef = useRef(async () => {});
+  const remoteVideoTrackRef = useRef(null);
+  const callParamsRef = useRef(null);
+  remoteVideoTrackRef.current = remoteVideoTrack;
+  callParamsRef.current = callParams;
 
   const displayName =
     callParams?.otherPartyName || (callParams?.role === 'patient' ? 'Doctor' : 'Patient');
@@ -168,6 +182,7 @@ export function VideoCallProvider({ children }) {
       endingRemoteRef.current = true;
       endedByUserRef.current = true;
       showSuccessToast(reason, 'error');
+      clearCallPipSession();
       const appointmentId = appointmentIdRef.current;
       if (appointmentId) {
         await apiPostCallEvent(appointmentId, 'left', sessionIdRef.current);
@@ -404,6 +419,7 @@ export function VideoCallProvider({ children }) {
   const endCall = useCallback(async () => {
     const appointmentId = appointmentIdRef.current;
     endedByUserRef.current = true;
+    clearCallPipSession();
     if (appointmentId) {
       await apiPostCallEvent(appointmentId, 'left', sessionIdRef.current);
       try {
@@ -417,6 +433,7 @@ export function VideoCallProvider({ children }) {
   }, [releaseAgoraEngine, resetCallState]);
 
   const retryCall = useCallback(async () => {
+    closeCallPip();
     isJoinedRef.current = false;
     if (clientRef.current) await releaseAgoraEngine();
     prepareAndJoin();
@@ -491,17 +508,64 @@ export function VideoCallProvider({ children }) {
     };
   }, [remoteUid]);
 
-  // Switching browser tabs leaves the full call screen. Come back to the floating window.
+  // Browser picture-in-picture for tab switches. The Agora client stays joined.
   useEffect(() => {
+    if (viewMode === 'idle') {
+      clearCallPipSession();
+      return undefined;
+    }
+
+    const currentMediaTrack = () =>
+      readMediaStreamTrack(
+        selectCallVideoTrack({
+          remoteVideoTrack: remoteVideoTrackRef.current,
+          localVideoTrack: localVideoRef.current,
+        }),
+      );
+
+    const mediaTrack = currentMediaTrack();
+    if (mediaTrack) prepareCallPipPreview(mediaTrack);
+
+    setCallPipReturnHandler(() => {
+      if (endedByUserRef.current) return;
+      const id = appointmentIdRef.current;
+      if (!id) return;
+      setViewMode('fullscreen');
+      if (!isConsultationScreen(window.location.pathname)) {
+        replace(`/profile/video/${id}`, callParamsRef.current || undefined);
+      }
+    });
+
+    const openPip = () => {
+      const track = currentMediaTrack();
+      if (!track) return undefined;
+      return requestCallPip(track);
+    };
+
+    const unregister = registerCallPipSession(openPip);
     const onVisibility = () => {
       if (document.visibilityState !== 'hidden') return;
-      if (viewMode !== 'fullscreen') return;
-      minimizeCall();
-      if (isConsultationScreen(window.location.pathname)) replace('/home');
+      openPip();
     };
     document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [viewMode, minimizeCall]);
+
+    if (typeof MediaMetadata === 'function' && navigator.mediaSession) {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: 'Video consultation',
+          artist: displayName || 'Ayurmuni',
+        });
+        navigator.mediaSession.playbackState = 'playing';
+      } catch {
+        /* media session is optional */
+      }
+    }
+
+    return () => {
+      unregister();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [viewMode, remoteVideoTrack, localVideoTrack, displayName]);
 
   // Keep the screen awake for the whole call (app: utils/keepAwake).
   useEffect(() => {

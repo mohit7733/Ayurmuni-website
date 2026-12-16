@@ -164,7 +164,7 @@ export default function VideoCall() {
             onClick={swapViews}
           >
             {isCameraOn ? (
-              <AgoraVideoTile track={localVideoTrack} className="video-fill" mirror />
+              <AgoraVideoTile track={localVideoTrack} className="video-fill" mirror preferPip={!remoteAvailable} />
             ) : (
               <div className="video-camera-off">Camera off</div>
             )}
@@ -179,7 +179,7 @@ export default function VideoCall() {
             disabled={!showLocalBig}
             onClick={swapViews}
           >
-            <AgoraVideoTile track={remoteVideoTrack} className="video-fill" />
+            <AgoraVideoTile track={remoteVideoTrack} className="video-fill" preferPip />
             <em>{displayName}</em>
           </button>
         ) : null}

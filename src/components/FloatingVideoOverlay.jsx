@@ -42,9 +42,9 @@ export default function FloatingVideoOverlay() {
     <aside className="video-pip" role="dialog" aria-label="Ongoing call">
       <button type="button" className="video-pip-stage" onClick={onExpand}>
         {showRemote ? (
-          <AgoraVideoTile track={remoteVideoTrack} className="video-fill" />
+          <AgoraVideoTile track={remoteVideoTrack} className="video-fill" preferPip />
         ) : isJoined && isCameraOn && localVideoTrack ? (
-          <AgoraVideoTile track={localVideoTrack} className="video-fill" mirror />
+          <AgoraVideoTile track={localVideoTrack} className="video-fill" mirror preferPip />
         ) : otherPartyImage ? (
           <img src={otherPartyImage} alt="" />
         ) : (
