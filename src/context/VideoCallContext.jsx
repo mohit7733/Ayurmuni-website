@@ -491,6 +491,18 @@ export function VideoCallProvider({ children }) {
     };
   }, [remoteUid]);
 
+  // Switching browser tabs leaves the full call screen. Come back to the floating window.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState !== 'hidden') return;
+      if (viewMode !== 'fullscreen') return;
+      minimizeCall();
+      if (isConsultationScreen(window.location.pathname)) replace('/home');
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [viewMode, minimizeCall]);
+
   // Keep the screen awake for the whole call (app: utils/keepAwake).
   useEffect(() => {
     if (viewMode === 'idle') {

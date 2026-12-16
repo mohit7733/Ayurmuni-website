@@ -6504,6 +6504,9 @@ button.rx-file-preview {
 
 .video-call-header strong {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .video-call-header small {
@@ -6511,6 +6514,31 @@ button.rx-file-preview {
   align-items: center;
   gap: 6px;
   color: #9a9aa5;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.video-minimize-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  margin-left: 8px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #3a3a46;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.video-minimize-btn:hover {
+  background: #4a4a56;
 }
 
 .video-call-header small i {

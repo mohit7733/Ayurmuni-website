@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Minimize2 } from 'lucide-react';
 import AgoraVideoTile from '../components/AgoraVideoTile';
 import { useVideoCall } from '../context/VideoCallContext';
 import CallTimeWarning from '../components/CallTimeWarning';
@@ -45,6 +46,11 @@ export default function VideoCall() {
     endingRef.current = true;
     await endCall();
     navigate('/profile/appointments', { replace: true });
+  };
+
+  const minimizeAndBrowse = () => {
+    minimizeCall();
+    navigate('/home');
   };
 
   useEffect(() => {
@@ -115,18 +121,10 @@ export default function VideoCall() {
             {remoteAvailable ? `Connected • ${formatDuration(callSeconds)}` : loadingLabel}
           </small>
         </div>
-        {isJoined ? (
-          <button
-            type="button"
-            className="video-icon-btn"
-            onClick={() => {
-              minimizeCall();
-              navigate('/home');
-            }}
-          >
-            Minimize
-          </button>
-        ) : null}
+        <button type="button" className="video-minimize-btn" onClick={minimizeAndBrowse}>
+          <Minimize2 size={16} strokeWidth={2.4} aria-hidden="true" />
+          Minimize
+        </button>
       </header>
 
       {errorMsg ? (
