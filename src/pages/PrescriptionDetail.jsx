@@ -38,7 +38,7 @@ import {
 import { doctorDisplayName, doctorExperience, doctorImage, getDoctorId } from '../consult/doctors';
 import { formatConsultationAmount } from '../home/catalog';
 import { showSuccessToast } from '../config/key';
-import { requireAuth } from '../services/guestAuth';
+import { requireLogin } from '../services/guestAuth';
 import { downloadPrescriptionFile, getAppointmentDetail } from '../services/consultService';
 import { formatPrescriptionId } from '../utils/formatDisplayId';
 import { createPlainTextPdfBytes } from '../utils/plainPdf';
@@ -159,7 +159,7 @@ export default function PrescriptionDetail() {
 
   useEffect(() => {
     (async () => {
-      if (!(await requireAuth('Please login to view this prescription'))) return;
+      if (!(await requireLogin('Please login to view this prescription'))) return;
       fetchPrescription();
     })();
   }, [fetchPrescription]);
