@@ -228,23 +228,49 @@ export const getDoctorSlip = async (doctorId) =>
     { method: 'GET' },
   );
 
-export const getAppointmentDetail = async (lookupId) => {
-  const tryFetch = async (param) =>
-    apiClient(
-      `customers/patient/consultation/?${param}=${encodeURIComponent(lookupId)}`,
-      { method: 'GET' },
-    );
-  let response = await tryFetch('appointment_id');
-  if (response?.success) return response;
-  const message = String(response?.message || '').toLowerCase();
-  const notFound =
-    response?.status === 404 ||
-    message.includes('not found') ||
-    message.includes('does not exist');
-  if (notFound || !response?.success) {
-    response = await tryFetch('consultation_id');
-  }
-  return response;
+/** Query for the consultation record. appointment_id is always sent; the API rejects a lookup without it. */
+export function buildConsultationLookupQuery(input) {
+  const source = typeof input === 'object' && input ? input : { appointment_id: input };
+  const appointmentId = String(source.appointment_id || source.appointmentId || '').trim();
+  const consultationId = String(source.consultation_id || source.consultationId || '').trim();
+  const params = new URLSearchParams();
+  const appointment = appointmentId || consultationId;
+  if (appointment) params.set('appointment_id', appointment);
+  if (consultationId) params.set('consultation_id', consultationId);
+  return params.toString();
+}
+
+export const getAppointmentDetail = async (lookupId, options = {}) => {
+  const auth = options.auth !== false;
+  const source =
+    typeof lookupId === 'object' && lookupId
+      ? lookupId
+      : { appointment_id: lookupId, consultation_id: lookupId };
+  const appointmentId = String(source.appointment_id || source.appointmentId || '').trim();
+  const consultationId = String(source.consultation_id || source.consultationId || '').trim();
+  const appointment = appointmentId || consultationId;
+  if (!appointment) return { success: false, message: 'Appointment id missing' };
+
+  const byAppointment = await apiClient(
+    `customers/patient/consultation/?${buildConsultationLookupQuery({ appointment_id: appointment })}`,
+    { method: 'GET' },
+    auth,
+  );
+  if (byAppointment?.success) return byAppointment;
+  if (!consultationId) return byAppointment;
+
+  const byBoth = await apiClient(
+    `customers/patient/consultation/?${buildConsultationLookupQuery({
+      appointment_id: appointment,
+      consultation_id: consultationId,
+    })}`,
+    { method: 'GET' },
+    auth,
+  );
+  if (byBoth?.success) return byBoth;
+  const retryMessage = String(byBoth?.message || '').toLowerCase();
+  if (retryMessage.includes('appointment_id') && retryMessage.includes('required')) return byAppointment;
+  return byBoth;
 };
 
 export const appointmentActionAPI = async (appointmentId, payload = {}) => {

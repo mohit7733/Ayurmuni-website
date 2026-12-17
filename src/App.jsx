@@ -418,6 +418,10 @@ export default function App() {
                       element={<MealDetails />}
                     />
                     <Route path="/mentor" element={<MentorProfile />} />
+                    <Route
+                      path="/profile/prescriptions/:lookupId"
+                      element={<PrescriptionDetail />}
+                    />
 
                     <Route element={<RequireAuth />}>
                       <Route path="/notifications" element={<Notifications />} />
@@ -483,10 +487,6 @@ export default function App() {
                       <Route
                         path="/profile/chat/:appointmentId"
                         element={<Chat />}
-                      />
-                      <Route
-                        path="/profile/prescriptions/:lookupId"
-                        element={<PrescriptionDetail />}
                       />
                       <Route
                         path="/share-experience"

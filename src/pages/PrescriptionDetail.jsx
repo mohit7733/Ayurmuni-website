@@ -38,7 +38,7 @@ import {
 import { doctorDisplayName, doctorExperience, doctorImage, getDoctorId } from '../consult/doctors';
 import { formatConsultationAmount } from '../home/catalog';
 import { showSuccessToast } from '../config/key';
-import { requireLogin } from '../services/guestAuth';
+import { isAuthenticated } from '../services/guestAuth';
 import { downloadPrescriptionFile, getAppointmentDetail } from '../services/consultService';
 import { formatPrescriptionId } from '../utils/formatDisplayId';
 import { createPlainTextPdfBytes } from '../utils/plainPdf';
@@ -141,10 +141,19 @@ export default function PrescriptionDetail() {
     }
     try {
       if (!hasSeedData) setLoading(true);
-      const res = await getAppointmentDetail(lookupId);
+      const res = await getAppointmentDetail(
+        {
+          appointment_id: params.appointment_id || lookupId,
+          consultation_id: params.consultation_id || lookupId,
+        },
+        { auth: await isAuthenticated() },
+      );
       if (!res?.success) {
         if (!hasSeedData) {
-          showSuccessToast(res?.message || 'Prescription not found', 'error');
+          const message = String(res?.message || '');
+          const asksForLogin =
+            res?.status === 401 || /log in|login|authentication/i.test(message);
+          if (!asksForLogin) showSuccessToast(message || 'Prescription not found', 'error');
           if (!params.PrisData) setPayload(null);
         }
         return;
@@ -158,10 +167,7 @@ export default function PrescriptionDetail() {
   }, [lookupId, hasSeedData]);
 
   useEffect(() => {
-    (async () => {
-      if (!(await requireLogin('Please login to view this prescription'))) return;
-      fetchPrescription();
-    })();
+    fetchPrescription();
   }, [fetchPrescription]);
 
   const normalized = useMemo(() => normalizePrescriptionPayload(payload), [payload]);

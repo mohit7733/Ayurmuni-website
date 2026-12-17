@@ -72,6 +72,7 @@ export const AUTH_COPY = {
     `You can recover it by verifying OTP within ${days || 30} days.`,
   getOtp: 'Get OTP',
   sending: 'Sending…',
+  signInAsGuest: 'Sign in as guest',
 
   otpKicker: 'One-time password',
   otpTitle: 'Verify your number',
