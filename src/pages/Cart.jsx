@@ -267,8 +267,6 @@ export default function Cart() {
     const oldQty = Math.max(0, Number(item.quantity) || 0);
     const lockedQty = isCartQtyLocked(item);
 
-    if (lockedQty && action === "remove") return;
-
     // Increase on Rx / approved-upload lines opens the same prescription modal as product pages.
     if (
       action === "plus" &&
@@ -281,12 +279,7 @@ export default function Cart() {
       return;
     }
 
-    if (lockedQty && action === "minus" && oldQty <= 1) return;
-
-    const nextQty =
-      action === "minus"
-        ? Math.max(lockedQty ? 1 : 0, oldQty - 1)
-        : oldQty + 1;
+    const nextQty = action === "minus" ? Math.max(0, oldQty - 1) : oldQty + 1;
     // Stock caps how many can be added. It must not block a lower quantity.
     if (nextQty > oldQty) {
       const stockMsg = getAddQtyBlockMessage(item, nextQty, {
@@ -468,10 +461,10 @@ export default function Cart() {
             <button
               type="button"
               aria-label={T.decreaseQty}
-              disabled={adding || (lockedQty && item.quantity <= 1)}
+              disabled={adding}
               onClick={() => changeQty(item, "minus")}
             >
-              {!lockedQty && Number(item.quantity) <= 1 ? (
+              {Number(item.quantity) <= 1 ? (
                 <Trash2 size={14} aria-hidden />
               ) : (
                 <Minus size={14} aria-hidden />
