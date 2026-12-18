@@ -9,7 +9,6 @@ import {
   getProductStockQty,
   isPrescriptionRequired,
   isProductOutOfStock,
-  LOW_STOCK_THRESHOLD,
 } from "../product/stock";
 import { requireAuth } from "../services/guestAuth";
 import { PENDING_ACTION } from "../services/pendingAction";
@@ -48,19 +47,15 @@ export default function ProductCard({
   const out = isProductOutOfStock(item);
   const rx = isPrescriptionRequired(item);
   const stockQty = getProductStockQty(item);
+  // Same cutoff and copy as the app listing card.
   const lowStockNote =
-    app &&
-    !out &&
-    stockQty != null &&
-    stockQty > 0 &&
-    stockQty <= LOW_STOCK_THRESHOLD
+    !out && stockQty != null && stockQty > 0 && stockQty <= 5
       ? stockQty === 1
-        ? "Only 1 item available."
-        : `Only ${stockQty} items available.`
+        ? "Hurry! Only 1 item left in stock."
+        : `Selling fast! Only ${stockQty} items left.`
       : "";
-  const subtitle =
-    lowStockNote || item?.brand_name || item?.variant_title || "";
-  const rating = item?.avg_rating ?? "0";
+  const subtitle = lowStockNote || item?.brand_name || item?.variant_title || "";
+  const rating = item?.avg_rating || item?.average_rating || item?.rating || "0";
   const wish = useWishlistFlag(item);
   const [wishBusy, setWishBusy] = useState(false);
 
@@ -185,31 +180,52 @@ export default function ProductCard({
             </button>
           </h3>
           {app ? (
-            <p className={`am-product-card__sub ${lowStockNote ? "is-low" : ""}`}>
-              {subtitle || "\u00a0"}
-            </p>
-          ) : null}
-          <p className="am-product-card__price">
-            <strong>{price}</strong>
-            {mrp ? (
-              <s>
-                {app ? null : <span className="am-sr-only">MRP </span>}
-                {app ? "MRP " : null}
-                {mrp}
-              </s>
-            ) : null}
-            {!app && discount > 0 ? (
-              <span className="am-product-card__off">{discount}% off</span>
-            ) : null}
-            {app ? (
-              <span className="am-product-card__rate">
-                <Star size={11} aria-hidden />
-                {rating || "0"}
-              </span>
-            ) : null}
-          </p>
+            <>
+              <p className={`am-product-card__sub ${lowStockNote ? "is-low" : ""}`}>
+                {lowStockNote || subtitle || "\u00a0"}
+              </p>
+              <p className="am-product-card__price">
+                <strong>{price}</strong>
+                <span className="am-product-card__rate">
+                  <Star size={11} aria-hidden />
+                  {rating}
+                </span>
+              </p>
+              <p className="am-product-card__mrp">
+                {mrp ? (
+                  <>
+                    <span>MRP</span>
+                    <s>{mrp}</s>
+                  </>
+                ) : (
+                  "\u00a0"
+                )}
+              </p>
+            </>
+          ) : (
+            <>
+              {lowStockNote ? (
+                <p className="am-product-card__sub is-low">{lowStockNote}</p>
+              ) : null}
+              <p className="am-product-card__price">
+                <strong>{price}</strong>
+                {mrp ? (
+                  <s>
+                    <span className="am-sr-only">MRP </span>
+                    {mrp}
+                  </s>
+                ) : null}
+                {discount > 0 ? <span className="am-product-card__off">{discount}% off</span> : null}
+                <span className="am-product-card__rate">
+                  <Star size={11} aria-hidden />
+                  {rating}
+                </span>
+              </p>
+            </>
+          )}
         </div>
 
+        {app && out ? null : (
         <div className={`am-product-card__action ${app ? "is-overlay" : ""}`}>
           {cartButton || app ? (
             <CartAddButton item={item} compact={app} className={app ? "am-cart-btn--sm" : ""} />
@@ -263,6 +279,7 @@ export default function ProductCard({
             </button>
           )}
         </div>
+        )}
       </article>
     </ComingSoonLayer>
   );

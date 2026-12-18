@@ -1163,7 +1163,7 @@ export default function CategoryProducts() {
               ) : null}
 
               {loading && products.length === 0 ? (
-                <SkeletonGrid count={8} className="am-product-grid" />
+                <SkeletonGrid count={8} className="am-product-grid cp-grid" />
               ) : filteredAndSortedProducts.length === 0 ? (
                 <EmptyState
                   title={
@@ -1185,10 +1185,10 @@ export default function CategoryProducts() {
                   }
                 />
               ) : (
-                <ul className="am-product-grid">
+                <ul className="am-product-grid cp-grid">
                   {filteredAndSortedProducts.map((item) => (
                     <li key={`${item.catalog_kind || 'item'}-${item.variant_id || item.id}`}>
-                      <ProductCard item={item} cartButton detailBase={resolveDetailBase(item)} />
+                      <ProductCard item={item} layout="app" cartButton detailBase={resolveDetailBase(item)} />
                     </li>
                   ))}
                 </ul>

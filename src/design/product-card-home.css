@@ -128,6 +128,12 @@
   transform: none;
 }
 
+:is(.hm-products, .st-page--products, .pd-page--brand, .svc-catalog, .am-product-grid, .catalog-grid, .cn-panel) .am-product-card__add:disabled {
+  border-color: #115443;
+  background: #115443;
+  color: var(--am-sand-50);
+}
+
 /* Featured and Trending — editorial panels. */
 
 /* Homepage panel treatment (from .hm-page card unification) */

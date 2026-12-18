@@ -1366,6 +1366,11 @@
   transform: none;
 }
 
+.hm-showcase .am-product-card__add:disabled {
+  background: #115443;
+  color: var(--am-sand-50);
+}
+
 .hm-showcase .am-stepper button:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.12);
 }
