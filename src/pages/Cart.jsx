@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -77,9 +77,10 @@ const formatRxDate = (value) => {
 
 export default function Cart() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { cartData, loading, fetchCart, syncCartQuantity, addingVariantId } =
     useCart();
-  const [tab, setTab] = useState("cart");
+  const [tab, setTab] = useState(location.state?.tab === "prescribed" ? "prescribed" : "cart");
   const [selected, setSelected] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
   const [fees, setFees] = useState(null);

@@ -957,6 +957,454 @@
   }
 }
 
+.rx-screen {
+  width: min(720px, 100%);
+  margin-inline: auto;
+  padding: 8px 14px 120px;
+  color: #0f172a;
+}
+
+.rx-screen__bar {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+}
+
+.rx-screen__bar h1 {
+  margin: 0;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.rx-screen__bar-actions,
+.rx-screen__letter,
+.rx-screen__patient,
+.rx-screen__label,
+.rx-screen__follow,
+.rx-screen__help,
+.rx-screen__sticky,
+.rx-screen__diagnosis > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rx-screen__back,
+.rx-screen__icon-btn,
+.rx-screen__history {
+  border: 0;
+  background: #ecf8f3;
+  color: #0d614e;
+  cursor: pointer;
+}
+
+.rx-screen__back,
+.rx-screen__icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+}
+
+.rx-screen__history {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rx-screen__status,
+.rx-screen__empty {
+  text-align: center;
+  color: #64748b;
+}
+
+.rx-screen__empty {
+  padding: 64px 24px;
+}
+
+.rx-screen__empty span {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
+  border-radius: 32px;
+  display: grid;
+  place-items: center;
+  background: #ecf8f3;
+  color: #0d614e;
+}
+
+.rx-screen__empty h2 {
+  margin: 0 0 6px;
+  color: #0f172a;
+  font-size: 17px;
+}
+
+.rx-screen__scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 96px;
+}
+
+.rx-screen__paper,
+.rx-screen__card,
+.rx-screen__diagnosis,
+.rx-screen__follow,
+.rx-screen__help {
+  background: #fff;
+  border: 1px solid #eef2f6;
+  border-radius: 16px;
+}
+
+.rx-screen__paper,
+.rx-screen__card,
+.rx-screen__diagnosis,
+.rx-screen__help {
+  padding: 14px;
+}
+
+.rx-screen__doctor {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+
+.rx-screen__doctor:disabled { cursor: default; }
+
+.rx-screen__avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 26px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #ecf8f3;
+  color: #0d614e;
+  font-weight: 700;
+}
+
+.rx-screen__avatar img,
+.rx-screen__med-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rx-screen__doctor strong,
+.rx-screen__patient strong,
+.rx-screen__med-copy strong,
+.rx-screen__diets strong,
+.rx-screen__follow strong,
+.rx-screen__help strong {
+  display: block;
+  color: #0f172a;
+}
+
+.rx-screen__doctor span,
+.rx-screen__patient span,
+.rx-screen__med-copy small,
+.rx-screen__diets small,
+.rx-screen__follow span,
+.rx-screen__note {
+  display: block;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.rx-screen__mark {
+  font-size: 28px;
+  color: #b45309;
+  font-weight: 700;
+}
+
+.rx-screen__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.rx-screen__tags span {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #ecf8f3;
+  color: #0d614e;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rx-screen__patient {
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #eef2f6;
+}
+
+.rx-screen__patient p,
+.rx-screen__follow p,
+.rx-screen__finding p,
+.rx-screen__schedule small {
+  margin: 0;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rx-screen__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
+  font-size: 12px;
+}
+
+.rx-screen__meta em {
+  font-style: normal;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  font-weight: 700;
+}
+
+.rx-screen__label h2,
+.rx-screen__diagnosis h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.rx-screen__label-icon,
+.rx-screen__diagnosis > div span,
+.rx-screen__follow > svg,
+.rx-screen__help > svg {
+  color: #0d614e;
+}
+
+.rx-screen__label-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: #ecf8f3;
+}
+
+.rx-screen__finding {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.rx-screen__finding > span {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: #ecf8f3;
+  color: #0d614e;
+}
+
+.rx-screen__finding.is-alert > span {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.rx-screen__finding strong {
+  white-space: pre-line;
+  font-size: 14px;
+}
+
+.rx-screen__diagnosis {
+  background: #ecf8f3;
+}
+
+.rx-screen__pay,
+.rx-screen__meds,
+.rx-screen__diets,
+.rx-screen__bullets {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.rx-screen__pay li,
+.rx-screen__meds button,
+.rx-screen__diets button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.rx-screen__pay li {
+  justify-content: space-between;
+  padding: 8px 0;
+  border-top: 1px solid #eef2f6;
+}
+
+.rx-screen__meds button,
+.rx-screen__diets button {
+  border: 0;
+  border-top: 1px solid #eef2f6;
+  background: transparent;
+  text-align: left;
+  padding: 12px 0;
+  cursor: pointer;
+  color: inherit;
+}
+
+.rx-screen__meds button:disabled { cursor: default; }
+
+.rx-screen__med-photo,
+.rx-screen__diets button > span:first-child {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 12px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #ecf8f3;
+  color: #0d614e;
+}
+
+.rx-screen__med-photo em {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #0d614e;
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.rx-screen__med-copy { flex: 1; min-width: 0; }
+
+.rx-screen__schedule {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.rx-screen__schedule > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 72px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rx-screen__instruction { display: block; margin-top: 6px; color: #64748b; font-size: 12px; }
+
+.rx-screen__diets em {
+  display: inline-flex;
+  align-items: center;
+  color: #0d614e;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.rx-screen__advice { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+
+.rx-screen__bullets li {
+  position: relative;
+  padding: 6px 0 6px 14px;
+}
+
+.rx-screen__bullets li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: #0d614e;
+}
+
+.rx-screen__follow,
+.rx-screen__help { gap: 12px; align-items: flex-start; }
+
+.rx-screen__follow { padding: 14px; background: #fffbeb; }
+
+.rx-screen__help a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  color: #0d614e;
+  font-weight: 700;
+}
+
+.rx-screen__sticky {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(692px, calc(100% - 28px));
+  bottom: calc(var(--am-tabbar-h, 0px) + 12px);
+  z-index: 20;
+  padding: 10px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.rx-screen__share,
+.rx-screen__order {
+  height: 46px;
+  border: 0;
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rx-screen__share {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 14px;
+  background: #ecf8f3;
+  color: #0d614e;
+}
+
+.rx-screen__order {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: linear-gradient(90deg, #0d614e, #14937a);
+  color: #fff;
+}
+
 @media print {
   .no-print,
   .am-slip__actions,
