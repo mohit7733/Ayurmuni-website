@@ -30,9 +30,11 @@ export const resolveCartItemSellingPrice = (item) => {
   const qty = Math.max(1, Number(item?.quantity) || 1);
   const price = toPositive(item?.price);
   if (price == null) return mrp;
-  if (qty > 1) {
+  // `price` is the unit selling price when it is at or below MRP.
+  // Only a figure above MRP is a line total that needs splitting by quantity.
+  if (qty > 1 && mrp > 0 && price > mrp) {
     const perUnit = price / qty;
-    if (perUnit > 0 && (mrp <= 0 || perUnit <= mrp)) return perUnit;
+    if (perUnit > 0 && perUnit <= mrp) return perUnit;
   }
   return price;
 };

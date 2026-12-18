@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
-  BadgePercent,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -14,6 +13,7 @@ import {
   RefreshCw,
   Search,
   ShoppingBag,
+  Stethoscope,
   Trash2,
 } from "lucide-react";
 import AppShell from "../components/AppShell";
@@ -164,7 +164,6 @@ export default function Cart() {
 
   useEffect(() => {
     if (tab === "cart" && !cartCount && prescribedCount) setTab("prescribed");
-    if (tab === "prescribed" && !prescribedCount && cartCount) setTab("cart");
   }, [tab, cartCount, prescribedCount]);
 
   const blockedIds = visible
@@ -280,7 +279,8 @@ export default function Cart() {
       return;
     }
 
-    const nextQty = action === "minus" ? Math.max(0, oldQty - 1) : oldQty + 1;
+    const nextQty =
+      action === "remove" ? 0 : action === "minus" ? Math.max(0, oldQty - 1) : oldQty + 1;
     // Stock caps how many can be added. It must not block a lower quantity.
     if (nextQty > oldQty) {
       const stockMsg = getAddQtyBlockMessage(item, nextQty, {
@@ -373,18 +373,15 @@ export default function Cart() {
     const price = Number(item.price) || 0;
     return mrp > price ? mrp : 0;
   };
-  const mrpSavings = selectedProducts.reduce((sum, item) => {
-    const mrp = mrpOf(item);
-    return mrp ? sum + (mrp - Number(item.price)) * Number(item.quantity) : sum;
-  }, 0);
-
   const renderLine = (item) => {
     const adding = addingVariantId === item.variant_id;
     const isPrescribed = item.source === "prescribed";
     const approvedUpload = isApprovedUploadLine(item);
     const lockedQty = isCartQtyLocked(item);
     const mrp = mrpOf(item);
-    const off = mrp ? Math.round(((mrp - Number(item.price)) / mrp) * 100) : 0;
+    const qty = Number(item.quantity) || 0;
+    const lineTotal = Number(item.price) * qty;
+    const mrpTotal = mrp ? mrp * qty : 0;
     return (
       <article
         key={item.id}
@@ -423,9 +420,13 @@ export default function Cart() {
             </p>
           ) : null}
           <p className="cp-line__price">
-            <strong>{formatRupee(item.price)}</strong>
-            {mrp ? <s>{formatRupee(mrp)}</s> : null}
-            {off > 0 ? <span className="cp-off">{off}% off</span> : null}
+            <strong>{quoteMoney(lineTotal)}</strong>
+            {qty > 1 ? (
+              <span className="cp-line__math">
+                {quoteMoney(Number(item.price))} × {qty}
+              </span>
+            ) : null}
+            {mrpTotal ? <s>MRP {quoteMoney(mrpTotal)}</s> : null}
           </p>
           {isPrescribed && (item.appointment_id || item.consultation_id) ? (
             <button
@@ -465,11 +466,7 @@ export default function Cart() {
               disabled={adding}
               onClick={() => changeQty(item, "minus")}
             >
-              {Number(item.quantity) <= 1 ? (
-                <Trash2 size={14} aria-hidden />
-              ) : (
-                <Minus size={14} aria-hidden />
-              )}
+              <Minus size={14} aria-hidden />
             </button>
             <span aria-live="polite">{adding ? "…" : item.quantity}</span>
             <button
@@ -481,21 +478,42 @@ export default function Cart() {
               <Plus size={14} aria-hidden />
             </button>
           </div>
-          <span className="cp-line__total">
-            {formatRupee(Number(item.price) * Number(item.quantity))}
-          </span>
+          {!isPrescribed ? (
+            <button
+              type="button"
+              className="cp-remove"
+              disabled={adding}
+              onClick={() => changeQty(item, "remove")}
+            >
+              <Trash2 size={13} aria-hidden />
+              {T.remove}
+            </button>
+          ) : null}
         </div>
       </article>
     );
   };
 
+  const unitCount = visible.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+  const selectedUnits = selectedProducts.reduce(
+    (sum, item) => sum + (Number(item.quantity) || 0),
+    0,
+  );
+  const quoteMoney = (value) => {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return "";
+    return `₹${n.toLocaleString("en-IN", {
+      minimumFractionDigits: fees ? 2 : 0,
+      maximumFractionDigits: fees ? 2 : 0,
+    })}`;
+  };
   const showTabs = cartCount + prescribedCount > 0;
   const isEmpty = !visible.length;
   const allSelected =
     visible.filter((i) => !i._isOutOfStock).every((i) => selected.includes(i.id)) &&
     visible.some((i) => !i._isOutOfStock);
   const busy = refreshing || loading;
-  const totalLabel = feeLoading ? "…" : formatRupee(payable);
+  const totalLabel = feeLoading ? "…" : quoteMoney(payable);
 
   return (
     <AppShell tab="cart">
@@ -512,7 +530,7 @@ export default function Cart() {
           <div className="cp-head__copy">
             <h1 className="cp-head__title">{T.title}</h1>
             <p className="cp-head__desc">
-              {visible.length ? T.itemsCount(visible.length) : T.subtitleEmpty}
+              {unitCount ? T.itemsCount(unitCount) : T.subtitleEmpty}
             </p>
           </div>
           <div className="cp-head__actions">
@@ -563,26 +581,58 @@ export default function Cart() {
         ) : (
           <div className="cp-layout">
             <div className="cp-card cp-items">
-              <div className="cp-items__bar">
-                {showTabs ? (
+              {showTabs ? (
+                <div className="cp-tabs-wrap">
                   <Tabs
                     className="cp-tabs"
                     label={T.tabsLabel}
                     value={tab}
                     onChange={setTab}
                     items={[
-                      { id: "cart", label: T.tabCart, count: cartCount || undefined },
-                      { id: "prescribed", label: T.tabPrescribed, count: prescribedCount || undefined },
+                      { id: "cart", label: T.tabCart(cartCount) },
+                      { id: "prescribed", label: T.tabPrescribed(prescribedCount) },
                     ]}
                   />
-                ) : null}
-                {!isEmpty ? (
+                </div>
+              ) : null}
+              {feeBreakdown.freeDeliveryMinimum > 0 && !isEmpty ? (
+                <div className="cp-ship">
+                  <p className="cp-ship__title">
+                    {feeBreakdown.freeDelivery
+                      ? T.youHave
+                      : T.addMoreFree(
+                          quoteMoney(
+                            Math.max(
+                              0,
+                              feeBreakdown.freeDeliveryMinimum - feeBreakdown.itemsAfterDiscount,
+                            ),
+                          ),
+                        )}
+                    <span>{T.freeDelivery}</span>
+                  </p>
+                  <div className="cp-ship__track" aria-hidden>
+                    <span
+                      style={{
+                        width: `${Math.min(
+                          100,
+                          Math.max(
+                            0,
+                            (feeBreakdown.itemsAfterDiscount / feeBreakdown.freeDeliveryMinimum) * 100,
+                          ),
+                        )}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : null}
+              {!isEmpty ? (
+                <div className="cp-items__bar">
                   <label className="cp-selectall">
                     <input type="checkbox" className="cp-check" checked={allSelected} onChange={toggleAll} />
                     {T.selectAll}
                   </label>
-                ) : null}
-              </div>
+                </div>
+              ) : null}
 
               {removedCount > 0 || outOfStockCount > 0 ? (
                 <p className="cp-notice" role="status">
@@ -592,6 +642,9 @@ export default function Cart() {
 
               {isEmpty ? (
                 <div className="cp-empty cp-empty--inline">
+                  <span className="cp-empty__mark" aria-hidden>
+                    {tab === "prescribed" ? <Stethoscope size={28} /> : <ShoppingBag size={26} />}
+                  </span>
                   <h2>{tab === "prescribed" ? T.emptyRxTitle : T.emptyTitle}</h2>
                   <p>{tab === "prescribed" ? T.emptyRxText : T.emptyText}</p>
                   {tab !== "prescribed" ? (
@@ -713,38 +766,47 @@ export default function Cart() {
               <aside className="cp-card cp-summary" aria-label="Order summary">
                 <h2 className="cp-summary__title">
                   Order summary
-                  <span>{T.itemsCount(selectedProducts.length)}</span>
+                  <span>{T.itemsCount(selectedUnits)}</span>
                 </h2>
                 <dl className="cp-bill">
                   <div>
                     <dt>{T.itemTotal}</dt>
-                    <dd>{formatRupee(itemTotal)}</dd>
+                    <dd>{feeLoading ? "…" : quoteMoney(itemTotal)}</dd>
                   </div>
                   <div>
-                    <dt>{T.delivery}</dt>
-                    <dd>{feeLoading ? "…" : fees && !shipping ? <span className="cp-free">Free</span> : formatRupee(shipping)}</dd>
+                    <dt>
+                      {feeBreakdown.freeDeliveryMinimum > 0
+                        ? T.deliveryFreeAbove(quoteMoney(feeBreakdown.freeDeliveryMinimum))
+                        : T.delivery}
+                    </dt>
+                    <dd>
+                      {feeLoading
+                        ? "…"
+                        : feeBreakdown.freeDelivery || shipping <= 0
+                          ? <span className="cp-free">{T.free}</span>
+                          : quoteMoney(shipping)}
+                    </dd>
                   </div>
-                  {feeLoading || gst > 0 ? (
+                  {feeBreakdown.freeDeliveryNote ? (
+                    <p className="cp-bill__note">{feeBreakdown.freeDeliveryNote}</p>
+                  ) : null}
+                  {gst > 0 ? (
                     <div>
                       <dt>{T.gst}</dt>
-                      <dd>{feeLoading ? "…" : formatRupee(gst)}</dd>
+                      <dd>{quoteMoney(gst)}</dd>
                     </div>
                   ) : null}
-                  <div>
-                    <dt>{T.platformFee}</dt>
-                    <dd>{feeLoading ? "…" : formatRupee(platform)}</dd>
-                  </div>
+                  {platform > 0 ? (
+                    <div>
+                      <dt>{T.platformFee}</dt>
+                      <dd>{quoteMoney(platform)}</dd>
+                    </div>
+                  ) : null}
                   <div className="cp-bill__total">
-                    <dt>{T.toPay}</dt>
+                    <dt>{T.total}</dt>
                     <dd>{totalLabel}</dd>
                   </div>
                 </dl>
-                {mrpSavings > 0 ? (
-                  <p className="cp-savings">
-                    <BadgePercent size={15} aria-hidden />
-                    You save {formatRupee(Math.round(mrpSavings))} on MRP
-                  </p>
-                ) : null}
                 <button
                   type="button"
                   className="cp-btn cp-btn--checkout"
@@ -752,7 +814,6 @@ export default function Cart() {
                   onClick={goCheckout}
                 >
                   {T.checkout}
-                  {selectedProducts.length ? ` (${selectedProducts.length})` : ""}
                   <ArrowRight size={16} aria-hidden />
                 </button>
               </aside>
@@ -763,9 +824,8 @@ export default function Cart() {
         {!isEmpty ? (
           <div className="cp-bar">
             <div className="cp-bar__meta">
-              <small>{T.toPay}</small>
               <strong>{totalLabel}</strong>
-              {mrpSavings > 0 ? <span>Saving {formatRupee(Math.round(mrpSavings))}</span> : null}
+              <span>{T.itemsCount(selectedUnits)}</span>
             </div>
             <button
               type="button"
@@ -774,7 +834,6 @@ export default function Cart() {
               onClick={goCheckout}
             >
               {T.checkout}
-              {selectedProducts.length ? ` (${selectedProducts.length})` : ""}
               <ArrowRight size={16} aria-hidden />
             </button>
           </div>
