@@ -185,16 +185,29 @@
   border-radius: 10px;
   object-fit: cover;
 }
-/* Product detail info accordion: compact cards, 2 per row from 768px */
+/* Product detail info accordion: compact cards, 2 independent columns from 768px */
 .app-shell .pd-page--brand .pd-details { padding: 16px; gap: 10px; }
 .app-shell .pd-page--brand .pd-accordion {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   gap: 8px;
 }
+.app-shell .pd-page--brand .pd-accordion__col { display: contents; }
+.app-shell .pd-page--brand .pd-accordion__item { order: var(--pd-acc-order, 0); }
 @media (min-width: 768px) {
-  .app-shell .pd-page--brand .pd-accordion { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app-shell .pd-page--brand .pd-accordion {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .app-shell .pd-page--brand .pd-accordion__col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .app-shell .pd-page--brand .pd-accordion__item { order: 0; }
 }
 .app-shell .pd-page--brand .pd-accordion__item {
   min-width: 0;

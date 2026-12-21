@@ -1038,25 +1038,34 @@ export default function ProductDetails({ medicine = false } = {}) {
             ) : null}
             {detailLinks.length ? (
               <div className="pd-accordion">
-                {detailLinks.map((link) => {
-                  const open = expandedDetail === link.key;
-                  return (
-                    <div key={link.key} className={`pd-accordion__item${open ? ' is-open' : ''}`}>
-                      <button
-                        type="button"
-                        className="pd-accordion__btn"
-                        aria-expanded={open}
-                        onClick={() => setExpandedDetail(open ? '' : link.key)}
-                      >
-                        <span>
-                          <strong>{link.label}</strong>
-                        </span>
-                        <ChevronDown size={16} aria-hidden />
-                      </button>
-                      {open ? <p>{link.text}</p> : null}
-                    </div>
-                  );
-                })}
+                {[0, 1].map((column) => (
+                  <div key={column} className="pd-accordion__col">
+                    {detailLinks.map((link, index) => {
+                      if (index % 2 !== column) return null;
+                      const open = expandedDetail === link.key;
+                      return (
+                        <div
+                          key={link.key}
+                          className={`pd-accordion__item${open ? ' is-open' : ''}`}
+                          style={{ '--pd-acc-order': index }}
+                        >
+                          <button
+                            type="button"
+                            className="pd-accordion__btn"
+                            aria-expanded={open}
+                            onClick={() => setExpandedDetail(open ? '' : link.key)}
+                          >
+                            <span>
+                              <strong>{link.label}</strong>
+                            </span>
+                            <ChevronDown size={16} aria-hidden />
+                          </button>
+                          {open ? <p>{link.text}</p> : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
               </div>
             ) : null}
           </section>
