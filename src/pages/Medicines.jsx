@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Check, Leaf, Pill, SlidersHorizontal, X } from 'lucide-react';
+import { Check, Leaf, Pill, SlidersHorizontal, X } from 'lucide-react';
 import FilterPriceControls from '../components/FilterPriceControls';
 import FilterRatingChoices from '../components/FilterRatingChoices';
 import AppShell from '../components/AppShell';
@@ -270,16 +270,6 @@ export default function Medicines() {
 
   const showAllMedicines = () => selectConcern('', '');
 
-  const openCategoryBrowse = (extra = {}) => {
-    const query = new URLSearchParams({
-      mode: extra.category ? 'health' : 'medicine',
-    });
-    if (medicineCategoryId) query.set('service', medicineCategoryId);
-    if (extra.category) query.set('category', extra.category);
-    if (extra.name) query.set('name', extra.name);
-    navigate(`/medicines/category?${query.toString()}`);
-  };
-
   useEffect(() => {
     if (!concernId) return;
     const next = new URLSearchParams(params);
@@ -473,16 +463,6 @@ export default function Medicines() {
                         </div>
                       ) : null}
                     </div>
-                  </div>
-                  <div className="am-view-all-row">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => openCategoryBrowse({ name: T.allMedicines })}
-                      trailingIcon={<ArrowRight size={16} aria-hidden />}
-                    >
-                      {T.viewAll}
-                    </Button>
                   </div>
                 </section>
               </div>
