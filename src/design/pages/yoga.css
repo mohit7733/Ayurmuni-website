@@ -584,6 +584,30 @@
 .yg-clear { justify-content: flex-end; margin: 0 0 8px; }
 .yc-rail > .am-rail__item { flex: 0 0 clamp(200px, 24vw, 260px); }
 .yc-rail .dlp-card { height: 100%; }
+.yc .dlp-card__media.yc__media--home {
+  background: radial-gradient(70% 60% at 50% 40%, #1f6a56, #0a2f27);
+  color: #e4c47a;
+}
+.yc .dlp-card__media.yc__media--home > svg {
+  color: #e4c47a;
+  margin-top: 0;
+}
+.yc__play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(11, 65, 54, 0.55);
+  color: #fbf6ea;
+  box-shadow: 0 0 0 2px rgba(228, 196, 122, 0.85), 0 8px 18px -6px rgba(0, 0, 0, 0.5);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
 @media (max-width: 479px) {
   .yc .dlp-card__foot { flex-wrap: nowrap; }
   .yc .dlp-card__cta { flex: none; height: 30px; padding: 0 10px; }

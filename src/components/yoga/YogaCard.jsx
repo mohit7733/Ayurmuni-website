@@ -1,5 +1,5 @@
+import { useState } from 'react';
 import { Clock, Flower2, ListOrdered, Play } from 'lucide-react';
-import yogaPosterImg from '/images/login/8.webp';
 import Skeleton from '../skeletons/Block';
 import { yogaView } from '../../yoga/present';
 import { YOGA_COPY as Y } from '../../content/yoga';
@@ -8,16 +8,33 @@ import '../../design/pages/yoga.css';
 
 /**
  * Yoga session card - a sibling of the /diet listing card (same dlp-card shell,
- * media ratio, chips and footer CTA). Only shows chips for fields the API provides.
+ * media ratio, chips and footer CTA). Missing photos use the home yoga green background.
  */
 export default function YogaCard({ item, onOpen, headingLevel = 3 }) {
   const v = yogaView(item);
+  const [failedSrc, setFailedSrc] = useState('');
   if (!v) return null;
   const H = `h${headingLevel}`;
+  const showImage = Boolean(v.image) && failedSrc !== v.image;
   return (
     <article className="dlp-card yc">
-      <div className="dlp-card__media">
-        <img src={v.image || yogaPosterImg} alt="" loading="lazy" decoding="async" />
+      <div className={`dlp-card__media${showImage ? '' : ' yc__media--home'}`}>
+        {showImage ? (
+          <img
+            src={v.image}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={() => setFailedSrc(v.image)}
+          />
+        ) : (
+          <>
+            <Flower2 size={28} aria-hidden />
+            <span className="yc__play" aria-hidden>
+              <Play size={16} fill="currentColor" />
+            </span>
+          </>
+        )}
         {v.level ? <span className="dlp-card__badge">{v.level}</span> : null}
       </div>
       <div className="dlp-card__body">
