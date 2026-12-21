@@ -450,7 +450,12 @@ export default function MedicalReceipt() {
                   rows={[
                     {
                       label: 'IGST',
-                      value: `${breakdown.gstPercent > 0 ? `${Number(breakdown.gstPercent)}% · ` : ''}${formatConsultationAmount(breakdown.gstAmount) || '₹0'}`,
+                      value: (
+                        <span className="dx-tax">
+                          {breakdown.gstPercent > 0 ? <span>{Number(breakdown.gstPercent)}%</span> : null}
+                          <span>{formatConsultationAmount(breakdown.gstAmount) || '₹0'}</span>
+                        </span>
+                      ),
                     },
                   ]}
                   total={{

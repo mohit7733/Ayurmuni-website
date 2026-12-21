@@ -21,7 +21,7 @@ import MarqueeCollage from '../components/MarqueeCollage';
 import * as AuthService from '../services/authService';
 import * as ProfileServices from '../services/profileService';
 import { acceptPolicies } from '../services/policyService';
-import { isProfileComplete, markAsGuest, syncAccessFromProfile } from '../services/guestAuth';
+import { clearOtpPending, isProfileComplete, markAsGuest, syncAccessFromProfile } from '../services/guestAuth';
 import {
   consumeReturnPath,
   peekReturnPath,
@@ -74,6 +74,7 @@ export default function OtpVerify() {
 
   useEffect(() => {
     if (!phoneNumber) {
+      clearOtpPending();
       navigate('/login', { replace: true, state: returnFrom ? { from: returnFrom } : undefined });
     }
   }, [phoneNumber, navigate, returnFrom]);
@@ -240,6 +241,7 @@ export default function OtpVerify() {
   };
 
   const finishLoginSession = async (response) => {
+    await clearOtpPending();
     showSuccessToast(response.message || 'OTP verified successfully', 'success');
 
     const userId = response?.data?.user_id;
@@ -342,6 +344,7 @@ export default function OtpVerify() {
       }
 
       await Utils.removeData('_DELETED_ACCOUNT_HOLD');
+      await clearOtpPending();
 
       if (!response?.data?.access) {
         showSuccessToast(response?.message || 'Account recovered. Sign in to continue.', 'success');
@@ -419,12 +422,13 @@ export default function OtpVerify() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() =>
+            onClick={() => {
+              clearOtpPending();
               navigate('/login', {
                 replace: true,
                 state: returnFrom ? { from: returnFrom } : undefined,
-              })
-            }
+              });
+            }}
           >
             {T.edit}
           </Button>

@@ -78,6 +78,11 @@ export const getOrders = async (params = {}) => {
   if (params.page_size) query.set('page_size', String(params.page_size));
   const search = String(params.search || '').trim();
   if (search) query.set('search', search);
+  // buy_again=true: backend drops cancelled orders, paginates as count/next/previous/results,
+  // and returns shipping_charges only (no duplicate delivery_charges). Order history omits this.
+  if (params.buy_again === true || params.buy_again === 'true') {
+    query.set('buy_again', 'true');
+  }
   const qs = query.toString();
   return apiClient(qs ? `order/?${qs}` : 'order/', { method: 'GET' });
 };

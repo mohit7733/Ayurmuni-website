@@ -61,16 +61,6 @@ export default function LocationSheet({
         <h3>
           Saved addresses {savedAddresses.length > 0 ? `(${savedAddresses.length})` : ''}
         </h3>
-        {savedAddresses.length > 2 && onViewAll ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onViewAll}
-            trailingIcon={<ChevronRight size={16} aria-hidden />}
-          >
-            View all
-          </Button>
-        ) : null}
       </div>
 
       {savedAddresses.length === 0 ? (
@@ -104,6 +94,18 @@ export default function LocationSheet({
           })}
         </div>
       )}
+      {savedAddresses.length > 2 && onViewAll ? (
+        <div className="am-view-all-row">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onViewAll}
+            trailingIcon={<ChevronRight size={16} aria-hidden />}
+          >
+            View all
+          </Button>
+        </div>
+      ) : null}
     </Modal>
   );
 }

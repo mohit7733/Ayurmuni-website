@@ -1086,23 +1086,6 @@ export default function ProductDetails({ medicine = false } = {}) {
                 >
                   Write Review
                 </Button>
-                {reviews.length > 0 && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                      navigate('/reviews', {
-                        state: {
-                          entityType: 'product',
-                          variantId,
-                          reviews,
-                        },
-                      })
-                    }
-                  >
-                    {T.viewAllReviews}
-                  </Button>
-                )}
               </div>
             }
           />
@@ -1139,6 +1122,25 @@ export default function ProductDetails({ medicine = false } = {}) {
           ) : (
             <EmptyState compact title={T.noReviews} description={T.noReviewsText} />
           )}
+          {reviews.length > 0 ? (
+            <div className="am-view-all-row">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  navigate('/reviews', {
+                    state: {
+                      entityType: 'product',
+                      variantId,
+                      reviews,
+                    },
+                  })
+                }
+              >
+                {T.viewAllReviews}
+              </Button>
+            </div>
+          ) : null}
         </section>
 
         <ProductDiscoveryRails productId={discoveryProductId} excludeVariantId={cartVariantId} detailBase={basePath} />

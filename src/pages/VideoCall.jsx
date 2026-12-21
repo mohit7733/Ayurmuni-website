@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Minimize2 } from 'lucide-react';
 import AgoraVideoTile from '../components/AgoraVideoTile';
 import { useVideoCall } from '../context/VideoCallContext';
 import CallTimeWarning from '../components/CallTimeWarning';
 import { requireAuth } from '../services/guestAuth';
+import { isConsultationScreen } from '../services/videoCallApi';
 
 export default function VideoCall() {
   const { appointmentId } = useParams();
@@ -46,21 +48,40 @@ export default function VideoCall() {
     navigate('/profile/appointments', { replace: true });
   };
 
+  const minimizeAndBrowse = () => {
+    minimizeCall();
+    navigate('/home');
+  };
+
   useEffect(() => {
+    let onPage = true;
     (async () => {
       if (!(await requireAuth('Please login to join the video call'))) return;
+      if (!onPage) return;
       if (!appointmentId) {
         endingRef.current = true;
         navigate('/profile/appointments', { replace: true });
         return;
       }
-      startCall({
+      await startCall({
         appointmentId,
         role: extras.role || 'patient',
         otherPartyName: extras.otherPartyName,
         otherPartyImage: extras.otherPartyImage,
       });
+      // The page was left while the channel was still connecting: keep the call in the float.
+      if (!onPage && !endingRef.current && !isConsultationScreen(window.location.pathname)) {
+        minimizeCall();
+      }
     })();
+    return () => {
+      onPage = false;
+      window.setTimeout(() => {
+        if (endingRef.current) return;
+        if (isConsultationScreen(window.location.pathname)) return;
+        minimizeCall();
+      }, 0);
+    };
   }, [appointmentId]);
 
   const prevViewModeRef = useRef(viewMode);
@@ -69,7 +90,9 @@ export default function VideoCall() {
     prevViewModeRef.current = viewMode;
     if ((prev === 'fullscreen' || prev === 'minimized') && viewMode === 'idle') {
       endingRef.current = true;
-      navigate('/profile/appointments', { replace: true });
+      if (isConsultationScreen(window.location.pathname)) {
+        navigate('/profile/appointments', { replace: true });
+      }
     }
   }, [viewMode, navigate]);
 
@@ -98,18 +121,10 @@ export default function VideoCall() {
             {remoteAvailable ? `Connected • ${formatDuration(callSeconds)}` : loadingLabel}
           </small>
         </div>
-        {isJoined ? (
-          <button
-            type="button"
-            className="video-icon-btn"
-            onClick={() => {
-              minimizeCall();
-              navigate('/profile/appointments', { replace: true });
-            }}
-          >
-            PiP
-          </button>
-        ) : null}
+        <button type="button" className="video-minimize-btn" onClick={minimizeAndBrowse}>
+          <Minimize2 size={16} strokeWidth={2.4} aria-hidden="true" />
+          Minimize
+        </button>
       </header>
 
       {errorMsg ? (
@@ -149,7 +164,7 @@ export default function VideoCall() {
             onClick={swapViews}
           >
             {isCameraOn ? (
-              <AgoraVideoTile track={localVideoTrack} className="video-fill" mirror />
+              <AgoraVideoTile track={localVideoTrack} className="video-fill" mirror preferPip={!remoteAvailable} />
             ) : (
               <div className="video-camera-off">Camera off</div>
             )}
@@ -164,7 +179,7 @@ export default function VideoCall() {
             disabled={!showLocalBig}
             onClick={swapViews}
           >
-            <AgoraVideoTile track={remoteVideoTrack} className="video-fill" />
+            <AgoraVideoTile track={remoteVideoTrack} className="video-fill" preferPip />
             <em>{displayName}</em>
           </button>
         ) : null}

@@ -362,6 +362,60 @@ export const getMedicineMrp = (medicine) => findAmount(medicine, MRP_KEYS);
 /** Unit selling price; falls back to MRP when no selling price is sent. */
 export const getMedicineUnitPrice = (medicine) => findAmount(medicine, SELLING_KEYS) ?? getMedicineMrp(medicine);
 
+const GST_CLASS_KEYS = ['gst_tax_class', 'unicommerce_gst_class', 'gst_class', 'gst'];
+const GST_NESTED_KEYS = ['variant', 'product_variant', 'product', 'medicine'];
+
+const readGstPercent = (source) => {
+  if (source == null || source === '') return 0;
+  if (typeof source === 'number') return source > 0 && source <= 100 ? source : 0;
+  if (typeof source === 'string') {
+    const match = source.match(/(\d+(?:\.\d+)?)/);
+    const n = match ? Number(match[1]) : 0;
+    return n > 0 && n <= 100 ? n : 0;
+  }
+  if (typeof source !== 'object') return 0;
+  const direct = Number(
+    source.percent ?? source.tax_percentage ?? source.gst_percent ?? source.gst_percentage ?? source.percentage,
+  );
+  if (Number.isFinite(direct) && direct > 0 && direct <= 100) return direct;
+  return readGstPercent(source.code || source.name);
+};
+
+/** GST % from the product subcategory tax class on a prescription item. */
+export const getMedicineGstPercent = (medicine) => {
+  if (!medicine || typeof medicine !== 'object') return 0;
+  const sources = [
+    medicine,
+    ...GST_NESTED_KEYS.map((key) => medicine[key]).filter((value) => value && typeof value === 'object'),
+  ];
+  for (const source of sources) {
+    for (const key of GST_CLASS_KEYS) {
+      const percent = readGstPercent(source[key]);
+      if (percent > 0) return percent;
+    }
+    const direct = readGstPercent(source.gst_percent ?? source.tax_percent ?? source.gst_percentage);
+    if (direct > 0) return direct;
+  }
+  return 0;
+};
+
+/** API discount % when present; otherwise the MRP vs selling gap. */
+export const getMedicineDiscountPercent = (medicine, mrp, selling) => {
+  const api = Number(medicine?.discount ?? medicine?.discount_percent);
+  if (Number.isFinite(api) && api > 0) return api;
+  if (mrp != null && selling != null && mrp > selling && mrp > 0) {
+    return Math.round(((mrp - selling) / mrp) * 10000) / 100;
+  }
+  return 0;
+};
+
+export const formatDiscountOff = (value) => {
+  const pct = Number(value);
+  if (!Number.isFinite(pct) || pct <= 0) return '';
+  const rounded = Math.round(pct * 100) / 100;
+  return `${rounded}% off`;
+};
+
 /** "10 tablets" / "2" / 2 becomes 2; missing becomes 1. */
 export const getMedicineQuantity = (medicine) => {
   const label = resolveMedicineQuantityLabel(medicine);
@@ -543,9 +597,14 @@ export const getAllergiesList = (prescription) => {
 export const getPastIllnessText = (prescription) =>
   getClinicalText(
     prescription?.history_of_past_illness ||
+      prescription?.history_of_past_illnesses ||
       prescription?.past_illness ||
+      prescription?.past_illness_history ||
       prescription?.past_medical_history ||
-      prescription?.medical_history,
+      prescription?.medical_history ||
+      prescription?.hopi ||
+      prescription?.clinical_findings?.history_of_past_illness ||
+      prescription?.clinical_findings?.past_illness,
   );
 
 export const getFamilyHistoryText = (prescription) =>
@@ -596,7 +655,9 @@ export const getSymptomDescription = (prescription) =>
     prescription?.symptom_description ||
       prescription?.symptoms ||
       prescription?.chief_complaint ||
-      prescription?.presenting_complaint,
+      prescription?.presenting_complaint ||
+      prescription?.clinical_findings?.chief_complaint ||
+      prescription?.clinical_findings?.symptom_description,
   );
 
 export const getFollowUpInfo = (prescription, appointment) => {
@@ -708,7 +769,7 @@ export const buildPrescriptionDownloadText = (data) => {
   const familyHistory = getFamilyHistoryText(prescription);
   const personalHistory = getPersonalHistoryLines(prescription);
   const gynaecological = getGynaecologicalLines(prescription);
-  const clinical = getClinicalAdvisory(prescription);
+  const advisory = getClinicalAdvisory(prescription);
   const diagnosis = getDiagnosisText(prescription);
 
   const sections = [
@@ -723,15 +784,19 @@ export const buildPrescriptionDownloadText = (data) => {
     '----------------------------------------',
     '',
   ];
-  if (symptoms) sections.push('Symptoms', `  ${symptoms}`, '');
-  if (diagnosis) sections.push('Diagnosis', `  ${diagnosis}`, '');
-  if (pastIllness) sections.push('History of past illness', `  ${pastIllness}`, '');
-  if (allergies.length) sections.push(...lineList('Allergies', allergies));
-  if (familyHistory) sections.push('Family history', `  ${familyHistory}`, '');
-  sections.push(...lineList('Personal history', personalHistory));
-  sections.push(...lineList('Gynaecological history', gynaecological));
+  const clinical = [
+    symptoms ? `  Chief Complaint: ${symptoms}` : '',
+    ...allergies.map((item) => `  Allergies: ${item}`),
+    pastIllness ? `  Past Illness: ${pastIllness}` : '',
+    familyHistory ? `  Family History: ${familyHistory}` : '',
+    ...personalHistory.map((item) => `  Personal History: ${item}`),
+    ...gynaecological.map((item) => `  Gynaecological History: ${item}`),
+    advisory ? `  ${advisory}` : '',
+  ].filter(Boolean);
+  if (clinical.length) sections.push('Clinical Findings', ...clinical, '');
+  if (diagnosis) sections.push('Diagnosis & Advice', `  ${diagnosis}`, '');
   if (medicines.length) {
-    sections.push('Medicines');
+    sections.push('Prescribed Medicines');
     medicines.forEach((med, i) => sections.push(medicineLine(med, i)));
     const total = medicines.reduce((sum, med) => {
       const unit = getMedicineUnitPrice(med);
@@ -741,18 +806,14 @@ export const buildPrescriptionDownloadText = (data) => {
     if (totalLabel) sections.push(`  Total amount: Rs ${totalLabel}`);
     sections.push('');
   }
-  sections.push(...lineList("Do's", dos));
-  sections.push(...lineList("Don'ts", donts));
-  sections.push(...lineList('Diet advice', diets));
-  if (dietPlans.length) {
-    sections.push(
-      ...lineList(
-        'Recommended diet plans',
-        dietPlans.map((d) => String(d?.name || d?.title || d?.diet_name || d).trim()).filter(Boolean),
-      ),
-    );
-  }
-  sections.push(...lineList('Advice / suggestions', suggestions));
+  const dietLines = [
+    ...dietPlans.map((d) => String(d?.name || d?.title || d?.diet_name || d).trim()).filter(Boolean),
+    ...diets,
+  ];
+  sections.push(...lineList('Recommended Diet', dietLines));
+  const lifestyle = [...dos.map((item) => `Do's: ${item}`), ...donts.map((item) => `Don'ts: ${item}`)];
+  sections.push(...lineList('Lifestyle Guidelines', lifestyle));
+  sections.push(...lineList('Additional Instructions', suggestions));
   if (followUp.hasContent) {
     sections.push('Follow-up');
     if (followUp.dateLabel) sections.push(`  Date: ${followUp.dateLabel}`);

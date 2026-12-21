@@ -6504,6 +6504,9 @@ button.rx-file-preview {
 
 .video-call-header strong {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .video-call-header small {
@@ -6511,6 +6514,31 @@ button.rx-file-preview {
   align-items: center;
   gap: 6px;
   color: #9a9aa5;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.video-minimize-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  margin-left: 8px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #3a3a46;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.video-minimize-btn:hover {
+  background: #4a4a56;
 }
 
 .video-call-header small i {
@@ -6679,27 +6707,130 @@ button.rx-file-preview {
 .video-pip {
   position: fixed;
   right: 16px;
-  bottom: 88px;
-  width: 148px;
-  z-index: 80;
-  background: var(--am-text);
-  border-radius: 14px;
+  bottom: calc(var(--am-tabbar-h, 64px) + 16px + env(safe-area-inset-bottom));
+  width: min(320px, calc(100vw - 24px));
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  background: #10241c;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
 }
 
-.video-pip-stage {
-  position: relative;
-  width: 100%;
-  height: 180px;
+.video-pip__bar,
+.video-pip__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.video-pip__bar {
+  justify-content: space-between;
+  padding: 8px 10px;
+  background: #0c1c16;
+  font-size: 13px;
+}
+
+.video-pip__bar span,
+.video-pip__controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.video-pip__bar button,
+.video-pip__controls button {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
-  padding: 0;
-  background: #1c1c22;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.video-pip__bar button:hover,
+.video-pip__controls button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.video-pip__meta {
+  padding: 8px 10px 10px;
+  background: #143028;
+}
+
+.video-pip__meta img,
+.video-pip__meta b {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #1f6b45;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+}
+
+.video-pip__meta div {
+  flex: 1;
+  min-width: 0;
+}
+
+.video-pip__meta strong,
+.video-pip__meta small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.video-pip__meta small {
+  color: #b7c7bf;
+  font-size: 11px;
+}
+
+.video-pip__meta em {
+  position: static;
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #3a3a33;
+  color: #f3e2b0;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.video-pip__meta em.is-on {
+  background: #1f8a4c;
   color: #fff;
 }
 
-.video-pip-stage img,
-.video-pip-stage span {
+.video-pip__stage {
+  position: relative;
+  height: 220px;
+  background: #07140f;
+}
+
+.video-pip__main {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.video-pip__main img,
+.video-pip__main span {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -6707,21 +6838,59 @@ button.rx-file-preview {
   align-items: center;
   justify-content: center;
   font-weight: 700;
+  font-size: 28px;
 }
 
-.video-pip-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+.video-pip__self {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 72px;
+  height: 96px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: #111;
+  pointer-events: none;
 }
 
-.video-pip-actions button {
-  border-radius: 0;
-  padding: 8px;
-  font-size: 12px;
+.video-pip__self em {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 10px;
+  font-style: normal;
 }
 
-.video-pip-actions button.danger {
-  background: var(--am-danger);
+.video-pip__controls {
+  justify-content: center;
+  gap: 10px;
+  padding: 10px;
+  background: #0c1c16;
+}
+
+.video-pip__controls button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #24362e;
+}
+
+.video-pip__controls button.is-on {
+  background: #3f3f46;
+}
+
+.video-pip__controls button.is-end,
+.video-pip__bar button.is-end {
+  background: #e23b3b;
+}
+
+.video-pip__controls button.is-end:hover,
+.video-pip__bar button.is-end:hover {
+  background: #c92f2f;
 }
 
 .complete-gate {

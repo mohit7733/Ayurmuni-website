@@ -1,44 +1,39 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
-  CalendarClock,
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Calendar,
   Check,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  ClipboardList,
   Download,
   FileText,
+  Heart,
   History,
-  LifeBuoy,
+  Leaf,
   Phone,
   Pill,
-  Printer,
-  Salad,
   Share2,
-  ShoppingBag,
   Stethoscope,
+  User,
+  Users,
   X,
 } from 'lucide-react';
 import AppShell from '../components/AppShell';
-import { Button } from '../components/ui';
-import {
-  ActionStack,
-  DetailCard,
-  DetailEmpty,
-  DetailLayout,
-  DetailLink,
-  DetailPage,
-  DetailSkeleton,
-  DetailTop,
-  InfoGrid,
-  MetaChip,
-  StatusPill,
-} from '../components/detail/Detail';
+import CartFloat from '../components/CartFloat';
 import {
   formatAppointmentTimeLabel,
   formatDoctorDisplayName,
 } from '../consult/appointmentUtils';
 import { doctorDisplayName, doctorExperience, doctorImage, getDoctorId } from '../consult/doctors';
-import { formatConsultationAmount } from '../home/catalog';
+import { resolveDietImage } from '../diet/utils';
+import { formatPaymentStatusLabel, getPaymentBreakdown } from '../utils/paymentHistoryUtils';
 import { showSuccessToast } from '../config/key';
-import { requireAuth } from '../services/guestAuth';
+import { isAuthenticated } from '../services/guestAuth';
 import { downloadPrescriptionFile, getAppointmentDetail } from '../services/consultService';
 import { formatPrescriptionId } from '../utils/formatDisplayId';
 import { createPlainTextPdfBytes } from '../utils/plainPdf';
@@ -49,7 +44,6 @@ import {
   consultationHasPrescription,
   formatIssuedLabel,
   getAllergiesList,
-  getClinicalAdvisory,
   getDiagnosisText,
   getDoctorLocationLine,
   getDoList,
@@ -57,26 +51,121 @@ import {
   getFamilyHistoryText,
   getFollowUpInfo,
   getGynaecologicalLines,
+  formatDiscountOff,
+  getMedicineDiscountPercent,
+  getMedicineGstPercent,
   getMedicineItems,
+  getMedicineMrp,
+  getMedicineQuantity,
   getMedicineScheduleChips,
+  getMedicineUnitPrice,
   mergeMedicineItems,
   getPastIllnessText,
   getPaymentAmount,
   getPersonalHistoryLines,
-  getPrescriptionExpiry,
   getRecommendedDietPlans,
   getSuggestionList,
   getSymptomDescription,
   normalizePrescriptionPayload,
   saveBrowserFile,
 } from '../utils/prescriptionDetailUtils';
-import { getConsultationPaymentSource } from '../utils/doctorSlipUtils';
 import '../design/pages/doctor-slip.css';
-import { useCart } from '../hooks/useCart';
 import { nameInitial } from '../utils/initials';
 
+const firstId = (...values) => {
+  for (const value of values) {
+    const id = String(value ?? '').trim();
+    if (id && id !== 'null' && id !== 'undefined') return id;
+  }
+  return '';
+};
+
+const medicineVariantId = (medicine) => {
+  const product = medicine?.product;
+  const variant = medicine?.variant || medicine?.product_variant;
+  const firstVariant = Array.isArray(product?.variants) ? product.variants[0] : null;
+  return firstId(
+    medicine?.variant_id,
+    medicine?.product_variant_id,
+    medicine?.variantId,
+    variant?.variant_id,
+    variant?.id,
+    product?.variant_id,
+    product?.default_variant_id,
+    firstVariant?.variant_id,
+    firstVariant?.id,
+    medicine?.medicine_id,
+    medicine?.medicine?.id,
+    medicine?.product_id,
+    product?.id,
+  );
+};
+
+const medicineImage = (medicine) => {
+  const product = medicine?.product || medicine?.medicine || {};
+  const media = Array.isArray(product?.media) ? product.media[0] : product?.media;
+  return (
+    medicine?.image ||
+    medicine?.medicine_image ||
+    medicine?.medicine_image_url ||
+    medicine?.image_url ||
+    medicine?.thumbnail ||
+    product?.image ||
+    product?.image_url ||
+    media?.url ||
+    media?.file ||
+    ''
+  );
+};
+
+const dietImage = (diet) => {
+  const nested = diet?.diet_plan || diet?.plan || {};
+  return resolveDietImage({
+    ...nested,
+    ...diet,
+    diet_plan_gallery: diet?.diet_plan_gallery || nested?.diet_plan_gallery || diet?.gallery,
+    diet_gallery: diet?.diet_gallery || nested?.diet_gallery,
+    image_url: diet?.image_url || diet?.thumbnail_url || nested?.image_url || nested?.thumbnail_url,
+    cover_image: diet?.cover_image || nested?.cover_image,
+    thumbnail_url: diet?.thumbnail_url || nested?.thumbnail_url,
+  });
+};
+
+/** App prescription amounts keep two decimals, including whole rupees. */
+const rxAmount = (value) => {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '';
+  const sign = n < 0 ? '-' : '';
+  return `${sign}₹${Math.abs(n).toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+};
+
+const SectionLabel = ({ icon: Icon, title }) => (
+  <div className="rx-screen__label">
+    <span className="rx-screen__label-icon" aria-hidden>
+      <Icon size={15} />
+    </span>
+    <h2>{title}</h2>
+  </div>
+);
+
+const FindingRow = ({ icon: Icon, label, value, alert = false }) => (
+  <div className={`rx-screen__finding${alert ? ' is-alert' : ''}`}>
+    <span aria-hidden>
+      <Icon size={14} />
+    </span>
+    <div>
+      <p>{label}</p>
+      <strong>{capitalize(value)}</strong>
+    </div>
+  </div>
+);
+
 const capitalize = (value) => {
-  const text = String(value || '');
+  const text = String(value || '').trim();
+  if (!text) return '';
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
@@ -85,14 +174,14 @@ const ExpandableList = ({ title, items, tone }) => {
   const shown = expanded ? items : items.slice(0, 2);
   const canToggle = items.length > 2;
   const Icon = tone === 'do' ? Check : X;
+  const ToggleIcon = expanded ? ChevronUp : ChevronDown;
   return (
-    <div className={`dx-advice dx-advice--${tone}`}>
-      <div className="dx-advice__head">
-        <span className="dx-advice__icon" aria-hidden>
+    <div className={`rx-screen__advice rx-screen__advice--${tone}`}>
+      <div className="rx-screen__advice-head">
+        <span aria-hidden>
           <Icon size={14} />
         </span>
         <strong>{title}</strong>
-        <span className="dx-advice__count">{items.length}</span>
       </div>
       <ul>
         {shown.map((item, index) => (
@@ -100,8 +189,9 @@ const ExpandableList = ({ title, items, tone }) => {
         ))}
       </ul>
       {canToggle ? (
-        <button type="button" className="dx-advice__toggle" onClick={() => setExpanded((v) => !v)}>
-          {expanded ? 'Show less' : `Show ${items.length - 2} more`}
+        <button type="button" onClick={() => setExpanded((v) => !v)}>
+          {expanded ? 'Read less' : `Read more (+${items.length - 2})`}
+          <ToggleIcon size={14} aria-hidden />
         </button>
       ) : null}
     </div>
@@ -124,8 +214,6 @@ export default function PrescriptionDetail() {
 
   const [loading, setLoading] = useState(true);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
-  const [ordering, setOrdering] = useState(false);
-  const { variantQuantities, syncCartQuantity } = useCart();
   const [payload, setPayload] = useState(
     params.PrisData
       ? { ...params.PrisData, doctor: params.doctorData || params.PrisData?.doctor }
@@ -141,10 +229,19 @@ export default function PrescriptionDetail() {
     }
     try {
       if (!hasSeedData) setLoading(true);
-      const res = await getAppointmentDetail(lookupId);
+      const res = await getAppointmentDetail(
+        {
+          appointment_id: params.appointment_id || lookupId,
+          consultation_id: params.consultation_id || lookupId,
+        },
+        { auth: await isAuthenticated() },
+      );
       if (!res?.success) {
         if (!hasSeedData) {
-          showSuccessToast(res?.message || 'Prescription not found', 'error');
+          const message = String(res?.message || '');
+          const asksForLogin =
+            res?.status === 401 || /log in|login|authentication/i.test(message);
+          if (!asksForLogin) showSuccessToast(message || 'Prescription not found', 'error');
           if (!params.PrisData) setPayload(null);
         }
         return;
@@ -158,10 +255,7 @@ export default function PrescriptionDetail() {
   }, [lookupId, hasSeedData]);
 
   useEffect(() => {
-    (async () => {
-      if (!(await requireAuth('Please login to view this prescription'))) return;
-      fetchPrescription();
-    })();
+    fetchPrescription();
   }, [fetchPrescription]);
 
   const normalized = useMemo(() => normalizePrescriptionPayload(payload), [payload]);
@@ -170,17 +264,20 @@ export default function PrescriptionDetail() {
   const prescription = normalized.prescription;
   const appointment = normalized.appointment || payload?.appointment || null;
   const medicines = getMedicineItems(prescription);
-  const expiry = getPrescriptionExpiry(prescription, normalized.issuedOn, medicines);
+  const medicineTotal = medicines.reduce((sum, medicine) => {
+    const unit = getMedicineUnitPrice(medicine);
+    return unit != null ? sum + unit * getMedicineQuantity(medicine) : sum;
+  }, 0);
   const dietPlans = getRecommendedDietPlans(payload);
   const doItems = getDoList(prescription);
   const dontItems = getDontList(prescription);
   const suggestions = getSuggestionList(prescription);
-  const clinicalNotes = getClinicalAdvisory(prescription);
   const doctorLocation = getDoctorLocationLine(doctor);
   const doctorId = getDoctorId(doctor);
   const hasContent = consultationHasPrescription(payload);
   const paymentAmount = getPaymentAmount(payload);
-  const paymentSource = getConsultationPaymentSource(payload?.payment ? payload : appointment || payload);
+  const paymentBreakdown = getPaymentBreakdown(payload, payload?.payment, appointment);
+  const paymentLines = paymentBreakdown?.lines || [];
   const diagnosisText = getDiagnosisText(prescription);
   const prescriptionCode = formatPrescriptionId(
     prescription?.prescription_code || prescription?.id || normalized.prescriptionId,
@@ -298,40 +395,8 @@ export default function PrescriptionDetail() {
     }
   };
 
-  const onOrderMedicines = async () => {
-    if (expiry.expired) {
-      if (doctorId) {
-        navigate(`/consult/doctors/${doctorId}`);
-        return;
-      }
-      showSuccessToast('This prescription has expired. Please consult your doctor to reorder.', 'error');
-      return;
-    }
-    const lines = medicines
-      .map((item) => ({
-        variantId: String(item?.variant_id || item?.variant?.variant_id || item?.product_variant_id || '').trim(),
-        quantity: Math.max(1, Number(item?.quantity) || 1),
-      }))
-      .filter((row) => row.variantId);
-    if (!lines.length) {
-      navigate('/medicines');
-      return;
-    }
-    setOrdering(true);
-    let added = 0;
-    for (const line of lines) {
-      const nextQty = (Number(variantQuantities[line.variantId]) || 0) + line.quantity;
-      const ok = await syncCartQuantity({ variant_id: line.variantId, id: line.variantId, source: 'prescribed' }, nextQty);
-      if (ok) added += 1;
-    }
-    setOrdering(false);
-    if (added === 0) {
-      showSuccessToast('Could not add medicines to cart', 'error');
-      navigate('/cart');
-      return;
-    }
-    showSuccessToast(added === lines.length ? 'Medicines added to cart' : 'Some medicines were added to cart', 'success');
-    navigate('/cart');
+  const onOrderMedicines = () => {
+    navigate('/medicines');
   };
 
   /** Download PDF and Print PDF use the same official designed document. */
@@ -409,252 +474,288 @@ export default function PrescriptionDetail() {
     .filter(Boolean)
     .join(' · ');
   const hasCode = prescriptionCode && prescriptionCode !== '-';
-  const clinicalItems = [
-    { label: 'Chief complaint', value: presentingComplaint, wide: true },
-    { label: 'Examination', value: clinicalNotes, wide: true },
-    { label: 'Allergies', value: allergies.join(', '), tone: 'danger' },
-    { label: 'Past illness', value: pastIllnessText },
-    { label: 'Family history', value: familyHistoryText },
-    { label: 'Personal history', value: personalHistory.join('; '), wide: true },
-    { label: 'Gynaecological history', value: gynaecological.join('; '), wide: true },
-  ];
-  const hasClinical = clinicalItems.some((item) => item.value);
+  const hasClinical = Boolean(
+    presentingComplaint ||
+      allergies.length ||
+      pastIllnessText ||
+      familyHistoryText ||
+      personalHistory.length ||
+      gynaecological.length,
+  );
 
   return (
-    <AppShell tab="profile">
-      <DetailPage>
-        <DetailTop
-          backLabel="Back"
-          actions={
-            hasContent ? (
-              <Button variant="ghost" size="sm" leadingIcon={<Share2 size={14} aria-hidden />} onClick={onShare}>
-                Share
-              </Button>
-            ) : null
-          }
-        />
+    <AppShell tab="profile" hideFooter>
+      <div className="rx-screen">
+        <header className="rx-screen__bar">
+          <button type="button" className="rx-screen__back" onClick={() => navigate(-1)} aria-label="Back">
+            <ArrowLeft size={18} aria-hidden />
+          </button>
+          <h1>Prescription</h1>
+          <div className="rx-screen__bar-actions">
+            {hasContent ? (
+              <button
+                type="button"
+                className="rx-screen__icon-btn"
+                onClick={openOfficialPdf}
+                disabled={downloadingPdf}
+                aria-label="Download prescription"
+              >
+                <Download size={18} aria-hidden />
+              </button>
+            ) : null}
+            {doctorId ? (
+              <button
+                type="button"
+                className="rx-screen__history"
+                onClick={() =>
+                  navigate(`/consult/doctors/${doctorId}/history`, {
+                    state: { doctorName: doctor?.doctor_name },
+                  })
+                }
+              >
+                History
+              </button>
+            ) : null}
+          </div>
+        </header>
 
         {loading && !payload ? (
-          <DetailSkeleton media={false} label="Loading prescription" />
+          <p className="rx-screen__status">Loading prescription…</p>
         ) : !hasContent ? (
-          <DetailEmpty
-            icon={FileText}
-            title="No prescription yet"
-            text="Medicines and advice will appear here once the doctor issues them."
-            action={<Button onClick={() => navigate('/profile/appointments')}>My appointments</Button>}
-          />
+          <div className="rx-screen__empty">
+            <span aria-hidden>
+              <FileText size={28} />
+            </span>
+            <h2>No prescription yet</h2>
+            <p>Medicines and advice will appear here once the doctor issues them.</p>
+          </div>
         ) : (
-          <DetailLayout
-            aside={
-              <>
-                <DetailCard id="rx-actions" title="Your prescription" icon={Pill}>
-                  <ActionStack>
-                    <Button
-                      leadingIcon={<ShoppingBag size={16} aria-hidden />}
-                      loading={ordering}
-                      onClick={onOrderMedicines}
-                    >
-                      {expiry.expired ? 'Consult to reorder' : 'Order medicines'}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      leadingIcon={<Download size={16} aria-hidden />}
-                      loading={downloadingPdf}
-                      onClick={openOfficialPdf}
-                    >
-                      Download PDF
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      leadingIcon={<Printer size={16} aria-hidden />}
-                      loading={downloadingPdf}
-                      onClick={openOfficialPdf}
-                    >
-                      Print PDF
-                    </Button>
-                  </ActionStack>
-                </DetailCard>
-
-                {dietPlans.length ? (
-                  <DetailCard id="rx-diet" title="Recommended diet" icon={Salad}>
-                    <div className="dx-actions">
-                      {dietPlans.map((diet, index) => (
-                        <DetailLink
-                          key={String(diet?.diet_plan_id || diet?.id || index)}
-                          icon={Salad}
-                          title={diet?.name || diet?.title || 'Diet Plan'}
-                          text={
-                            [
-                              diet?.avg_daily_calories != null
-                                ? `~${Math.round(Number(diet.avg_daily_calories))} kcal/day`
-                                : '',
-                              diet?.meals_per_day != null ? `${diet.meals_per_day} meals/day` : '',
-                            ]
-                              .filter(Boolean)
-                              .join(' · ') || 'Open plan'
-                          }
-                          onClick={() => openDietPlan(diet)}
-                        />
-                      ))}
-                    </div>
-                  </DetailCard>
+          <>
+            <div className="rx-screen__scroll">
+              <article className="rx-screen__paper">
+                <header className="rx-screen__letter">
+                  <button
+                    type="button"
+                    className="rx-screen__doctor"
+                    onClick={() => doctorId && navigate(`/consult/doctors/${doctorId}`)}
+                    disabled={!doctorId}
+                  >
+                    <span className="rx-screen__avatar" aria-hidden>
+                      {doctorPhoto ? <img src={doctorPhoto} alt="" /> : nameInitial(doctorName, 'D')}
+                    </span>
+                    <span>
+                      <strong>{doctorName}</strong>
+                      {specialization ? <span className="rx-screen__spec">{specialization}</span> : null}
+                      {doctorMeta ? <span>{doctorMeta}</span> : null}
+                    </span>
+                  </button>
+                  <span className="rx-screen__mark" aria-hidden>
+                    ℞
+                  </span>
+                </header>
+                {diseaseTags.length ? (
+                  <div className="rx-screen__tags">
+                    {diseaseTags.map((tag) => (
+                      <span key={tag}>{tag}</span>
+                    ))}
+                  </div>
                 ) : null}
-
-                <DetailCard id="rx-help" title="Need help with this Rx?" icon={LifeBuoy} tone="accent">
-                  <p className="dx-prose">
-                    For severe reactions or worsening symptoms, contact your doctor right away.
-                  </p>
-                  <div className="dx-actions">
-                    {doctorPhone ? (
-                      <Button href={`tel:${doctorPhone}`} variant="secondary" leadingIcon={<Phone size={16} aria-hidden />}>
-                        Call doctor
-                      </Button>
+                <div className="rx-screen__patient">
+                  <div>
+                    <p>Patient</p>
+                    <strong>{patient?.patient_name || 'Patient'}</strong>
+                    {patientLine ? <span>{patientLine}</span> : null}
+                    {visitLine ? <span>{visitLine}</span> : null}
+                  </div>
+                  <div className="rx-screen__meta">
+                    {hasCode ? <strong>{prescriptionCode}</strong> : null}
+                    <span>{formatIssuedLabel(normalized.issuedOn)}</span>
+                    <em>{statusLabel}</em>
+                    {!paymentLines.length && paymentAmount != null ? (
+                      <span className="rx-screen__fee">{rxAmount(paymentAmount)}</span>
                     ) : null}
-                    {doctorId ? (
-                      <DetailLink
-                        icon={History}
-                        title="Consultation history"
-                        text="Past visits and prescriptions with this doctor"
-                        onClick={() =>
-                          navigate(`/consult/doctors/${doctorId}/history`, {
-                            state: { doctorName: doctor?.doctor_name },
-                          })
-                        }
-                      />
+                    {!paymentLines.length && paymentStatus ? (
+                      <span>{paymentStatus.replace(/_/g, ' ')}</span>
                     ) : null}
                   </div>
-                </DetailCard>
-              </>
-            }
-          >
-            <article className="dx-doc dx-doc--rx" aria-labelledby="rx-title">
-              <header className="dx-doc__head">
-                <button
-                  type="button"
-                  className="dx-doc__doctor"
-                  onClick={() => doctorId && navigate(`/consult/doctors/${doctorId}`)}
-                  disabled={!doctorId}
-                >
-                  <span className="dx-person__avatar" aria-hidden>
-                    {doctorPhoto ? <img src={doctorPhoto} alt="" /> : nameInitial(doctorName, 'D')}
-                  </span>
-                  <span className="dx-doc__brand">
-                    <strong id="rx-title">{doctorName}</strong>
-                    {specialization ? <span>{specialization}</span> : null}
-                    {doctorMeta ? <span>{doctorMeta}</span> : null}
-                  </span>
-                </button>
-                <span className="dx-rx-mark" aria-hidden>
-                  ℞
-                </span>
-              </header>
-
-              {negativeVisit ? (
-                <div className="am-slip__status-alert" role="status">
-                  This consultation is recorded as <strong>{appointmentStatusLabel}</strong>. The
-                  prescription record remains available for your official records.
                 </div>
-              ) : null}
+              </article>
 
-              {diseaseTags.length ? (
-                <div className="dx-chips">
-                  {diseaseTags.map((tag) => (
-                    <MetaChip key={tag} tone="plain">
-                      {tag}
-                    </MetaChip>
-                  ))}
-                </div>
-              ) : null}
-
-              <div className="dx-rx-patient">
-                <div>
-                  <p className="dx-doc__label">Patient</p>
-                  <strong>{patient?.patient_name || 'Patient'}</strong>
-                  {patientLine ? <span>{patientLine}</span> : null}
-                  {visitLine ? <span className="dx-rx-patient__visit">{visitLine}</span> : null}
-                </div>
-                <div className="dx-rx-patient__meta">
-                  <StatusPill status={statusLabel}>{statusLabel}</StatusPill>
-                  {hasCode ? <strong>{prescriptionCode}</strong> : null}
-                  <span>{formatIssuedLabel(normalized.issuedOn)}</span>
-                  {expiry.label ? (
-                    <span className={expiry.expired ? 'dx-rx-expiry is-expired' : 'dx-rx-expiry'}>
-                      {expiry.expired ? `Expired ${expiry.label}` : `Valid until ${expiry.label}`}
-                    </span>
+              {paymentLines.length ? (
+                <section className="rx-screen__card">
+                  <SectionLabel icon={ClipboardList} title="Payment Breakdown" />
+                  {paymentBreakdown?.status ? (
+                    <div className="rx-screen__pay-status">
+                      <span>Status</span>
+                      <strong>{formatPaymentStatusLabel(paymentBreakdown.status)}</strong>
+                    </div>
                   ) : null}
-                  {paymentAmount != null || paymentSource.line ? (
-                    <span>
-                      {paymentAmount != null ? formatConsultationAmount(paymentAmount) : ''}
-                      {paymentSource.line ? `${paymentAmount != null ? ' · ' : ''}${paymentSource.line}` : ''}
-                      {paymentStatus ? ` · ${paymentStatus.replace(/_/g, ' ')}` : ''}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
+                  <ul className="rx-screen__pay">
+                    {paymentLines.map((line) => (
+                      <li
+                        key={line.key || line.label}
+                        className={`${line.emphasize ? 'is-total' : ''}${line.muted ? ' is-muted' : ''}`}
+                      >
+                        <span>{line.label}</span>
+                        <strong>{rxAmount(line.amount)}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
 
               {hasClinical ? (
-                <section className="dx-doc__section" aria-label="Clinical findings">
-                  <p className="dx-doc__label">Clinical findings</p>
-                  <InfoGrid items={clinicalItems} />
+                <section className="rx-screen__card">
+                  <SectionLabel icon={Stethoscope} title="Clinical Findings" />
+                  {presentingComplaint ? (
+                    <FindingRow icon={ClipboardList} label="Chief Complaint" value={presentingComplaint} />
+                  ) : null}
+                  {allergies.length ? (
+                    <FindingRow icon={AlertCircle} label="Allergies" value={allergies.join(', ')} alert />
+                  ) : null}
+                  {pastIllnessText ? (
+                    <FindingRow icon={History} label="Past Illness" value={pastIllnessText} />
+                  ) : null}
+                  {familyHistoryText ? (
+                    <FindingRow icon={Users} label="Family History" value={familyHistoryText} />
+                  ) : null}
+                  {personalHistory.length ? (
+                    <FindingRow icon={User} label="Personal History" value={personalHistory.join('\n')} />
+                  ) : null}
+                  {gynaecological.length ? (
+                    <FindingRow icon={Heart} label="Gynaecological History" value={gynaecological.join('\n')} />
+                  ) : null}
                 </section>
               ) : null}
 
               {diagnosisText ? (
-                <section className="dx-callout" aria-label="Diagnosis and advice">
-                  <Stethoscope size={18} aria-hidden />
+                <section className="rx-screen__diagnosis">
                   <div>
-                    <p className="dx-doc__label">Diagnosis & advice</p>
-                    <p>{diagnosisText}</p>
+                    <Stethoscope size={16} aria-hidden />
+                    <h2>Diagnosis & Advice</h2>
                   </div>
+                  <p>{diagnosisText}</p>
                 </section>
               ) : null}
 
-              <section className="dx-doc__section" aria-label="Prescribed medicines">
-                <p className="dx-doc__label">
-                  Prescribed medicines{medicines.length ? ` · ${medicines.length}` : ''}
-                </p>
+              <section className="rx-screen__card">
+                <SectionLabel icon={Pill} title="Prescribed Medicines" />
                 {medicines.length === 0 ? (
-                  <p className="dx-note">No medicines prescribed.</p>
+                  <p className="rx-screen__note">No medicines prescribed</p>
                 ) : (
-                  <ol className="dx-meds">
+                  <ul className="rx-screen__meds">
                     {medicines.map((medicine, index) => {
-                      const chips = getMedicineScheduleChips(medicine);
+                      const chips = getMedicineScheduleChips(medicine).filter((chip) => chip.key !== 'qty');
+                      const quantity = getMedicineQuantity(medicine);
+                      const unitPrice = getMedicineUnitPrice(medicine);
+                      const unitMrp = getMedicineMrp(medicine);
+                      const lineTotal = unitPrice != null ? unitPrice * quantity : null;
+                      const lineMrp = unitMrp != null ? unitMrp * quantity : null;
+                      const discountLabel = formatDiscountOff(
+                        getMedicineDiscountPercent(medicine, unitMrp, unitPrice),
+                      );
+                      const gstPercent = getMedicineGstPercent(medicine);
+                      const image = medicineImage(medicine);
                       const subtitle =
                         medicine?.product_name || medicine?.brand_name || medicine?.composition || '';
                       const showSub =
                         !!subtitle &&
                         String(subtitle).toLowerCase() !== String(medicine?.medicine_name || '').toLowerCase();
+                      const variantId = medicineVariantId(medicine);
                       return (
-                        <li key={medicine?.id || `${medicine?.medicine_name}-${index}`} className="dx-med">
-                          <span className="dx-med__num" aria-hidden>
-                            {index + 1}
-                          </span>
-                          <div className="dx-med__body">
-                            <strong>{medicine?.medicine_name || medicine?.product_name || 'Medicine'}</strong>
-                            {showSub ? <small>{subtitle}</small> : null}
-                            {chips.length ? (
-                              <div className="dx-med__chips">
-                                {chips.map((chip) => (
-                                  <span key={chip.key}>
-                                    <small>{chip.caption}</small>
-                                    {chip.label}
-                                  </span>
-                                ))}
-                              </div>
-                            ) : null}
-                            {medicine?.instruction ? <p>{String(medicine.instruction)}</p> : null}
-                          </div>
+                        <li key={medicine?.id || `${medicine?.medicine_name}-${index}`}>
+                          <button
+                            type="button"
+                            onClick={() => variantId && navigate(`/products/${variantId}`)}
+                            disabled={!variantId}
+                          >
+                            <span className="rx-screen__med-photo" aria-hidden>
+                              {image ? <img src={image} alt="" /> : <Pill size={18} />}
+                              <em>×{quantity}</em>
+                            </span>
+                            <span className="rx-screen__med-copy">
+                              <strong>{medicine?.medicine_name || medicine?.product_name || 'Medicine'}</strong>
+                              {showSub ? <small>{subtitle}</small> : null}
+                              {chips.length ? (
+                                <span className="rx-screen__schedule">
+                                  {chips.map((chip) => (
+                                    <span key={chip.key}>
+                                      <small>{chip.caption}</small>
+                                      {chip.label}
+                                    </span>
+                                  ))}
+                                </span>
+                              ) : null}
+                              {medicine?.instruction ? (
+                                <span className="rx-screen__instruction">
+                                  <FileText size={13} aria-hidden />
+                                  {medicine.instruction}
+                                </span>
+                              ) : null}
+                              {lineTotal != null ? (
+                                <span className="rx-screen__price">
+                                  <b>{rxAmount(lineTotal)}</b>
+                                  {lineMrp != null && lineMrp > lineTotal ? <s>MRP {rxAmount(lineMrp)}</s> : null}
+                                  {discountLabel ? <i>{discountLabel}</i> : null}
+                                  {gstPercent > 0 ? <small>GST {gstPercent}%</small> : null}
+                                </span>
+                              ) : null}
+                            </span>
+                            <ChevronRight size={16} aria-hidden />
+                          </button>
                         </li>
                       );
                     })}
-                  </ol>
+                  </ul>
                 )}
+                {medicineTotal > 0 ? (
+                  <div className="rx-screen__med-total">
+                    <span>Medicine total</span>
+                    <strong>{rxAmount(medicineTotal)}</strong>
+                  </div>
+                ) : null}
               </section>
 
+              {dietPlans.length ? (
+                <section className="rx-screen__card">
+                  <SectionLabel icon={Leaf} title="Recommended Diet" />
+                  <ul className="rx-screen__diets">
+                    {dietPlans.map((diet, index) => {
+                      const calories = diet?.avg_daily_calories;
+                      const meals = diet?.meals_per_day;
+                      const cover = dietImage(diet);
+                      return (
+                        <li key={String(diet?.diet_plan_id || diet?.id || index)}>
+                          <button type="button" onClick={() => openDietPlan(diet)}>
+                            <span aria-hidden>
+                              {cover ? <img src={cover} alt="" /> : <Leaf size={18} />}
+                            </span>
+                            <span>
+                              <strong>{diet?.name || diet?.title || 'Diet Plan'}</strong>
+                              <small>
+                                {[
+                                  calories != null ? `~${Math.round(Number(calories))} kcal/day` : '',
+                                  meals != null ? `${meals} meals/day` : '',
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ') || 'Tap to view'}
+                              </small>
+                            </span>
+                            <em>
+                              Open <ChevronRight size={16} aria-hidden />
+                            </em>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ) : null}
+
               {doItems.length || dontItems.length ? (
-                <section className="dx-doc__section" aria-label="Lifestyle guidelines">
-                  <p className="dx-doc__label">Lifestyle guidelines</p>
-                  <div className="dx-advice-grid">
+                <section className="rx-screen__card">
+                  <SectionLabel icon={Heart} title="Lifestyle Guidelines" />
+                  <div className="rx-screen__advice">
                     {doItems.length ? <ExpandableList title="Do's" items={doItems} tone="do" /> : null}
                     {dontItems.length ? <ExpandableList title="Don'ts" items={dontItems} tone="dont" /> : null}
                   </div>
@@ -662,9 +763,9 @@ export default function PrescriptionDetail() {
               ) : null}
 
               {suggestions.length ? (
-                <section className="dx-doc__section" aria-label="Additional instructions">
-                  <p className="dx-doc__label">Additional instructions</p>
-                  <ul className="dx-bullets">
+                <section className="rx-screen__card">
+                  <SectionLabel icon={ClipboardList} title="Additional Instructions" />
+                  <ul className="rx-screen__bullets">
                     {suggestions.map((item, index) => (
                       <li key={`sug-${index}`}>{item}</li>
                     ))}
@@ -672,28 +773,66 @@ export default function PrescriptionDetail() {
                 </section>
               ) : null}
 
-              {followUp.hasContent ? (
-                <section className="dx-callout dx-callout--gold" aria-label="Follow-up">
-                  <CalendarClock size={18} aria-hidden />
-                  <div>
-                    <p className="dx-doc__label">
-                      {followUp.schedule ? 'Follow-up scheduled' : 'Follow-up advised'}
-                    </p>
-                    <p>
-                      <strong>{followUp.dateLabel || 'Date to be confirmed'}</strong>
-                    </p>
-                    {followUp.reason ? <p>{followUp.reason}</p> : null}
-                  </div>
-                </section>
-              ) : null}
+              <section className="rx-screen__follow">
+                <span className="rx-screen__follow-icon" aria-hidden>
+                  <Calendar size={18} />
+                </span>
+                <div>
+                  <p>
+                    {followUp.dateLabel
+                      ? followUp.schedule
+                        ? 'Follow-up scheduled'
+                        : 'Follow-up advised'
+                      : 'Follow-up'}
+                  </p>
+                  <strong>{followUp.dateLabel || 'No follow-up given'}</strong>
+                  {followUp.reason ? <span>{followUp.reason}</span> : null}
+                </div>
+              </section>
 
-              <footer className="dx-doc__foot">
-                Digitally issued via Ayurmuni. Take medicines only as prescribed.
-              </footer>
-            </article>
-          </DetailLayout>
+              <section
+                className="rx-screen__help"
+                role="button"
+                tabIndex={0}
+                onClick={() => lookupId && navigate(`/profile/chat/${lookupId}`)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    if (lookupId) navigate(`/profile/chat/${lookupId}`);
+                  }
+                }}
+              >
+                <span className="rx-screen__help-icon" aria-hidden>
+                  <Phone size={16} />
+                </span>
+                <div>
+                  <strong>Need help with this Rx?</strong>
+                  <p>For severe reactions or worsening symptoms, contact your doctor right away.</p>
+                  {doctorPhone ? (
+                    <a
+                      href={`tel:${doctorPhone}`}
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      Call doctor <ArrowRight size={14} aria-hidden />
+                    </a>
+                  ) : null}
+                </div>
+              </section>
+              <div className="rx-screen__actions">
+                <button type="button" className="rx-screen__order" onClick={onOrderMedicines}>
+                  Order Medicines
+                  <ArrowRight size={16} aria-hidden />
+                </button>
+                <CartFloat inline />
+                <button type="button" className="rx-screen__share" onClick={onShare}>
+                  <Share2 size={16} aria-hidden />
+                  Share
+                </button>
+              </div>
+            </div>
+          </>
         )}
-      </DetailPage>
+      </div>
     </AppShell>
   );
 }

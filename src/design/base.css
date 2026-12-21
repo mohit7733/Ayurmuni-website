@@ -3,6 +3,7 @@
 html {
   scroll-padding-top: calc(var(--am-header-h) + var(--am-space-4));
   -webkit-text-size-adjust: 100%;
+  overflow-anchor: none;
 }
 
 body {

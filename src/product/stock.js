@@ -44,14 +44,17 @@ export const getCartInventoryQty = (item) => {
     item.variant?.out_of_stock ??
     item.in_stock === false;
   if (flagged === true || flagged === 1 || flagged === 'true') return 0;
+  // `quantity` on a cart line is how many are in the cart, not how many the store can sell.
   const fromFields =
     toNumber(item.stock) ??
-    toNumber(item.available_quantity) ??
     toNumber(item.stock_quantity) ??
+    toNumber(item.available_quantity) ??
     toNumber(item.variant?.stock) ??
+    toNumber(item.variant?.stock_quantity) ??
     toNumber(item.variant?.available_quantity) ??
-    toNumber(item.variant?.quantity) ??
-    toNumber(item.product?.quantity);
+    toNumber(item.product?.stock) ??
+    toNumber(item.product?.stock_quantity) ??
+    toNumber(item.product?.available_quantity);
   if (fromFields !== null) return fromFields;
   if (item.variant && (item.cart_item_id || item.id)) {
     return toNumber(item.variant.quantity);
@@ -97,6 +100,10 @@ export const isProductOutOfStock = (item) => {
 
 export const getAddQtyBlockMessage = (item, nextQty, options = {}) => {
   if (nextQty <= 0) return null;
+  // A lower quantity, including removing the line, is always allowed.
+  // Stock only blocks adding more units or checking out the current quantity.
+  const currentQty = Number(options.currentQty);
+  if (Number.isFinite(currentQty) && nextQty <= currentQty) return null;
   if (options.cartLine) {
     const stock = getCartInventoryQty(item);
     if (item?._isOutOfStock || stock === 0) return 'This product is not available';

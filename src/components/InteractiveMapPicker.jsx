@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { buildMapHtml } from '../utils/mapHtml';
+import { isGoogleMapsConfigured } from '../services/googleMaps';
+import GoogleMapPicker from './GoogleMapPicker';
 
-export default function InteractiveMapPicker({ center, onCenterChange, loading, children }) {
+/** Leaflet (OSM) fallback when VITE_GOOGLE_MAPS_API_KEY is unset. */
+function LeafletMapPicker({ center, onCenterChange, loading, children }) {
   const frameRef = useRef(null);
   const lastCoords = useRef(center);
   const html = useMemo(() => buildMapHtml(center), []);
@@ -30,7 +33,6 @@ export default function InteractiveMapPicker({ center, onCenterChange, loading, 
     if (!moved) return;
     lastCoords.current = { latitude: lat, longitude: lng };
 
-    // Iframe map may still be booting — retry briefly so GPS recenter is not lost.
     let tries = 0;
     const zoom = Number(center?.zoom);
     const push = () => {
@@ -66,4 +68,11 @@ export default function InteractiveMapPicker({ center, onCenterChange, loading, 
       {children}
     </div>
   );
+}
+
+export default function InteractiveMapPicker(props) {
+  if (isGoogleMapsConfigured()) {
+    return <GoogleMapPicker {...props} />;
+  }
+  return <LeafletMapPicker {...props} />;
 }

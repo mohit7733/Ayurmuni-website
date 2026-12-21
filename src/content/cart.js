@@ -6,17 +6,25 @@ export const CART_COPY = {
   refresh: 'Refresh',
   refreshing: 'Refreshing…',
   loading: 'Loading cart…',
-  tabCart: 'My cart',
-  tabPrescribed: 'Prescribed',
+  tabCart: (count) => (count > 0 ? `Cart (${count})` : 'Cart'),
+  tabPrescribed: (count) => (count > 0 ? `Prescribed (${count})` : 'Prescribed'),
   tabsLabel: 'Cart sections',
   emptyTitle: 'Your cart is empty',
   emptyText: 'Add wellness products or search the store to get started.',
-  emptyRxTitle: 'No prescribed medicines',
-  emptyRxText: 'Medicines from your doctor’s prescription will appear here.',
+  emptyRxTitle: 'No prescribed items',
+  emptyRxText: 'Prescribed medicines from your doctor will appear here.',
   shopProducts: 'Browse more products',
-  outOfStockBannerOne: '1 product is out of stock',
-  outOfStockBannerMany: (n) => `${n} products are out of stock`,
   outOfStock: 'Out of stock',
+  notAvailable: 'Unavailable',
+  unavailableBanner: (unavailable, outOfStock) => {
+    const phrase = (count, label) =>
+      count === 1 ? `1 product is ${label}` : `${count} products are ${label}`;
+    const parts = [];
+    if (unavailable > 0) parts.push(phrase(unavailable, 'unavailable'));
+    if (outOfStock > 0) parts.push(phrase(outOfStock, 'out of stock'));
+    if (parts.length === 2) return `${parts[0]} and ${parts[1]}.`;
+    return parts.length ? `${parts[0]}.` : '';
+  },
   selectAll: 'Select all',
   selectItem: 'Select item',
   viewPrescription: 'View prescription',
@@ -29,10 +37,17 @@ export const CART_COPY = {
   hideBill: 'Hide bill',
   itemTotal: 'Item total',
   delivery: 'Delivery',
+  deliveryFreeAbove: (amount) => `Delivery · free above ${amount}`,
+  free: 'FREE',
+  youHave: 'You have',
+  addMoreFree: (amount) => `Add ${amount} more to get`,
+  freeDelivery: 'Free delivery',
   gst: 'GST',
   platformFee: 'Platform fee',
   toPay: 'To pay',
+  total: 'Total',
   checkout: 'Checkout',
+  remove: 'Remove',
   decreaseQty: 'Decrease quantity',
   increaseQty: 'Increase quantity',
   rxApproved: 'Approved',

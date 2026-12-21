@@ -4,6 +4,7 @@ import { purchaseDietPlan, startDietPlan, verifyDietPayment } from '../services/
 import { getActivePatientId } from '../services/packageService';
 import {
   clearCashfreePending,
+  goToCashfreePaymentReturn,
   harvestCashfreeGateway,
   openCashfreeCheckout,
   saveCashfreePending,
@@ -122,8 +123,21 @@ async function payWithCashfree(plan, parsed) {
     sessionId: parsed.sessionId,
     mode: parsed.mode,
     paymentId: parsed.purchaseId,
+    settledCheck: async () => {
+      const probe = buildDietVerifyPayload(parsed, {});
+      if (!probe.payment_id && !parsed.purchaseId) return false;
+      const reply = await verifyDietPayment({
+        ...probe,
+        payment_id: probe.payment_id || parsed.purchaseId,
+        gateway_order_id: probe.gateway_order_id || parsed.gatewayOrderId,
+      });
+      return isDietPaymentVerified(reply);
+    },
   });
-  if (result?.redirect) return 'redirect';
+  if (result?.settled || result?.redirect) {
+    goToCashfreePaymentReturn();
+    return 'redirect';
+  }
   if (!shouldVerifyCashfreePayment(result)) {
     clearCashfreePending();
     showSuccessToast(result?.error?.message || 'Payment cancelled. You can try again anytime.', 'error');

@@ -486,6 +486,13 @@
   text-align: right;
   overflow-wrap: anywhere;
 }
+.dx-tax {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 1.5rem;
+  white-space: nowrap;
+}
 .dx-row.is-success dd {
   color: var(--am-success);
 }

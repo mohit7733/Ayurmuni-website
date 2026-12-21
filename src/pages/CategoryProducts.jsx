@@ -196,6 +196,22 @@ export default function CategoryProducts() {
   );
   const { brands: brandRecords } = useBrands();
 
+  // A banner or old link may carry another id for the same brand (brand_id vs brand_name_id).
+  // Swap it for the id the brand list uses, so the filter shows as selected and the API filters on it.
+  useEffect(() => {
+    if (!brandId || brandRecords.length === 0) return;
+    const match = brandRecords.find((b) => String(b.id) === String(brandId))
+      || brandRecords.find((b) => (b.alt_ids || []).includes(String(brandId)));
+    if (!match) return;
+    const needsId = String(match.id) !== String(brandId);
+    const needsName = !params.get('name');
+    if (!needsId && !needsName) return;
+    const next = new URLSearchParams(params);
+    next.set('brand', match.id);
+    if (needsName) next.set('name', match.name);
+    setSearchParams(next, { replace: true });
+  }, [brandId, brandRecords, params, setSearchParams]);
+
   const toggleFilterPanel = (panel) => {
     setOpenFilterPanel((prev) => (prev === panel ? null : panel));
   };
@@ -475,6 +491,14 @@ export default function CategoryProducts() {
     if (brandRecords.length > 0) return brandRecords;
     return brandOptionsFromProducts(products);
   }, [brandRecords, products]);
+
+  // The selected brand is listed first so it is visible without scrolling.
+  const orderedBrandOptions = useMemo(() => {
+    if (!brandId) return brandOptions;
+    const selected = brandOptions.filter((b) => String(b.id) === String(brandId));
+    if (!selected.length) return brandOptions;
+    return [...selected, ...brandOptions.filter((b) => String(b.id) !== String(brandId))];
+  }, [brandOptions, brandId]);
 
   // Apply client-side filters and sorting
   const filteredAndSortedProducts = useMemo(() => {
@@ -869,7 +893,7 @@ export default function CategoryProducts() {
                           </span>
                         </button>
                       </li>
-                      {brandOptions.map((brand) => {
+                      {orderedBrandOptions.map((brand) => {
                         const on = String(brandId) === String(brand.id);
                         const { image, initial } = filterMark(brand);
                         return (
@@ -1139,7 +1163,7 @@ export default function CategoryProducts() {
               ) : null}
 
               {loading && products.length === 0 ? (
-                <SkeletonGrid count={8} className="am-product-grid" />
+                <SkeletonGrid count={8} className="am-product-grid cp-grid" />
               ) : filteredAndSortedProducts.length === 0 ? (
                 <EmptyState
                   title={
@@ -1161,10 +1185,10 @@ export default function CategoryProducts() {
                   }
                 />
               ) : (
-                <ul className="am-product-grid">
+                <ul className="am-product-grid cp-grid">
                   {filteredAndSortedProducts.map((item) => (
                     <li key={`${item.catalog_kind || 'item'}-${item.variant_id || item.id}`}>
-                      <ProductCard item={item} cartButton detailBase={resolveDetailBase(item)} />
+                      <ProductCard item={item} layout="app" cartButton detailBase={resolveDetailBase(item)} />
                     </li>
                   ))}
                 </ul>
@@ -1287,7 +1311,7 @@ export default function CategoryProducts() {
                       </span>
                     </button>
                   ) : null}
-                  {brandOptions.map((brand) => {
+                  {orderedBrandOptions.map((brand) => {
                     const selected = brandId
                       ? String(brandId) === String(brand.id)
                       : brandIds.includes(brand.id);

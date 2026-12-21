@@ -7,7 +7,7 @@ import SuggestedDoctorCard from '../components/SuggestedDoctorCard';
 // import LabHomeBanner from '../components/LabHomeBanner'; // Health Lab disabled per Rohit
 import ProductCard from '../components/ProductCard';
 import ConsultationCard from '../components/consult/ConsultationCard';
-import { SectionHead, ViewAll } from '../components/ServiceHome';
+import { SectionHead, ViewAllRow } from '../components/ServiceHome';
 import { mapProductCategory, normalizeApiList } from '../home/catalog';
 import { getServiceCategoryId } from '../home/serviceCategories';
 import useDashboardCategories from '../hooks/useDashboardCategories';
@@ -355,9 +355,6 @@ export default function Consult() {
                     id="cs-suggested-doctors-title"
                     title={T.topDoctorsTitle}
                     description={T.suggestedDoctorsText}
-                    action={
-                      <ViewAll label={T.topDoctorsTitle} onClick={() => navigate('/consult/doctors')} />
-                    }
                   />
                   {loading && !suggestedDoctors.length ? (
                     <SkeletonGrid
@@ -378,6 +375,7 @@ export default function Consult() {
                       ))}
                     </ul>
                   )}
+                  <ViewAllRow label={T.topDoctorsTitle} onClick={() => navigate('/consult/doctors')} />
                 </Reveal>
               ) : null}
 
@@ -460,7 +458,6 @@ export default function Consult() {
                       id="cs-recent-title"
                       title={T.recentTitle}
                       description="Consultations you booked recently."
-                      action={<ViewAll label={T.recentTitle} onClick={() => navigate('/consult/history')} />}
                     />
                     <div className="svc-consult-grid">
                       {filteredHistory.map((item) => (
@@ -473,6 +470,7 @@ export default function Consult() {
                         />
                       ))}
                     </div>
+                    <ViewAllRow label={T.recentTitle} onClick={() => navigate('/consult/history')} />
                   </section>
                 </div>
               ) : null}
@@ -514,11 +512,6 @@ export default function Consult() {
                       id="cs-products-title"
                       title={H.productsTitle}
                       description={H.featuredText}
-                      action={
-                        products.length > 0 ? (
-                          <ViewAll label={H.productsTitle} onClick={() => navigate('/products')} />
-                        ) : null
-                      }
                     />
                     {productsLoading && !products.length ? (
                       <SkeletonGrid count={4} className="svc-catalog" />
@@ -531,6 +524,9 @@ export default function Consult() {
                         ))}
                       </Rail>
                     )}
+                    {products.length > 0 ? (
+                      <ViewAllRow label={H.productsTitle} onClick={() => navigate('/products')} />
+                    ) : null}
                   </section>
                 </div>
               ) : null}
@@ -543,7 +539,6 @@ export default function Consult() {
                   id="cs-lab-title"
                   title={H.labTitle}
                   description={T.labText}
-                  action={<ViewAll label={H.labTitle} onClick={() => navigate('/labs')} />}
                 />
                 <LabHomeBanner
                   title={H.labBannerTitle}
@@ -557,6 +552,7 @@ export default function Consult() {
                     </RailItem>
                   ))}
                 </Rail>
+                <ViewAllRow label={H.labTitle} onClick={() => navigate('/labs')} />
               </Reveal> */}
             </>
           )}

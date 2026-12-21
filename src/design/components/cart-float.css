@@ -151,6 +151,30 @@
   .cart-float {
     display: none;
   }
+
+  .cart-float.is-inline {
+    display: flex;
+  }
+}
+
+/* Prescription action row: cart sits in normal flow between Order and Share. */
+.cart-float.is-inline {
+  position: static;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  z-index: auto;
+  margin-inline: auto;
+  transform: none;
+  animation: none;
+  pointer-events: auto;
+}
+
+/* The prescription cart sits inside the page, so keep its pill corners.
+   Other pages render the float outside the shell and already stay rounded. */
+.app-shell .rx-screen .cart-float.is-inline .cart-float__bar,
+.app-shell .rx-screen .cart-float.is-inline .cart-float__cta {
+  border-radius: 999px !important;
 }
 
 @media (min-width: 768px) {
@@ -188,6 +212,10 @@
 
   .cart-float {
     transform: translateX(-50%);
+  }
+
+  .cart-float.is-inline {
+    transform: none;
   }
 
   .cart-float__bar,

@@ -17,13 +17,13 @@ export function isComingSoonMode() {
 
 /** true = blocked / show Coming soon. false = live. Only applies when master mode is on. */
 export const COMING_SOON_FEATURES = {
-  products: true,
-  medicines: true,
-  cart: true,
-  search: true,
-  reviews: true,
+  products: false,
+  medicines: false,
+  cart: false,
+  search: false,
+  reviews: false,
   yoga: false,
-  diet: true,
+  diet: false,
   packages: false,
   panchakarma: true,
   labs: true,

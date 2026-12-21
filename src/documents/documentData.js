@@ -471,21 +471,48 @@ export const buildPrescriptionDocument = (data) => {
   const concernText = getConcernText(data);
   const diagnosisText = getDiagnosisText(prescription);
   const symptomText = getSymptomDescription(prescription);
+  const chiefComplaint = symptomText || concernText;
   const appointmentNotes = pick(appointment?.appointment_notes, data?.appointment_notes);
   const followUp = getFollowUpInfo(prescription, appointment);
   const dietPlans = getRecommendedDietPlans(data);
   const doctorLocation = getDoctorLocationLine(doctor);
+  const doItems = getDoList(prescription);
+  const dontItems = getDontList(prescription);
 
   const sections = [];
-  if (concernText) pushSection(sections, 'Chief Complaint', [concernText]);
-  if (
-    diagnosisText &&
-    diagnosisText.toLowerCase() !== concernText.toLowerCase() &&
-    diagnosisText.toLowerCase() !== symptomText.toLowerCase()
-  ) {
-    pushSection(sections, 'Diagnosis', [diagnosisText]);
+  const clinicalLines = [
+    chiefComplaint ? `Chief Complaint: ${chiefComplaint}` : '',
+    ...getAllergiesList(prescription).map((item) => `Allergies: ${item}`),
+    getPastIllnessText(prescription) ? `Past Illness: ${getPastIllnessText(prescription)}` : '',
+    getFamilyHistoryText(prescription) ? `Family History: ${getFamilyHistoryText(prescription)}` : '',
+    ...getPersonalHistoryLines(prescription).map((item) => `Personal History: ${item}`),
+    ...getGynaecologicalLines(prescription).map((item) => `Gynaecological History: ${item}`),
+    getClinicalAdvisory(prescription),
+  ].filter(Boolean);
+  pushSection(sections, 'Clinical Findings', clinicalLines);
+  if (diagnosisText && diagnosisText.toLowerCase() !== chiefComplaint.toLowerCase()) {
+    pushSection(sections, 'Diagnosis & Advice', [diagnosisText]);
   }
   if (appointmentNotes) pushSection(sections, 'Notes', [appointmentNotes]);
+  const dietLines = [
+    ...(dietPlans || []).map((plan) =>
+      [
+        pick(plan?.name, plan?.title, plan?.diet_name) || 'Diet Plan',
+        plan?.avg_daily_calories != null ? `~${Math.round(Number(plan.avg_daily_calories))} kcal/day` : '',
+        plan?.meals_per_day != null ? `${plan.meals_per_day} meals/day` : '',
+      ]
+        .filter(Boolean)
+        .join(' - '),
+    ),
+    ...getDietAdvice(prescription),
+  ];
+  pushSection(sections, 'Recommended Diet', dietLines, true);
+  pushSection(
+    sections,
+    'Lifestyle Guidelines',
+    [...doItems.map((item) => `Do's: ${item}`), ...dontItems.map((item) => `Don'ts: ${item}`)],
+  );
+  pushSection(sections, 'Additional Instructions', getSuggestionList(prescription), true);
   if (followUp?.hasContent) {
     pushSection(
       sections,
@@ -498,37 +525,6 @@ export const buildPrescriptionDocument = (data) => {
       ].filter(Boolean),
     );
   }
-  if (symptomText) pushSection(sections, 'Symptoms', [symptomText]);
-  pushSection(sections, 'Allergies', getAllergiesList(prescription), true);
-  const pastIllness = getPastIllnessText(prescription);
-  if (pastIllness) pushSection(sections, 'Past Illness', [pastIllness]);
-  const familyHistory = getFamilyHistoryText(prescription);
-  if (familyHistory) pushSection(sections, 'Family History', [familyHistory]);
-  pushSection(sections, 'Personal History', getPersonalHistoryLines(prescription));
-  pushSection(sections, 'Gynaecological History', getGynaecologicalLines(prescription));
-  if (dietPlans?.length) {
-    pushSection(
-      sections,
-      'Recommended Diet Plans',
-      dietPlans.map((plan) =>
-        [
-          pick(plan?.name, plan?.title, plan?.diet_name) || 'Diet Plan',
-          plan?.avg_daily_calories != null ? `~${Math.round(Number(plan.avg_daily_calories))} kcal/day` : '',
-          plan?.meals_per_day != null ? `${plan.meals_per_day} meals/day` : '',
-        ]
-          .filter(Boolean)
-          .join(' - '),
-      ),
-      true,
-    );
-  }
-  pushSection(sections, 'Diet Advice', getDietAdvice(prescription), true);
-  pushSection(sections, 'Patient Instructions', getSuggestionList(prescription), true);
-  pushSection(sections, "Do's", getDoList(prescription), true);
-  pushSection(sections, "Don'ts", getDontList(prescription), true);
-  const advisory = getClinicalAdvisory(prescription);
-  if (advisory) pushSection(sections, 'Clinical Observations', [advisory]);
-
   const phone = pick(doctor?.phone, doctor?.mobile, doctor?.contact_number);
   pushSection(
     sections,
@@ -599,6 +595,7 @@ export const buildPrescriptionDocument = (data) => {
       { label: 'Specialization', value: specialization || '-' },
     ],
     columns: PRESCRIPTION_COLUMNS,
+    tableTitle: 'Prescribed Medicines',
     hideTotals: true,
     lineItems,
     sections,

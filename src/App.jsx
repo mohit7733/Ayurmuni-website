@@ -5,6 +5,7 @@ import {
   Routes,
   useLocation,
   useNavigate,
+  useNavigationType,
 } from "react-router-dom";
 import { setNavigate } from "./navigation/nav";
 import { PRIMARY_NAV } from "./site/nav";
@@ -259,12 +260,47 @@ function RouteFallback() {
   );
 }
 
+const scrollPositions = new Map();
+
 function ScrollToTop() {
   const location = useLocation();
+  const navigationType = useNavigationType();
 
   useLayoutEffect(() => {
-    window.scrollTo(0, 0);
-  }, [location.key]);
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    const key = location.key;
+    const saved = scrollPositions.get(key);
+    const restore = navigationType === 'POP' && Number.isFinite(saved);
+
+    const apply = () => {
+      window.scrollTo({ top: restore ? saved : 0, left: 0, behavior: 'auto' });
+    };
+    apply();
+
+    // Home sections arrive after the first paint. Restoring too early clamps the
+    // position to the footer, and scroll anchoring then keeps the footer in view.
+    let observer;
+    if (restore) {
+      observer = new ResizeObserver(() => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        if (max + 2 >= saved) {
+          apply();
+          observer.disconnect();
+        }
+      });
+      observer.observe(document.documentElement);
+    }
+
+    return () => {
+      observer?.disconnect();
+      scrollPositions.set(key, window.scrollY);
+    };
+  }, [location.key, navigationType]);
 
   return null;
 }
@@ -418,6 +454,10 @@ export default function App() {
                       element={<MealDetails />}
                     />
                     <Route path="/mentor" element={<MentorProfile />} />
+                    <Route
+                      path="/profile/prescriptions/:lookupId"
+                      element={<PrescriptionDetail />}
+                    />
 
                     <Route element={<RequireAuth />}>
                       <Route path="/notifications" element={<Notifications />} />
@@ -483,10 +523,6 @@ export default function App() {
                       <Route
                         path="/profile/chat/:appointmentId"
                         element={<Chat />}
-                      />
-                      <Route
-                        path="/profile/prescriptions/:lookupId"
-                        element={<PrescriptionDetail />}
                       />
                       <Route
                         path="/share-experience"

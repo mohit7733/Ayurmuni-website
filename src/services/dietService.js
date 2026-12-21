@@ -1,6 +1,7 @@
 import { apiClient } from './apiClient';
 
-export const DIET_PLAN_PAGE_SIZE = 20;
+/** Catalog has ~27+ plans; keep page size high enough for one request, with pagination as backup. */
+export const DIET_PLAN_PAGE_SIZE = 50;
 
 // Query keys GET patients/diet-plans/ accepts (the app's DIET_PLAN_QUERY_KEYS); anything else is dropped.
 export const DIET_PLAN_QUERY_KEYS = [
@@ -45,8 +46,10 @@ const toQuery = (params = {}) => {
 };
 
 export const getDietPlans = async (params = {}) => {
-  const qs = toQuery(params);
-  return apiClient(qs ? `patients/diet-plans/?type=all&${qs}` : 'patients/diet-plans/?type=all', {
+  // Always request the full catalog; allow callers to override page / filters.
+  // Do not prepend a second type=all — cleanParams already serializes it once.
+  const qs = toQuery({ type: 'all', ...params });
+  return apiClient(qs ? `patients/diet-plans/?${qs}` : 'patients/diet-plans/?type=all', {
     method: 'GET',
   });
 };

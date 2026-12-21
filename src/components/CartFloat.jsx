@@ -29,11 +29,12 @@ const HIDDEN_PREFIXES = [
   '/medicines/order-status',
   '/mentor/checkout',
   '/profile/video',
+  '/profile/prescriptions', // cart sits in the prescription action row, not as a float
 ];
 
 const matchesPrefix = (pathname, prefixes) => prefixes.some((p) => pathname.startsWith(p));
 
-export default function CartFloat() {
+export default function CartFloat({ inline = false }) {
   const { pathname } = useLocation();
   const loggedIn = useLoggedIn();
   const { itemCount, cartData } = useCart();
@@ -46,20 +47,21 @@ export default function CartFloat() {
     };
   }, [cartData]);
 
-  if (
-    !loggedIn ||
-    itemCount <= 0 ||
-    isFeatureComingSoon('cart') ||
-    HIDDEN_EXACT.includes(pathname) ||
-    matchesPrefix(pathname, HIDDEN_PREFIXES)
-  ) {
+  const hiddenRoute =
+    HIDDEN_EXACT.includes(pathname) || matchesPrefix(pathname, HIDDEN_PREFIXES);
+
+  if (!loggedIn || itemCount <= 0 || isFeatureComingSoon('cart')) return null;
+
+  if (inline) {
+    if (!pathname.startsWith('/profile/prescriptions')) return null;
+  } else if (hiddenRoute) {
     return null;
   }
 
   const countLabel = `${itemCount > 99 ? '99+' : itemCount} ${itemCount === 1 ? 'item' : 'items'}`;
 
   return (
-    <div className="cart-float">
+    <div className={`cart-float${inline ? ' is-inline' : ''}`}>
       <Link to="/cart" className="cart-float__bar" aria-label={`View cart, ${countLabel}${total ? `, ${formatRupee(total)}` : ''}`}>
         <span className="cart-float__media" aria-hidden>
           {thumbs.length ? (

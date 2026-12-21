@@ -9,6 +9,7 @@ import { useCart } from '../hooks/useCart';
 import { useCheckoutCoupons } from '../hooks/useCheckoutCoupons';
 import usePaymentGateways from '../hooks/usePaymentGateways';
 import PaymentGatewaySelector from '../components/PaymentGatewaySelector';
+import { findRemovedVariantIds, withoutBlockedCheckoutItems } from '../cart/availability';
 import {
   CHECKOUT_KEY,
   ORDER_RESULT_KEY,
@@ -35,6 +36,7 @@ import {
   buildCashfreeVerifyPayload,
   clearCashfreePending,
   extractCashfreeCheckout,
+  goToCashfreePaymentReturn,
   isCashfreePaymentVerified,
   openCashfreeCheckout,
   preloadCashfree,
@@ -104,20 +106,41 @@ export default function Checkout() {
     preloadCashfree();
   }, []);
 
+  const saveCheckoutItems = (next) => {
+    setItems(next);
+    sessionStorage.setItem(CHECKOUT_KEY, JSON.stringify(next));
+  };
+
   useEffect(() => {
     const fromState = location.state?.selectedProducts;
-    if (Array.isArray(fromState) && fromState.length) {
-      setItems(fromState);
-      sessionStorage.setItem(CHECKOUT_KEY, JSON.stringify(fromState));
-      return;
-    }
-    try {
-      const cached = JSON.parse(sessionStorage.getItem(CHECKOUT_KEY) || '[]');
-      setItems(Array.isArray(cached) ? cached : []);
-    } catch {
-      setItems([]);
-    }
+    const raw = Array.isArray(fromState) && fromState.length
+      ? fromState
+      : (() => {
+          try {
+            const cached = JSON.parse(sessionStorage.getItem(CHECKOUT_KEY) || '[]');
+            return Array.isArray(cached) ? cached : [];
+          } catch {
+            return [];
+          }
+        })();
+    saveCheckoutItems(withoutBlockedCheckoutItems(raw));
   }, [location.state]);
+
+  useEffect(() => {
+    const ids = items.map((item) => item.variant_id).filter(Boolean);
+    if (!ids.length) return undefined;
+    let alive = true;
+    findRemovedVariantIds(ids).then((gone) => {
+      if (!alive || !gone.length) return;
+      const next = withoutBlockedCheckoutItems(items, gone);
+      if (next.length === items.length) return;
+      saveCheckoutItems(next);
+      showSuccessToast(next.length ? T.removedMany : T.removedOne, 'error');
+    });
+    return () => {
+      alive = false;
+    };
+  }, [items]);
 
   useEffect(() => {
     const picked = location.state?.selectedAddress;
@@ -250,6 +273,22 @@ export default function Checkout() {
         setFeeConfig(parsed);
         if (!parsed) {
           const rawMsg = failMessage || 'Unable to load order fees. Please try again.';
+          const lower = String(rawMsg).toLowerCase();
+          const missingProduct =
+            lower.includes('not found') ||
+            lower.includes('does not exist') ||
+            lower.includes('not available') ||
+            lower.includes('out of stock');
+          if (missingProduct) {
+            const gone = await findRemovedVariantIds(items.map((item) => item.variant_id));
+            if (!alive) return;
+            const next = withoutBlockedCheckoutItems(items, gone);
+            if (next.length !== items.length) {
+              saveCheckoutItems(next);
+              showSuccessToast(next.length ? T.removedMany : T.removedOne, 'error');
+              return;
+            }
+          }
           const enriched = enrichNotFoundMessage(rawMsg, items);
           setFeeError(enriched);
         } else {
@@ -536,31 +575,29 @@ export default function Checkout() {
         items,
         placed: result,
       });
+      // Keep a processing overlay while Cashfree is open so a blank thankyou page
+      // is never the only thing the customer sees if we regain control.
+      setVerifying(true);
       const cfResult = await openCashfreeCheckout({
         sessionId: checkout.sessionId,
         mode: checkout.mode,
         paymentId: checkout.paymentId,
-        // Cashfree's hosted thank-you page can stay blank inside the modal after a
-        // redirect-based payment. Poll verify-payment so a captured payment still lands
-        // on the order confirmation instead of leaving the customer on the stuck page.
+        // Backend verify is source of truth: poll while modal may be stuck on thankyou/process.
         settledCheck: async () => {
           const probe = buildCashfreeVerifyPayload(checkout, {});
           if (!probe.payment_id || !probe.gateway_order_id) return false;
           const reply = await verifyOrderPayment(probe);
-          return (
-            isCashfreePaymentVerified(reply) &&
-            !String(reply?.message || '').toLowerCase().includes('pending')
-          );
+          return isCashfreePaymentVerified(reply);
         },
       });
-      if (cfResult?.settled) {
-        // Full page load clears the stuck Cashfree modal; /payment/return verifies and
-        // opens /order-confirmation using the pending order saved above.
-        window.location.assign('/payment/return');
+      // Settled via poll, or Cashfree reported a redirect flow — leave their blank
+      // thankyou page and verify on /payment/return (do not assume failure).
+      if (cfResult?.settled || cfResult?.redirect) {
+        goToCashfreePaymentReturn();
         return;
       }
-      if (cfResult?.redirect) return;
       if (!shouldVerifyCashfreePayment(cfResult)) {
+        setVerifying(false);
         clearCashfreePending();
         showSuccessToast('Payment cancelled. You can try again anytime.', 'error');
         return;
@@ -595,6 +632,7 @@ export default function Checkout() {
         setVerifying(false);
       }
     } catch (error) {
+      setVerifying(false);
       const failMsg = enrichNotFoundMessage(formatOrderStockError(error?.message) || error?.message || 'Something went wrong. Please try again.', items);
       if (handleCouponFailure(failMsg)) return;
       setOrderError(failMsg);

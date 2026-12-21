@@ -244,7 +244,7 @@ export default function useDietPlans(options = {}) {
   const fetchListPage = useCallback(
     async (pageToLoad, mode) => {
       if (mode === 'append') {
-        if (loadingMoreLockRef.current || !hasMoreRef.current) return;
+        if (loadingMoreLockRef.current || !hasMoreRef.current) return { more: false, pageCount: 0 };
         loadingMoreLockRef.current = true;
         setLoadingMore(true);
       } else {
@@ -260,32 +260,40 @@ export default function useDietPlans(options = {}) {
           page_size: DIET_PLAN_PAGE_SIZE,
         });
         let assignmentOverlay = [];
-        if (effectiveListType === 'all') {
-          const assignRes = await getDietPlans({ page: 1, page_size: 100 });
+        // Patient assignments (active/paused) — not the catalog type=all list.
+        if (effectiveListType === 'all' && mode === 'replace') {
+          const assignRes = await getMyDietPlans({ page: 1, page_size: 100 });
           if (assignRes?.success !== false) assignmentOverlay = normalizeDietPlanList(assignRes);
         }
-        if (requestId !== listRequestIdRef.current) return;
+        if (requestId !== listRequestIdRef.current) return { more: false, pageCount: 0 };
         if (res?.success === false) {
           if (mode === 'replace') {
             setPlans([]);
             setHasMore(false);
             hasMoreRef.current = false;
           }
-          return;
+          return { more: false, pageCount: 0 };
         }
+        const pageRows = normalizeDietPlanList(res);
         const mappedRaw =
           assignmentOverlay.length > 0
-            ? mergePlanAssignmentFields(normalizeDietPlanList(res), assignmentOverlay)
-            : normalizeDietPlanList(res);
-        const seenIds = new Set(mappedRaw.map((p) => String(p.id)));
-        const missingAssigned = assignmentOverlay.filter((p) => {
-          const id = String(p.id || '');
-          if (!id || seenIds.has(id)) return false;
+            ? mergePlanAssignmentFields(pageRows, assignmentOverlay)
+            : pageRows;
+        // Dedupe by catalog id. Assignment overlay can map several runs onto the same
+        // diet_plan_id; only prepend active/paused plans that are missing from the catalog page.
+        const seenIds = new Set(mappedRaw.map((p) => String(p.id || p.diet_plan_id || '')).filter(Boolean));
+        const missingAssigned = [];
+        for (const p of assignmentOverlay) {
+          const id = String(p.id || p.diet_plan_id || '').trim();
+          if (!id || seenIds.has(id)) continue;
           const st = getDietListStatus(p);
-          return st === 'active' || st === 'paused';
-        });
+          if (st !== 'active' && st !== 'paused') continue;
+          seenIds.add(id);
+          missingAssigned.push(p);
+        }
         const mapped = [...missingAssigned, ...mappedRaw];
-        let more = hasMoreDietPlanPages(res, mapped.length, DIET_PLAN_PAGE_SIZE, pageToLoad);
+        // Use this page's API row count (not merged overlay length) for pagination.
+        let more = hasMoreDietPlanPages(res, pageRows.length, DIET_PLAN_PAGE_SIZE, pageToLoad);
         setPlans((prev) => {
           if (mode !== 'append') {
             plansRef.current = mapped;
@@ -298,23 +306,26 @@ export default function useDietPlans(options = {}) {
             seen.add(id);
             return true;
           });
-          if (unique.length === 0 || mapped.length < DIET_PLAN_PAGE_SIZE) more = false;
+          // Empty page means we're done; a short page alone must not kill `next`/`count`.
+          if (unique.length === 0 || pageRows.length === 0) more = false;
           const next = [...prev, ...unique];
           plansRef.current = next;
           return next;
         });
-        if (mode === 'replace' && mapped.length < DIET_PLAN_PAGE_SIZE) more = false;
+        if (mode === 'replace' && pageRows.length === 0) more = false;
         pageRef.current = pageToLoad;
         setHasMore(more);
         hasMoreRef.current = more;
+        return { more, pageCount: pageRows.length };
       } catch {
-        if (requestId !== listRequestIdRef.current) return;
+        if (requestId !== listRequestIdRef.current) return { more: false, pageCount: 0 };
         if (mode === 'replace') {
           setPlans([]);
           plansRef.current = [];
           setHasMore(false);
           hasMoreRef.current = false;
         }
+        return { more: false, pageCount: 0 };
       } finally {
         if (mode === 'append') loadingMoreLockRef.current = false;
         if (requestId === listRequestIdRef.current) {
@@ -330,7 +341,18 @@ export default function useDietPlans(options = {}) {
     pageRef.current = 1;
     hasMoreRef.current = true;
     setHasMore(true);
-    await fetchListPage(1, 'replace');
+    const first = await fetchListPage(1, 'replace');
+    // Pull remaining pages so the diet catalog shows the full API set (e.g. 27 plans)
+    // without requiring the user to tap Load more.
+    let page = 1;
+    let more = Boolean(first?.more);
+    const maxPages = 20;
+    while (more && page < maxPages && hasMoreRef.current) {
+      page += 1;
+      const next = await fetchListPage(page, 'append');
+      more = Boolean(next?.more);
+      if (!next?.pageCount) break;
+    }
   }, [fetchListPage]);
 
   const loadMore = useCallback(() => {

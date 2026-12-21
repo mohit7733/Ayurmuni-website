@@ -23,8 +23,18 @@ export function ViewAll({ onClick, label, plain = false, className }) {
   );
 }
 
-/** Homepage rail header (eyebrow + title on one line, View all, description). */
-export function DoctorRailHeader({ id, eyebrow, title, description, onViewAll, reserveEyebrow = false }) {
+/** Sits under a section so View all is not tucked into the header. */
+export function ViewAllRow({ onClick, label }) {
+  if (!onClick) return null;
+  return (
+    <div className="am-view-all-row">
+      <ViewAll plain label={label} onClick={onClick} />
+    </div>
+  );
+}
+
+/** Homepage rail header (eyebrow + title, description). View all is rendered under the section. */
+export function DoctorRailHeader({ id, eyebrow, title, description, reserveEyebrow = false }) {
   return (
     <div className="hm-doctor-head">
       <div className="hm-doctor-head__row">
@@ -40,7 +50,6 @@ export function DoctorRailHeader({ id, eyebrow, title, description, onViewAll, r
             {title}
           </h2>
         </div>
-        <ViewAll plain label={title} onClick={onViewAll} />
       </div>
       {description ? <p className="hm-doctor-head__desc">{description}</p> : null}
     </div>
@@ -75,9 +84,9 @@ export function HomeProductPanels({ panels, idPrefix = 'hm-panel' }) {
             id={`${idPrefix}-${panel.key}`}
             title={panel.title}
             description={panel.description}
-            onViewAll={panel.onViewAll}
           />
           <HomeProductRail items={panel.items} label={panel.title} />
+          <ViewAllRow onClick={panel.onViewAll} label={panel.title} />
         </Reveal>
       ))}
     </div>
@@ -94,7 +103,6 @@ export function HomeOurDoctors({ id = 'hm-odocs-title', items, title, descriptio
         id={id}
         title={title}
         description={description}
-        action={<ViewAll label={title} onClick={onViewAll} />}
       />
       <Rail label={title}>
         {items.map((item, index) => {
@@ -106,6 +114,7 @@ export function HomeOurDoctors({ id = 'hm-odocs-title', items, title, descriptio
           );
         })}
       </Rail>
+      <ViewAllRow onClick={onViewAll} label={title} />
     </Reveal>
   );
 }

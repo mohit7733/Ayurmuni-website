@@ -70,6 +70,8 @@ import {
   buildCashfreeVerifyPayload,
   clearCashfreePending,
   extractCashfreeCheckout,
+  goToCashfreePaymentReturn,
+  isCashfreePaymentVerified,
   openCashfreeCheckout,
   preloadCashfree,
   saveCashfreePending,
@@ -684,8 +686,17 @@ export default function ConsultPay() {
         sessionId: checkout.sessionId,
         mode: checkout.mode,
         paymentId: checkout.paymentId,
+        settledCheck: async () => {
+          const probe = buildCashfreeVerifyPayload(checkout, {});
+          if (!probe.payment_id || !probe.gateway_order_id) return false;
+          const reply = await verifyConsultationPayment(probe);
+          return isConsultationPaymentSettled(reply) || isCashfreePaymentVerified(reply);
+        },
       });
-      if (cfResult?.redirect) return;
+      if (cfResult?.settled || cfResult?.redirect) {
+        goToCashfreePaymentReturn();
+        return;
+      }
       if (cfResult?.error || !shouldVerifyCashfreePayment(cfResult)) {
         showSuccessToast(
           cfResult?.error?.message || "Payment cancelled. You can try again anytime.",

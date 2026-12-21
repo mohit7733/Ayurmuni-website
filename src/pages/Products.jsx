@@ -107,7 +107,7 @@ export default function Products() {
     (async () => {
       setOrdersLoading(true);
       try {
-        const res = await getOrders({ page: 1, page_size: 5 });
+        const res = await getOrders({ buy_again: true, page: 1, page_size: 5 });
         if (!alive) return;
         setRecentProducts(
           mapOrdersToRecentProducts(normalizeOrdersList(res), 8),
@@ -253,16 +253,6 @@ export default function Products() {
                 id="st-all-title"
                 title={T.allProducts}
                 description={T.allProductsText}
-                action={
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => openCategoryBrowse({ name: "All Products" })}
-                    trailingIcon={<ArrowRight size={16} aria-hidden />}
-                  >
-                    {T.viewAll}
-                  </Button>
-                }
               />
 
               <div className="st-catalog">
@@ -401,6 +391,16 @@ export default function Products() {
                   ) : null}
                   {refreshing ? <p className="am-sr-only">{T.refreshing}</p> : null}
                 </div>
+              </div>
+              <div className="am-view-all-row">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => openCategoryBrowse({ name: "All Products" })}
+                  trailingIcon={<ArrowRight size={16} aria-hidden />}
+                >
+                  {T.viewAll}
+                </Button>
               </div>
             </section>
 
