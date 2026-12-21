@@ -960,8 +960,9 @@
 .rx-screen {
   width: min(720px, 100%);
   margin-inline: auto;
-  padding: 8px 14px 120px;
+  padding: 10px 14px 96px;
   color: #0f172a;
+  background: #fdfdfb;
 }
 
 .rx-screen__bar {
@@ -985,7 +986,7 @@
 .rx-screen__label,
 .rx-screen__follow,
 .rx-screen__help,
-.rx-screen__sticky,
+.rx-screen__actions,
 .rx-screen__diagnosis > div {
   display: flex;
   align-items: center;
@@ -1011,11 +1012,11 @@
 }
 
 .rx-screen__history {
-  height: 32px;
-  padding: 0 10px;
+  height: auto;
+  padding: 7px 10px;
   border-radius: 14px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .rx-screen__status,
@@ -1049,7 +1050,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-bottom: 96px;
+  padding-bottom: 0;
 }
 
 .rx-screen__paper,
@@ -1059,12 +1060,18 @@
 .rx-screen__help {
   background: #fff;
   border: 1px solid #eef2f6;
+  border-radius: 14px;
+}
+
+.rx-screen__paper {
   border-radius: 16px;
+  box-shadow: 0 4px 10px rgba(13, 97, 78, 0.05);
 }
 
 .rx-screen__paper,
 .rx-screen__card,
 .rx-screen__diagnosis,
+.rx-screen__follow,
 .rx-screen__help {
   padding: 14px;
 }
@@ -1117,16 +1124,35 @@
 .rx-screen__patient span,
 .rx-screen__med-copy small,
 .rx-screen__diets small,
-.rx-screen__follow span,
+.rx-screen__follow div span,
 .rx-screen__note {
   display: block;
   color: #64748b;
-  font-size: 13px;
+  font-size: 12px;
+}
+
+.rx-screen__doctor .rx-screen__spec {
+  margin-top: 2px;
+  color: #0d614e;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.rx-screen__doctor strong {
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .rx-screen__mark {
-  font-size: 28px;
-  color: #b45309;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #ecf8f3;
+  color: #0d614e;
+  font-size: 22px;
   font-weight: 700;
 }
 
@@ -1134,7 +1160,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 12px;
+  margin-top: 10px;
 }
 
 .rx-screen__tags span {
@@ -1142,99 +1168,180 @@
   border-radius: 999px;
   background: #ecf8f3;
   color: #0d614e;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 10px;
+  font-weight: 500;
 }
 
 .rx-screen__patient {
   justify-content: space-between;
   align-items: flex-start;
+  gap: 12px;
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid #eef2f6;
 }
 
 .rx-screen__patient p,
-.rx-screen__follow p,
 .rx-screen__finding p,
 .rx-screen__schedule small {
   margin: 0;
-  color: #64748b;
-  font-size: 11px;
-  font-weight: 700;
+  color: #94a3b8;
+  font-size: 10px;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.rx-screen__patient strong {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.rx-screen__patient span {
+  margin-top: 2px;
+  text-transform: capitalize;
+  font-weight: 500;
 }
 
 .rx-screen__meta {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: 2px;
+  max-width: 42%;
   text-align: right;
+  font-size: 11px;
+}
+
+.rx-screen__meta strong {
+  color: #0d614e;
   font-size: 12px;
+  font-weight: 600;
 }
 
 .rx-screen__meta em {
+  margin-top: 4px;
   font-style: normal;
-  padding: 2px 8px;
+  padding: 3px 8px;
   border-radius: 999px;
   background: #ecfdf5;
   color: #047857;
-  font-weight: 700;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: capitalize;
 }
 
-.rx-screen__label h2,
+.rx-screen__fee {
+  margin-top: 4px;
+  color: #0d614e;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rx-screen__label {
+  margin-bottom: 12px;
+}
+
+.rx-screen__label h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .rx-screen__diagnosis h2 {
   margin: 0;
-  font-size: 15px;
+  color: #0d614e;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .rx-screen__label-icon,
-.rx-screen__diagnosis > div span,
-.rx-screen__follow > svg,
-.rx-screen__help > svg {
+.rx-screen__diagnosis > div > svg,
+.rx-screen__follow-icon,
+.rx-screen__help-icon {
   color: #0d614e;
 }
 
-.rx-screen__label-icon {
+.rx-screen__label-icon,
+.rx-screen__diagnosis > div > svg {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: 9px;
   display: grid;
   place-items: center;
   background: #ecf8f3;
+}
+
+.rx-screen__diagnosis > div {
+  margin-bottom: 10px;
+}
+
+.rx-screen__diagnosis p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 500;
 }
 
 .rx-screen__finding {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  gap: 8px;
-  margin-top: 12px;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  margin-top: 0;
+  margin-bottom: 8px;
+  padding: 10px;
+  border: 1px solid #eef2f6;
+  border-radius: 12px;
+  background: #f8faf9;
+}
+
+.rx-screen__finding:last-child {
+  margin-bottom: 0;
 }
 
 .rx-screen__finding > span {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
   display: grid;
   place-items: center;
   background: #ecf8f3;
   color: #0d614e;
 }
 
+.rx-screen__finding p {
+  margin-bottom: 3px;
+  color: #0d614e;
+}
+
+.rx-screen__finding.is-alert {
+  background: #fff8f1;
+  border-color: #f0e4d4;
+}
+
 .rx-screen__finding.is-alert > span {
-  background: #fef2f2;
-  color: #b91c1c;
+  background: #f5ebe0;
+  color: #9a3412;
+}
+
+.rx-screen__finding.is-alert p {
+  color: #9a3412;
 }
 
 .rx-screen__finding strong {
   white-space: pre-line;
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 500;
 }
 
 .rx-screen__diagnosis {
-  background: #ecf8f3;
+  background: #fff;
+  border-left: 3px solid #0d614e;
 }
 
 .rx-screen__pay,
@@ -1246,37 +1353,114 @@
   padding: 0;
 }
 
+.rx-screen__pay-status,
 .rx-screen__pay li,
-.rx-screen__meds button,
-.rx-screen__diets button {
+.rx-screen__med-total {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rx-screen__pay-status {
+  margin-bottom: 10px;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rx-screen__pay-status strong {
+  color: #0d614e;
+  font-weight: 600;
+}
+
+.rx-screen__pay {
+  margin-top: 0;
 }
 
 .rx-screen__pay li {
-  justify-content: space-between;
-  padding: 8px 0;
-  border-top: 1px solid #eef2f6;
+  padding: 0;
+  border: 0;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rx-screen__pay li + li {
+  margin-top: 10px;
+}
+
+.rx-screen__pay li strong {
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rx-screen__pay li.is-muted,
+.rx-screen__pay li.is-muted strong {
+  color: #b45309;
+}
+
+.rx-screen__pay li.is-total {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid #e2e8f0;
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.rx-screen__pay li.is-total strong {
+  color: #0d614e;
+  font-size: 15px;
+}
+
+.rx-screen__meds,
+.rx-screen__diets {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .rx-screen__meds button,
 .rx-screen__diets button {
-  border: 0;
-  border-top: 1px solid #eef2f6;
-  background: transparent;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  border: 1px solid #eef2f6;
+  border-radius: 12px;
+  background: #f8faf9;
   text-align: left;
-  padding: 12px 0;
+  padding: 12px;
   cursor: pointer;
   color: inherit;
 }
 
+.rx-screen__diets button {
+  align-items: center;
+}
+
 .rx-screen__meds button:disabled { cursor: default; }
 
-.rx-screen__med-photo,
-.rx-screen__diets button > span:first-child {
+.rx-screen__med-photo {
   position: relative;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 12px;
+  overflow: visible;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border: 1px solid #eef2f6;
+  color: #0d614e;
+}
+
+.rx-screen__med-photo img {
+  border-radius: 12px;
+}
+
+.rx-screen__diets button > span:first-child {
   width: 52px;
   height: 52px;
   flex: none;
@@ -1288,61 +1472,248 @@
   color: #0d614e;
 }
 
+.rx-screen__diets img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .rx-screen__med-photo em {
   position: absolute;
-  right: 2px;
-  bottom: 2px;
+  top: -6px;
+  left: -6px;
+  min-width: 22px;
+  height: 18px;
   padding: 0 4px;
-  border-radius: 8px;
+  border-radius: 9px;
+  border: 1.5px solid #f8faf9;
   background: #0d614e;
   color: #fff;
   font-size: 10px;
   font-style: normal;
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 15px;
+  text-align: center;
 }
 
 .rx-screen__med-copy { flex: 1; min-width: 0; }
 
+.rx-screen__med-copy strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
 .rx-screen__schedule {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
+  gap: 8px;
+  margin-top: 10px;
 }
 
 .rx-screen__schedule > span {
   display: flex;
   flex-direction: column;
-  min-width: 72px;
-  padding: 4px 6px;
-  border-radius: 8px;
-  background: #f8fafc;
-  font-size: 12px;
-  font-weight: 700;
+  flex: 1 1 30%;
+  min-width: 90px;
+  padding: 8px 10px;
+  border: 1px solid #eef2f6;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 600;
 }
 
-.rx-screen__instruction { display: block; margin-top: 6px; color: #64748b; font-size: 12px; }
+.rx-screen__instruction {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid #eef2f6;
+  border-radius: 8px;
+  background: #fff;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.rx-screen__price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.rx-screen__price b {
+  color: #0d614e;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rx-screen__price s {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.rx-screen__price i {
+  color: #047857;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 500;
+}
+
+.rx-screen__price small {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.rx-screen__med-total {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #eef2f6;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rx-screen__med-total strong {
+  color: #0d614e;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.rx-screen__diets strong {
+  font-size: 14px;
+  font-weight: 600;
+}
 
 .rx-screen__diets em {
   display: inline-flex;
   align-items: center;
+  gap: 2px;
   color: #0d614e;
+  font-size: 12px;
   font-style: normal;
-  font-weight: 700;
+  font-weight: 600;
 }
 
-.rx-screen__advice { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.rx-screen__advice {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.rx-screen__advice-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.rx-screen__advice-head span {
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+
+.rx-screen__advice--do,
+.rx-screen__advice--dont {
+  border-radius: 12px;
+  padding: 12px;
+  border: 1px solid;
+}
+
+.rx-screen__advice--do {
+  margin-bottom: 10px;
+  background: #f4f9f7;
+  border-color: #d8ebe4;
+  color: #0d614e;
+}
+
+.rx-screen__advice--dont {
+  background: #fafafa;
+  border-color: #e8e8e8;
+  color: #57534e;
+}
+
+.rx-screen__advice-head span {
+  background: #ecf8f3;
+}
+
+.rx-screen__advice--dont .rx-screen__advice-head span {
+  background: #f1f1f1;
+}
+
+.rx-screen__advice-head strong {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rx-screen__advice ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rx-screen__advice li {
+  position: relative;
+  margin-bottom: 6px;
+  padding-left: 12px;
+  color: #334155;
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.rx-screen__advice li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: currentColor;
+}
+
+.rx-screen__advice--do li::before { background: #0d614e; }
+.rx-screen__advice--dont li::before { background: #57534e; }
+
+.rx-screen__advice button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rx-screen__bullets {
+  margin-top: 0;
+}
 
 .rx-screen__bullets li {
   position: relative;
-  padding: 6px 0 6px 14px;
+  margin-bottom: 8px;
+  padding: 0 0 0 14px;
+  color: #334155;
+  font-size: 13px;
+  line-height: 19px;
 }
 
 .rx-screen__bullets li::before {
   content: '';
   position: absolute;
   left: 0;
-  top: 12px;
+  top: 7px;
   width: 6px;
   height: 6px;
   border-radius: 3px;
@@ -1350,59 +1721,365 @@
 }
 
 .rx-screen__follow,
-.rx-screen__help { gap: 12px; align-items: flex-start; }
+.rx-screen__help {
+  gap: 12px;
+  align-items: center;
+}
 
-.rx-screen__follow { padding: 14px; background: #fffbeb; }
+.rx-screen__help {
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.rx-screen__follow-icon,
+.rx-screen__help-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: #ecf8f3;
+}
+
+.rx-screen__follow-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+}
+
+.rx-screen__help-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+}
+
+.rx-screen__follow p {
+  margin: 0;
+  color: #0d614e;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rx-screen__follow strong {
+  margin-top: 2px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.rx-screen__follow span:not(.rx-screen__follow-icon) {
+  margin-top: 3px;
+}
+
+.rx-screen__help strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rx-screen__help p {
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 18px;
+}
 
 .rx-screen__help a {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 8px;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #ecf8f3;
   color: #0d614e;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
 }
 
-.rx-screen__sticky {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(692px, calc(100% - 28px));
-  bottom: calc(var(--am-tabbar-h, 0px) + 12px);
-  z-index: 20;
-  padding: 10px;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+.rx-screen__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: 24px 0 8px;
 }
 
 .rx-screen__share,
 .rx-screen__order {
-  height: 46px;
-  border: 0;
+  min-height: 44px;
   border-radius: 12px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .rx-screen__share {
+  width: 108px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 0 14px;
-  background: #ecf8f3;
+  border: 1.2px solid #0d614e;
+  background: #fff;
   color: #0d614e;
 }
 
 .rx-screen__order {
-  flex: 1;
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
+  height: 52px;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 14px;
   background: linear-gradient(90deg, #0d614e, #14937a);
   color: #fff;
+  font-size: 14px;
+}
+
+.rx-screen__share {
+  width: auto;
+  min-width: 132px;
+  height: 52px;
+  min-height: 52px;
+  padding: 0 18px;
+  border-radius: 14px;
+}
+
+/* Premium website finish: ivory cards, gold hairline, green actions. */
+.rx-screen {
+  color: var(--am-text);
+  background: transparent;
+  font-family: var(--am-font-body);
+}
+
+.rx-screen__bar h1,
+.rx-screen__label h2,
+.rx-screen__doctor strong,
+.rx-screen__patient strong,
+.rx-screen__follow strong,
+.rx-screen__empty h2 {
+  font-family: var(--am-font-display);
+  letter-spacing: var(--am-tracking-display);
+  color: var(--am-text);
+}
+
+.rx-screen__back,
+.rx-screen__icon-btn,
+.rx-screen__history {
+  border: 1px solid color-mix(in srgb, var(--am-gold-500) 28%, var(--am-line));
+  background: #fffefb;
+  color: var(--am-primary);
+}
+
+.rx-screen__back:hover,
+.rx-screen__icon-btn:hover,
+.rx-screen__history:hover {
+  border-color: var(--am-gold-500);
+}
+
+.rx-screen__paper,
+.rx-screen__card,
+.rx-screen__diagnosis,
+.rx-screen__follow,
+.rx-screen__help {
+  border: 1px solid rgba(201, 165, 90, 0.45);
+  border-radius: 18px;
+  background: #fffdf8;
+  box-shadow:
+    0 1px 2px rgba(19, 35, 30, 0.05),
+    0 14px 30px -20px rgba(16, 83, 67, 0.35);
+}
+
+.rx-screen__paper {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #fffefb 0%, #fffdf8 100%);
+}
+
+.rx-screen__paper::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--am-gold-500), transparent);
+}
+
+.rx-screen__avatar,
+.rx-screen__mark,
+.rx-screen__label-icon,
+.rx-screen__diagnosis > div > svg,
+.rx-screen__follow-icon,
+.rx-screen__help-icon,
+.rx-screen__finding > span,
+.rx-screen__empty span {
+  background: var(--am-primary-soft);
+  color: var(--am-primary);
+}
+
+.rx-screen__mark {
+  border: 1px solid rgba(201, 165, 90, 0.45);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffefb, var(--am-primary-soft));
+  font-family: var(--am-font-display);
+}
+
+.rx-screen__doctor .rx-screen__spec,
+.rx-screen__meta strong,
+.rx-screen__fee,
+.rx-screen__pay-status strong,
+.rx-screen__pay li.is-total strong,
+.rx-screen__price b,
+.rx-screen__med-total strong,
+.rx-screen__diets em,
+.rx-screen__follow p,
+.rx-screen__help a {
+  color: var(--am-primary);
+}
+
+.rx-screen__doctor span,
+.rx-screen__patient span,
+.rx-screen__med-copy small,
+.rx-screen__diets small,
+.rx-screen__follow div span,
+.rx-screen__note,
+.rx-screen__help p,
+.rx-screen__status,
+.rx-screen__empty {
+  color: var(--am-text-muted);
+}
+
+.rx-screen__tags span {
+  border: 1px solid rgba(201, 165, 90, 0.35);
+  background: var(--am-gold-50);
+  color: var(--am-green-800);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.rx-screen__patient {
+  border-top-color: rgba(201, 165, 90, 0.35);
+}
+
+.rx-screen__patient p,
+.rx-screen__finding p,
+.rx-screen__schedule small {
+  color: var(--am-text-subtle);
+  letter-spacing: var(--am-tracking-caps);
+}
+
+.rx-screen__meta em {
+  background: var(--am-success-soft);
+  color: var(--am-success);
+}
+
+.rx-screen__finding,
+.rx-screen__meds button,
+.rx-screen__diets button,
+.rx-screen__schedule > span,
+.rx-screen__instruction {
+  border-color: rgba(216, 204, 180, 0.9);
+  background: #fffefb;
+}
+
+.rx-screen__finding p {
+  color: var(--am-primary);
+}
+
+.rx-screen__finding.is-alert {
+  background: var(--am-warning-soft);
+  border-color: color-mix(in srgb, var(--am-gold-500) 40%, var(--am-line));
+}
+
+.rx-screen__finding strong,
+.rx-screen__diagnosis p,
+.rx-screen__advice li,
+.rx-screen__bullets li {
+  color: var(--am-text);
+}
+
+.rx-screen__diagnosis {
+  border-left: 3px solid var(--am-primary);
+}
+
+.rx-screen__diagnosis h2 {
+  color: var(--am-primary);
+}
+
+.rx-screen__pay li {
+  color: var(--am-text-soft);
+}
+
+.rx-screen__pay li strong {
+  color: var(--am-text);
+}
+
+.rx-screen__pay li.is-total {
+  border-top-color: rgba(201, 165, 90, 0.45);
+}
+
+.rx-screen__med-photo,
+.rx-screen__diets button > span:first-child {
+  border-color: rgba(201, 165, 90, 0.4);
+  background: var(--am-primary-soft);
+}
+
+.rx-screen__advice--do {
+  background: #f7fbf8;
+  border-color: rgba(13, 97, 78, 0.16);
+}
+
+.rx-screen__advice--dont {
+  background: #fffefb;
+  border-color: rgba(216, 204, 180, 0.9);
+}
+
+.rx-screen__help a {
+  border: 1px solid rgba(201, 165, 90, 0.4);
+  background: var(--am-primary-soft);
+}
+
+.rx-screen__share {
+  border-color: color-mix(in srgb, var(--am-primary) 70%, var(--am-gold-500));
+  background: #fffefb;
+  color: var(--am-primary);
+}
+
+.rx-screen__order {
+  background: linear-gradient(160deg, var(--am-green-600), var(--am-green-800));
+  box-shadow: inset 0 0 0 1px rgba(228, 196, 122, 0.45);
+}
+
+.rx-screen__share:hover,
+.rx-screen__order:hover {
+  filter: brightness(1.03);
+}
+
+.rx-screen__share {
+  box-shadow: 0 8px 20px rgba(16, 83, 67, 0.08);
+}
+
+.rx-screen__order {
+  box-shadow:
+    inset 0 0 0 1px rgba(228, 196, 122, 0.45),
+    0 8px 20px rgba(16, 83, 67, 0.16);
+}
+
+@media print {
+  .rx-screen__actions,
+  .rx-screen__bar-actions {
+    display: none !important;
+  }
 }
 
 @media print {

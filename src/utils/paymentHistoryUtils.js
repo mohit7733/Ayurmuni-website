@@ -239,6 +239,110 @@ export const PAYMENT_STATUS_LABELS = {
   refund_rejected: 'Refund rejected',
 };
 
+const toMoney = (value) => {
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+};
+
+const pickPaymentRoot = (...sources) => {
+  for (const source of sources) {
+    if (!source) continue;
+    if (source?.payment && typeof source.payment === 'object') return source.payment;
+    if (source?.summary && typeof source.summary === 'object' && source?.amount != null) {
+      return source;
+    }
+  }
+  return null;
+};
+
+/** Same fee / GST / platform / total rows the app prescription screen shows. */
+export const getPaymentBreakdown = (...sources) => {
+  const payment = pickPaymentRoot(...sources);
+  if (!payment) return null;
+
+  const summary =
+    payment?.summary && typeof payment.summary === 'object' ? payment.summary : payment;
+
+  const consultationFee = toMoney(
+    summary?.consultation_fee ?? summary?.taxable_consultation_fee ?? payment?.consultation_fee,
+  );
+  const platformFee = toMoney(summary?.platform_fee ?? payment?.platform_fee);
+  const platformFeePercent = toMoney(
+    payment?.platform_fee_percent ?? summary?.platform_fee_percent,
+  );
+  const gst = toMoney(summary?.gst ?? payment?.gst);
+  const gstPercent = toMoney(payment?.gst_percent ?? summary?.gst_percent ?? summary?.gst_rate);
+  const couponDiscount = toMoney(summary?.coupon_discount ?? payment?.coupon_discount);
+  const couponCode =
+    payment?.coupon_code || summary?.coupon_code
+      ? String(payment?.coupon_code || summary?.coupon_code)
+      : null;
+  const total = toMoney(
+    summary?.total_payable_amount ?? payment?.amount ?? payment?.total_amount ?? payment?.paid_amount,
+  );
+  const status = payment?.status ? String(payment.status).trim().toLowerCase() : null;
+
+  const structuredLines = [
+    consultationFee != null
+      ? { key: 'consultation_fee', label: 'Consultation fee', amount: consultationFee }
+      : null,
+    couponDiscount != null && couponDiscount > 0
+      ? {
+          key: 'coupon_discount',
+          label: couponCode ? `Coupon (${couponCode})` : 'Coupon discount',
+          amount: -Math.abs(couponDiscount),
+          muted: true,
+        }
+      : null,
+    platformFee != null && platformFee !== 0
+      ? {
+          key: 'platform_fee',
+          label:
+            platformFeePercent != null && platformFeePercent > 0
+              ? `Platform fee (${platformFeePercent}%)`
+              : 'Platform fee',
+          amount: platformFee,
+        }
+      : null,
+    gst != null && gst !== 0
+      ? {
+          key: 'gst',
+          label: gstPercent != null && gstPercent > 0 ? `GST (${gstPercent}%)` : 'GST',
+          amount: gst,
+        }
+      : null,
+    total != null ? { key: 'total', label: 'Total paid', amount: total, emphasize: true } : null,
+  ].filter(Boolean);
+
+  let lines = structuredLines;
+  if (lines.length === 0) {
+    const apiLines = Array.isArray(summary?.lines) ? summary.lines : [];
+    lines = apiLines
+      .map((line, index) => {
+        const amount = toMoney(line?.amount ?? line?.value ?? line?.total ?? line?.fee);
+        const label = String(line?.label || line?.name || line?.title || line?.description || '').trim();
+        if (!label || amount == null) return null;
+        return {
+          key: `api-${index}-${label}`,
+          label,
+          amount,
+          emphasize: Boolean(line?.emphasize || line?.is_total),
+          muted: Boolean(line?.muted || line?.is_discount),
+        };
+      })
+      .filter(Boolean);
+  }
+
+  if (!lines.length && total == null && consultationFee == null) return null;
+
+  if (total != null && !lines.some((line) => line.emphasize || /total/i.test(line.label))) {
+    lines.push({ key: 'total', label: 'Total paid', amount: total, emphasize: true });
+  }
+
+  return { consultationFee, platformFee, gst, total, status, lines };
+};
+
 export const formatPaymentStatusLabel = (status) =>
   PAYMENT_STATUS_LABELS[status ?? ''] ||
   String(status ?? '')

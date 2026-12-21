@@ -6,7 +6,9 @@ import {
   ArrowRight,
   Calendar,
   Check,
+  ChevronDown,
   ChevronRight,
+  ChevronUp,
   ClipboardList,
   Download,
   FileText,
@@ -22,12 +24,14 @@ import {
   X,
 } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import CartFloat from '../components/CartFloat';
 import {
   formatAppointmentTimeLabel,
   formatDoctorDisplayName,
 } from '../consult/appointmentUtils';
 import { doctorDisplayName, doctorExperience, doctorImage, getDoctorId } from '../consult/doctors';
-import { formatConsultationAmount } from '../home/catalog';
+import { resolveDietImage } from '../diet/utils';
+import { formatPaymentStatusLabel, getPaymentBreakdown } from '../utils/paymentHistoryUtils';
 import { showSuccessToast } from '../config/key';
 import { isAuthenticated } from '../services/guestAuth';
 import { downloadPrescriptionFile, getAppointmentDetail } from '../services/consultService';
@@ -47,9 +51,14 @@ import {
   getFamilyHistoryText,
   getFollowUpInfo,
   getGynaecologicalLines,
+  formatDiscountOff,
+  getMedicineDiscountPercent,
+  getMedicineGstPercent,
   getMedicineItems,
+  getMedicineMrp,
   getMedicineQuantity,
   getMedicineScheduleChips,
+  getMedicineUnitPrice,
   mergeMedicineItems,
   getPastIllnessText,
   getPaymentAmount,
@@ -63,12 +72,42 @@ import {
 import '../design/pages/doctor-slip.css';
 import { nameInitial } from '../utils/initials';
 
+const firstId = (...values) => {
+  for (const value of values) {
+    const id = String(value ?? '').trim();
+    if (id && id !== 'null' && id !== 'undefined') return id;
+  }
+  return '';
+};
+
+const medicineVariantId = (medicine) => {
+  const product = medicine?.product;
+  const variant = medicine?.variant || medicine?.product_variant;
+  const firstVariant = Array.isArray(product?.variants) ? product.variants[0] : null;
+  return firstId(
+    medicine?.variant_id,
+    medicine?.product_variant_id,
+    medicine?.variantId,
+    variant?.variant_id,
+    variant?.id,
+    product?.variant_id,
+    product?.default_variant_id,
+    firstVariant?.variant_id,
+    firstVariant?.id,
+    medicine?.medicine_id,
+    medicine?.medicine?.id,
+    medicine?.product_id,
+    product?.id,
+  );
+};
+
 const medicineImage = (medicine) => {
   const product = medicine?.product || medicine?.medicine || {};
   const media = Array.isArray(product?.media) ? product.media[0] : product?.media;
   return (
     medicine?.image ||
     medicine?.medicine_image ||
+    medicine?.medicine_image_url ||
     medicine?.image_url ||
     medicine?.thumbnail ||
     product?.image ||
@@ -79,10 +118,34 @@ const medicineImage = (medicine) => {
   );
 };
 
+const dietImage = (diet) => {
+  const nested = diet?.diet_plan || diet?.plan || {};
+  return resolveDietImage({
+    ...nested,
+    ...diet,
+    diet_plan_gallery: diet?.diet_plan_gallery || nested?.diet_plan_gallery || diet?.gallery,
+    diet_gallery: diet?.diet_gallery || nested?.diet_gallery,
+    image_url: diet?.image_url || diet?.thumbnail_url || nested?.image_url || nested?.thumbnail_url,
+    cover_image: diet?.cover_image || nested?.cover_image,
+    thumbnail_url: diet?.thumbnail_url || nested?.thumbnail_url,
+  });
+};
+
+/** App prescription amounts keep two decimals, including whole rupees. */
+const rxAmount = (value) => {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '';
+  const sign = n < 0 ? '-' : '';
+  return `${sign}₹${Math.abs(n).toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+};
+
 const SectionLabel = ({ icon: Icon, title }) => (
   <div className="rx-screen__label">
     <span className="rx-screen__label-icon" aria-hidden>
-      <Icon size={16} />
+      <Icon size={15} />
     </span>
     <h2>{title}</h2>
   </div>
@@ -91,17 +154,18 @@ const SectionLabel = ({ icon: Icon, title }) => (
 const FindingRow = ({ icon: Icon, label, value, alert = false }) => (
   <div className={`rx-screen__finding${alert ? ' is-alert' : ''}`}>
     <span aria-hidden>
-      <Icon size={16} />
+      <Icon size={14} />
     </span>
     <div>
       <p>{label}</p>
-      <strong>{value}</strong>
+      <strong>{capitalize(value)}</strong>
     </div>
   </div>
 );
 
 const capitalize = (value) => {
-  const text = String(value || '');
+  const text = String(value || '').trim();
+  if (!text) return '';
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
@@ -110,14 +174,14 @@ const ExpandableList = ({ title, items, tone }) => {
   const shown = expanded ? items : items.slice(0, 2);
   const canToggle = items.length > 2;
   const Icon = tone === 'do' ? Check : X;
+  const ToggleIcon = expanded ? ChevronUp : ChevronDown;
   return (
-    <div className={`dx-advice dx-advice--${tone}`}>
-      <div className="dx-advice__head">
-        <span className="dx-advice__icon" aria-hidden>
+    <div className={`rx-screen__advice rx-screen__advice--${tone}`}>
+      <div className="rx-screen__advice-head">
+        <span aria-hidden>
           <Icon size={14} />
         </span>
         <strong>{title}</strong>
-        <span className="dx-advice__count">{items.length}</span>
       </div>
       <ul>
         {shown.map((item, index) => (
@@ -125,8 +189,9 @@ const ExpandableList = ({ title, items, tone }) => {
         ))}
       </ul>
       {canToggle ? (
-        <button type="button" className="dx-advice__toggle" onClick={() => setExpanded((v) => !v)}>
-          {expanded ? 'Show less' : `Show ${items.length - 2} more`}
+        <button type="button" onClick={() => setExpanded((v) => !v)}>
+          {expanded ? 'Read less' : `Read more (+${items.length - 2})`}
+          <ToggleIcon size={14} aria-hidden />
         </button>
       ) : null}
     </div>
@@ -199,6 +264,10 @@ export default function PrescriptionDetail() {
   const prescription = normalized.prescription;
   const appointment = normalized.appointment || payload?.appointment || null;
   const medicines = getMedicineItems(prescription);
+  const medicineTotal = medicines.reduce((sum, medicine) => {
+    const unit = getMedicineUnitPrice(medicine);
+    return unit != null ? sum + unit * getMedicineQuantity(medicine) : sum;
+  }, 0);
   const dietPlans = getRecommendedDietPlans(payload);
   const doItems = getDoList(prescription);
   const dontItems = getDontList(prescription);
@@ -207,11 +276,8 @@ export default function PrescriptionDetail() {
   const doctorId = getDoctorId(doctor);
   const hasContent = consultationHasPrescription(payload);
   const paymentAmount = getPaymentAmount(payload);
-  const paymentLines = (
-    payload?.payment?.summary?.lines ||
-    appointment?.payment?.summary?.lines ||
-    []
-  ).filter((line) => line && (line.label || line.amount != null));
+  const paymentBreakdown = getPaymentBreakdown(payload, payload?.payment, appointment);
+  const paymentLines = paymentBreakdown?.lines || [];
   const diagnosisText = getDiagnosisText(prescription);
   const prescriptionCode = formatPrescriptionId(
     prescription?.prescription_code || prescription?.id || normalized.prescriptionId,
@@ -330,7 +396,7 @@ export default function PrescriptionDetail() {
   };
 
   const onOrderMedicines = () => {
-    navigate('/cart', { state: { tab: 'prescribed' } });
+    navigate('/medicines');
   };
 
   /** Download PDF and Print PDF use the same official designed document. */
@@ -418,7 +484,7 @@ export default function PrescriptionDetail() {
   );
 
   return (
-    <AppShell tab="profile">
+    <AppShell tab="profile" hideFooter>
       <div className="rx-screen">
         <header className="rx-screen__bar">
           <button type="button" className="rx-screen__back" onClick={() => navigate(-1)} aria-label="Back">
@@ -447,7 +513,6 @@ export default function PrescriptionDetail() {
                   })
                 }
               >
-                <History size={14} aria-hidden />
                 History
               </button>
             ) : null}
@@ -480,7 +545,7 @@ export default function PrescriptionDetail() {
                     </span>
                     <span>
                       <strong>{doctorName}</strong>
-                      {specialization ? <span>{specialization}</span> : null}
+                      {specialization ? <span className="rx-screen__spec">{specialization}</span> : null}
                       {doctorMeta ? <span>{doctorMeta}</span> : null}
                     </span>
                   </button>
@@ -507,7 +572,7 @@ export default function PrescriptionDetail() {
                     <span>{formatIssuedLabel(normalized.issuedOn)}</span>
                     <em>{statusLabel}</em>
                     {!paymentLines.length && paymentAmount != null ? (
-                      <span>{formatConsultationAmount(paymentAmount)}</span>
+                      <span className="rx-screen__fee">{rxAmount(paymentAmount)}</span>
                     ) : null}
                     {!paymentLines.length && paymentStatus ? (
                       <span>{paymentStatus.replace(/_/g, ' ')}</span>
@@ -519,11 +584,20 @@ export default function PrescriptionDetail() {
               {paymentLines.length ? (
                 <section className="rx-screen__card">
                   <SectionLabel icon={ClipboardList} title="Payment Breakdown" />
+                  {paymentBreakdown?.status ? (
+                    <div className="rx-screen__pay-status">
+                      <span>Status</span>
+                      <strong>{formatPaymentStatusLabel(paymentBreakdown.status)}</strong>
+                    </div>
+                  ) : null}
                   <ul className="rx-screen__pay">
                     {paymentLines.map((line) => (
-                      <li key={line.key || line.label}>
+                      <li
+                        key={line.key || line.label}
+                        className={`${line.emphasize ? 'is-total' : ''}${line.muted ? ' is-muted' : ''}`}
+                      >
                         <span>{line.label}</span>
-                        <strong>{formatConsultationAmount(line.amount)}</strong>
+                        <strong>{rxAmount(line.amount)}</strong>
                       </li>
                     ))}
                   </ul>
@@ -573,15 +647,21 @@ export default function PrescriptionDetail() {
                     {medicines.map((medicine, index) => {
                       const chips = getMedicineScheduleChips(medicine).filter((chip) => chip.key !== 'qty');
                       const quantity = getMedicineQuantity(medicine);
+                      const unitPrice = getMedicineUnitPrice(medicine);
+                      const unitMrp = getMedicineMrp(medicine);
+                      const lineTotal = unitPrice != null ? unitPrice * quantity : null;
+                      const lineMrp = unitMrp != null ? unitMrp * quantity : null;
+                      const discountLabel = formatDiscountOff(
+                        getMedicineDiscountPercent(medicine, unitMrp, unitPrice),
+                      );
+                      const gstPercent = getMedicineGstPercent(medicine);
                       const image = medicineImage(medicine);
                       const subtitle =
                         medicine?.product_name || medicine?.brand_name || medicine?.composition || '';
                       const showSub =
                         !!subtitle &&
                         String(subtitle).toLowerCase() !== String(medicine?.medicine_name || '').toLowerCase();
-                      const variantId = String(
-                        medicine?.variant_id || medicine?.variant?.id || medicine?.product_id || '',
-                      ).trim();
+                      const variantId = medicineVariantId(medicine);
                       return (
                         <li key={medicine?.id || `${medicine?.medicine_name}-${index}`}>
                           <button
@@ -606,7 +686,20 @@ export default function PrescriptionDetail() {
                                   ))}
                                 </span>
                               ) : null}
-                              {medicine?.instruction ? <span className="rx-screen__instruction">{medicine.instruction}</span> : null}
+                              {medicine?.instruction ? (
+                                <span className="rx-screen__instruction">
+                                  <FileText size={13} aria-hidden />
+                                  {medicine.instruction}
+                                </span>
+                              ) : null}
+                              {lineTotal != null ? (
+                                <span className="rx-screen__price">
+                                  <b>{rxAmount(lineTotal)}</b>
+                                  {lineMrp != null && lineMrp > lineTotal ? <s>MRP {rxAmount(lineMrp)}</s> : null}
+                                  {discountLabel ? <i>{discountLabel}</i> : null}
+                                  {gstPercent > 0 ? <small>GST {gstPercent}%</small> : null}
+                                </span>
+                              ) : null}
                             </span>
                             <ChevronRight size={16} aria-hidden />
                           </button>
@@ -615,6 +708,12 @@ export default function PrescriptionDetail() {
                     })}
                   </ul>
                 )}
+                {medicineTotal > 0 ? (
+                  <div className="rx-screen__med-total">
+                    <span>Medicine total</span>
+                    <strong>{rxAmount(medicineTotal)}</strong>
+                  </div>
+                ) : null}
               </section>
 
               {dietPlans.length ? (
@@ -624,11 +723,12 @@ export default function PrescriptionDetail() {
                     {dietPlans.map((diet, index) => {
                       const calories = diet?.avg_daily_calories;
                       const meals = diet?.meals_per_day;
+                      const cover = dietImage(diet);
                       return (
                         <li key={String(diet?.diet_plan_id || diet?.id || index)}>
                           <button type="button" onClick={() => openDietPlan(diet)}>
                             <span aria-hidden>
-                              <Leaf size={18} />
+                              {cover ? <img src={cover} alt="" /> : <Leaf size={18} />}
                             </span>
                             <span>
                               <strong>{diet?.name || diet?.title || 'Diet Plan'}</strong>
@@ -674,7 +774,9 @@ export default function PrescriptionDetail() {
               ) : null}
 
               <section className="rx-screen__follow">
-                <Calendar size={18} aria-hidden />
+                <span className="rx-screen__follow-icon" aria-hidden>
+                  <Calendar size={18} />
+                </span>
                 <div>
                   <p>
                     {followUp.dateLabel
@@ -688,29 +790,45 @@ export default function PrescriptionDetail() {
                 </div>
               </section>
 
-              <section className="rx-screen__help">
-                <Phone size={16} aria-hidden />
+              <section
+                className="rx-screen__help"
+                role="button"
+                tabIndex={0}
+                onClick={() => lookupId && navigate(`/profile/chat/${lookupId}`)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    if (lookupId) navigate(`/profile/chat/${lookupId}`);
+                  }
+                }}
+              >
+                <span className="rx-screen__help-icon" aria-hidden>
+                  <Phone size={16} />
+                </span>
                 <div>
                   <strong>Need help with this Rx?</strong>
                   <p>For severe reactions or worsening symptoms, contact your doctor right away.</p>
                   {doctorPhone ? (
-                    <a href={`tel:${doctorPhone}`}>
+                    <a
+                      href={`tel:${doctorPhone}`}
+                      onClick={(event) => event.stopPropagation()}
+                    >
                       Call doctor <ArrowRight size={14} aria-hidden />
                     </a>
                   ) : null}
                 </div>
               </section>
-            </div>
-
-            <div className="rx-screen__sticky">
-              <button type="button" className="rx-screen__share" onClick={onShare}>
-                <Share2 size={16} aria-hidden />
-                Share
-              </button>
-              <button type="button" className="rx-screen__order" onClick={onOrderMedicines}>
-                Order Medicines
-                <ArrowRight size={16} aria-hidden />
-              </button>
+              <div className="rx-screen__actions">
+                <button type="button" className="rx-screen__order" onClick={onOrderMedicines}>
+                  Order Medicines
+                  <ArrowRight size={16} aria-hidden />
+                </button>
+                <CartFloat inline />
+                <button type="button" className="rx-screen__share" onClick={onShare}>
+                  <Share2 size={16} aria-hidden />
+                  Share
+                </button>
+              </div>
             </div>
           </>
         )}

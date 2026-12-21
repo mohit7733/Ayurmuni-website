@@ -362,6 +362,60 @@ export const getMedicineMrp = (medicine) => findAmount(medicine, MRP_KEYS);
 /** Unit selling price; falls back to MRP when no selling price is sent. */
 export const getMedicineUnitPrice = (medicine) => findAmount(medicine, SELLING_KEYS) ?? getMedicineMrp(medicine);
 
+const GST_CLASS_KEYS = ['gst_tax_class', 'unicommerce_gst_class', 'gst_class', 'gst'];
+const GST_NESTED_KEYS = ['variant', 'product_variant', 'product', 'medicine'];
+
+const readGstPercent = (source) => {
+  if (source == null || source === '') return 0;
+  if (typeof source === 'number') return source > 0 && source <= 100 ? source : 0;
+  if (typeof source === 'string') {
+    const match = source.match(/(\d+(?:\.\d+)?)/);
+    const n = match ? Number(match[1]) : 0;
+    return n > 0 && n <= 100 ? n : 0;
+  }
+  if (typeof source !== 'object') return 0;
+  const direct = Number(
+    source.percent ?? source.tax_percentage ?? source.gst_percent ?? source.gst_percentage ?? source.percentage,
+  );
+  if (Number.isFinite(direct) && direct > 0 && direct <= 100) return direct;
+  return readGstPercent(source.code || source.name);
+};
+
+/** GST % from the product subcategory tax class on a prescription item. */
+export const getMedicineGstPercent = (medicine) => {
+  if (!medicine || typeof medicine !== 'object') return 0;
+  const sources = [
+    medicine,
+    ...GST_NESTED_KEYS.map((key) => medicine[key]).filter((value) => value && typeof value === 'object'),
+  ];
+  for (const source of sources) {
+    for (const key of GST_CLASS_KEYS) {
+      const percent = readGstPercent(source[key]);
+      if (percent > 0) return percent;
+    }
+    const direct = readGstPercent(source.gst_percent ?? source.tax_percent ?? source.gst_percentage);
+    if (direct > 0) return direct;
+  }
+  return 0;
+};
+
+/** API discount % when present; otherwise the MRP vs selling gap. */
+export const getMedicineDiscountPercent = (medicine, mrp, selling) => {
+  const api = Number(medicine?.discount ?? medicine?.discount_percent);
+  if (Number.isFinite(api) && api > 0) return api;
+  if (mrp != null && selling != null && mrp > selling && mrp > 0) {
+    return Math.round(((mrp - selling) / mrp) * 10000) / 100;
+  }
+  return 0;
+};
+
+export const formatDiscountOff = (value) => {
+  const pct = Number(value);
+  if (!Number.isFinite(pct) || pct <= 0) return '';
+  const rounded = Math.round(pct * 100) / 100;
+  return `${rounded}% off`;
+};
+
 /** "10 tablets" / "2" / 2 becomes 2; missing becomes 1. */
 export const getMedicineQuantity = (medicine) => {
   const label = resolveMedicineQuantityLabel(medicine);
