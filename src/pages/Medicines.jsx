@@ -6,8 +6,8 @@ import FilterRatingChoices from '../components/FilterRatingChoices';
 import AppShell from '../components/AppShell';
 import ProductCard from '../components/ProductCard';
 import CartAddButton from '../components/CartAddButton';
-import { DietPlanCard, SectionHead, ViewAll } from '../components/ServiceHome';
-import { DoctorRailHeader } from '../components/HomeSections';
+import { DietPlanCard, SectionHead, ViewAllRow } from '../components/ServiceHome';
+import { DoctorRailHeader, ViewAllRow as HomeViewAllRow } from '../components/HomeSections';
 import {
   mapProductCategory,
   normalizeApiList,
@@ -328,16 +328,6 @@ export default function Medicines() {
                     id="med-all"
                     title={catalogTitle}
                     description={catalogText}
-                    action={
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => openCategoryBrowse({ name: T.allMedicines })}
-                        trailingIcon={<ArrowRight size={16} aria-hidden />}
-                      >
-                        {T.viewAll}
-                      </Button>
-                    }
                   />
                   <div className="st-catalog">
                     <nav className="st-cat-col" aria-labelledby="med-cats-title">
@@ -484,6 +474,16 @@ export default function Medicines() {
                       ) : null}
                     </div>
                   </div>
+                  <div className="am-view-all-row">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => openCategoryBrowse({ name: T.allMedicines })}
+                      trailingIcon={<ArrowRight size={16} aria-hidden />}
+                    >
+                      {T.viewAll}
+                    </Button>
+                  </div>
                 </section>
               </div>
 
@@ -494,7 +494,6 @@ export default function Medicines() {
                       id="med-recent"
                       title="Recent orders"
                       description="Medicines you ordered recently."
-                      action={<ViewAll label="Recent orders" onClick={() => navigate('/profile/orders')} />}
                     />
                     {ordersLoading && recent.length === 0 ? (
                       <RailSkeleton count={4} size="product" />
@@ -537,6 +536,7 @@ export default function Medicines() {
                         ))}
                       </Rail>
                     )}
+                    <ViewAllRow label="Recent orders" onClick={() => navigate('/profile/orders')} />
                   </Reveal>
                 </div>
               ) : null}
@@ -547,11 +547,6 @@ export default function Medicines() {
                     id="med-concerns"
                     title={H.concernsTitle}
                     description="Shop remedies for the concern you want to improve."
-                    action={
-                      concerns.length > 1 ? (
-                        <ViewAll label={H.concernsTitle} onClick={showAllMedicines} />
-                      ) : null
-                    }
                   />
                   <ConcernCarousel label={H.concernsTitle}>
                     {concerns.map((item) => (
@@ -568,6 +563,9 @@ export default function Medicines() {
                       />
                     ))}
                   </ConcernCarousel>
+                  {concerns.length > 1 ? (
+                    <ViewAllRow label={H.concernsTitle} onClick={showAllMedicines} />
+                  ) : null}
                 </Reveal>
               ) : null}
 
@@ -577,7 +575,6 @@ export default function Medicines() {
                     id="med-brands"
                     title={H.brandsTitle}
                     description={H.brandsText}
-                    onViewAll={() => navigate('/products/category?mode=both&name=Brands')}
                   />
                   <ConcernCarousel label={H.brandsTitle}>
                     {brands.map((item) => (
@@ -597,6 +594,10 @@ export default function Medicines() {
                       />
                     ))}
                   </ConcernCarousel>
+                  <HomeViewAllRow
+                    label={H.brandsTitle}
+                    onClick={() => navigate('/products/category?mode=both&name=Brands')}
+                  />
                 </Reveal>
               ) : null}
 

@@ -80,13 +80,7 @@ export default function MultipleDoctorSlip({
       <section className="am-slip-panel am-slip-panel--register" aria-labelledby="slip-recent-heading">
         <div className="am-slip-panel__head">
           <h2 id="slip-recent-heading">All listed visits</h2>
-          {showViewAll ? (
-            <button type="button" className="am-slip-panel__link" onClick={onViewAll}>
-              View all {consultations.length}
-            </button>
-          ) : (
-            <span className="am-slip-panel__badge">{previewList.length}</span>
-          )}
+          <span className="am-slip-panel__badge">{previewList.length}</span>
         </div>
         <ConsultationTimeline
           consultations={previewList}
@@ -94,6 +88,13 @@ export default function MultipleDoctorSlip({
           onOpen={onOpen}
           onPrescription={onPrescription}
         />
+        {showViewAll ? (
+          <div className="am-view-all-row">
+            <button type="button" className="am-slip-panel__link" onClick={onViewAll}>
+              View all {consultations.length}
+            </button>
+          </div>
+        ) : null}
       </section>
 
       {regimen.length > 0 ? (

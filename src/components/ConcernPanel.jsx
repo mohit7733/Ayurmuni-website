@@ -35,20 +35,6 @@ export default function ConcernPanel({
         eyebrow={eyebrow}
         title={title}
         description={description}
-        action={
-          showAction ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="cn-head__link"
-              onClick={onViewAll}
-              trailingIcon={<ArrowRight size={16} aria-hidden />}
-            >
-              {T.viewAll}
-              <span className="am-sr-only"> {title}</span>
-            </Button>
-          ) : null
-        }
       />
       {loading ? (
         <SectionHold label={`Loading ${title}`} minHeight={150} variant={loadingVariant} />
@@ -63,6 +49,20 @@ export default function ConcernPanel({
       ) : (
         children
       )}
+      {showAction ? (
+        <div className="am-view-all-row">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="cn-head__link"
+            onClick={onViewAll}
+            trailingIcon={<ArrowRight size={16} aria-hidden />}
+          >
+            {T.viewAll}
+            <span className="am-sr-only"> {title}</span>
+          </Button>
+        </div>
+      ) : null}
     </section>
   );
 }

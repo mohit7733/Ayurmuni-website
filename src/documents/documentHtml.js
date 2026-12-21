@@ -172,7 +172,7 @@ export const renderDocumentHtml = (input, title = 'Document') => {
 ${masthead}
 <div class="doc-row">${partyBlock(input.from, invoice)}${partyBlock(input.billTo, invoice)}${hasShip ? partyBlock(input.shipTo, invoice) : ''}</div>
 <div class="doc-row">${metaRow}</div>
-<table class="doc-table"><colgroup>${widths.map((w) => `<col style="width:${w}%">`).join('')}</colgroup>
+${input.tableTitle ? `<h2 class="doc-tax__title">${escapeHtml(input.tableTitle)}</h2>` : ''}<table class="doc-table"><colgroup>${widths.map((w) => `<col style="width:${w}%">`).join('')}</colgroup>
 <thead><tr>${columns
     .map((head, index) => {
       const numeric = customColumns ? Boolean(customColumns[index]?.numeric) : index >= 2;

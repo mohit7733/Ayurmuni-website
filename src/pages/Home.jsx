@@ -48,7 +48,7 @@ import ComingSoonLayer from '../components/ComingSoonSection';
 import DummyOfferCard from '../components/DummyOfferCard';
 import ProductCard from '../components/ProductCard';
 import OurDoctorCard from '../components/OurDoctorCard';
-import { DoctorRailHeader, ViewAll } from '../components/HomeSections';
+import { DoctorRailHeader, ViewAllRow } from '../components/HomeSections';
 import {
   featureForServiceKey,
   isFeatureComingSoon,
@@ -982,7 +982,6 @@ export default function Home() {
                   className="hm-concerns-head hm-doctor-head"
                   title={T.concernsTitle}
                   description={T.concernsText}
-                  action={healthConcerns.length > 1 ? <ViewAll plain label={T.concernsTitle} onClick={() => navigate('/consult')} /> : null}
                 />
                 <ConcernCarousel label={T.concernsTitle} marquee>
                   {healthConcerns.map((item) => (
@@ -1000,6 +999,9 @@ export default function Home() {
                     />
                   ))}
                 </ConcernCarousel>
+                {healthConcerns.length > 1 ? (
+                  <ViewAllRow label={T.concernsTitle} onClick={() => navigate('/consult')} />
+                ) : null}
               </Reveal>
             ) : null}
           </LazyBlock>
@@ -1013,7 +1015,6 @@ export default function Home() {
                   id="hm-odocs-title"
                   title="Our doctors"
                   description="Certified Ayurvedic experts, ready to consult."
-                  action={<ViewAll label="Our doctors" onClick={() => navigate('/consult/doctors')} />}
                 />
                 <Rail label="Our doctors" auto interval={3200} controls>
                   {ourDoctors.map((item, index) => {
@@ -1029,6 +1030,7 @@ export default function Home() {
                     );
                   })}
                 </Rail>
+                <ViewAllRow label="Our doctors" onClick={() => navigate('/consult/doctors')} />
               </Reveal>
             ) : null}
           </LazyBlock>
@@ -1041,7 +1043,6 @@ export default function Home() {
                     id="hm-brands-title"
                     title={T.brandsTitle}
                     description={T.brandsText}
-                    onViewAll={() => navigate('/products/category?mode=both&name=Brands')}
                   />
                   <ConcernCarousel label={T.brandsTitle}>
                     {brands.map((item) => (
@@ -1061,6 +1062,10 @@ export default function Home() {
                       />
                     ))}
                   </ConcernCarousel>
+                  <ViewAllRow
+                    label={T.brandsTitle}
+                    onClick={() => navigate('/products/category?mode=both&name=Brands')}
+                  />
                 </Reveal>
               </ComingSoonLayer>
             ) : null}
@@ -1075,9 +1080,9 @@ export default function Home() {
                     <DoctorRailHeader
                       title={T.visitedTitle}
                       description={T.visitedText}
-                      onViewAll={() => navigate('/consult')}
                     />
                     <SectionHold label={T.visitedTitle} minHeight={120} variant="list" count={3} />
+                    <ViewAllRow label={T.visitedTitle} onClick={() => navigate('/consult')} />
                   </section>
                 ) : null}
 
@@ -1088,13 +1093,13 @@ export default function Home() {
                       title={T.visitedTitle}
                       description={T.visitedText}
                       // reserveEyebrow={splitDoctorRow}
-                      onViewAll={() => navigate('/consult')}
                     />
                     <VisitedDoctorList
                       items={recentDoctors}
                       label={T.visitedTitle}
                       fallbackSpeciality={T.ayurvedicDoctor}
                     />
+                    <ViewAllRow label={T.visitedTitle} onClick={() => navigate('/consult')} />
                   </Reveal>
                 ) : null}
 
@@ -1103,9 +1108,9 @@ export default function Home() {
                     <DoctorRailHeader
                       title="Our Doctors"
                       description={T.doctorsText}
-                      onViewAll={() => navigate('/consult/doctors')}
                     />
                     <SectionHold label="Our Doctors" minHeight={120} variant="list" count={3} />
+                    <ViewAllRow label="Our Doctors" onClick={() => navigate('/consult/doctors')} />
                   </section>
                 ) : null}
 
@@ -1115,9 +1120,9 @@ export default function Home() {
                       id="hm-doctors-title"
                       title="Our Doctors"
                       description={T.doctorsText}
-                      onViewAll={() => navigate('/consult/doctors')}
                     />
                     <DoctorTable items={suggestedDoctors} label="Our Doctors" />
+                    <ViewAllRow label="Our Doctors" onClick={() => navigate('/consult/doctors')} />
                   </Reveal>
                 ) : null}
               </div>
@@ -1131,7 +1136,6 @@ export default function Home() {
                   id="hm-packages-title"
                   className="hm-doctor-head"
                   title={T.packagesTitle}
-                  action={<ViewAll plain label={T.packagesTitle} onClick={() => navigate('/packages')} />}
                 />
                 <div className="hm-plan-band">
                   <p className="hm-plan-band__tag">
@@ -1151,6 +1155,7 @@ export default function Home() {
                     ))}
                   </Rail>
                 </div>
+                <ViewAllRow label={T.packagesTitle} onClick={() => navigate('/packages')} />
               </Reveal>
             </ComingSoonLayer>
           ) : null}
@@ -1169,9 +1174,9 @@ export default function Home() {
                       id={`hm-panel-${panel.key}`}
                       title={panel.title}
                       description={panel.description}
-                      onViewAll={() => navigate(panel.to)}
                     />
                     {renderProductRail(panel.items, panel.title, true)}
+                    <ViewAllRow label={panel.title} onClick={() => navigate(panel.to)} />
                   </Reveal>
                 ))}
               </div>
@@ -1201,7 +1206,6 @@ export default function Home() {
                           </h2>
                           <p className="hm-well__text">{T.dietText}</p>
                         </div>
-                        <ViewAll label={T.dietTitle} onClick={() => navigate('/diet?view=all')} />
                       </div>
                       <Rail label={T.dietTitle} auto controls className="hm-diet-rail">
                         {dietProducts.filter((d, i, all) => all.findIndex((x) => x.id === d.id) === i).map((item) => (
@@ -1213,6 +1217,7 @@ export default function Home() {
                           </RailItem>
                         ))}
                       </Rail>
+                      <ViewAllRow label={T.dietTitle} onClick={() => navigate('/diet?view=all')} />
                     </Reveal>
                   </ComingSoonLayer>
                 ) : null}
@@ -1226,9 +1231,6 @@ export default function Home() {
                           </h2>
                           <p className="hm-well__text">{T.yogaText}</p>
                         </div>
-                        {yogaSessions.length > 1 ? (
-                          <ViewAll label={T.yogaTitle} onClick={() => navigate('/yoga')} />
-                        ) : null}
                       </div>
                       <Rail label={T.yogaTitle} auto interval={3000} motionOverride controls className="hm-yoga-rail">
                         {yogaSessions.map((item) => (
@@ -1240,6 +1242,9 @@ export default function Home() {
                           </RailItem>
                         ))}
                       </Rail>
+                      {yogaSessions.length > 1 ? (
+                        <ViewAllRow label={T.yogaTitle} onClick={() => navigate('/yoga')} />
+                      ) : null}
                     </Reveal>
                   </ComingSoonLayer>
                 ) : null}
@@ -1256,7 +1261,6 @@ export default function Home() {
               eyebrow={T.labEyebrow}
               title={T.labTitle}
               description={T.labText}
-              action={<ViewAll label={T.labTitle} onClick={() => navigate('/labs')} />}
             />
             <LabHomeBanner
               title={T.labBannerTitle}
@@ -1270,6 +1274,7 @@ export default function Home() {
                 </RailItem>
               ))}
             </Rail>
+            <ViewAllRow label={T.labTitle} onClick={() => navigate('/labs')} />
           </Reveal>
 
           <Reveal as="section" className="hm-section hm-panel" aria-labelledby="hm-panchakarma-title">
@@ -1278,7 +1283,6 @@ export default function Home() {
               eyebrow={T.panchakarmaEyebrow}
               title={T.panchakarmaTitle}
               description={T.panchakarmaText}
-              action={<ViewAll label={T.panchakarmaTitle} onClick={() => navigate('/panchakarma')} />}
             />
             <Rail label={T.panchakarmaTitle}>
               {DUMMY_PANCHAKARMA.map((item) => (
@@ -1287,6 +1291,7 @@ export default function Home() {
                 </RailItem>
               ))}
             </Rail>
+            <ViewAllRow label={T.panchakarmaTitle} onClick={() => navigate('/panchakarma')} />
           </Reveal> */}
 
           {!loading && allSectionsDone && !hasAnyContent ? (

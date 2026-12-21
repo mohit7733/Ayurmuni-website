@@ -63,7 +63,7 @@
   }
 
   /* ---- Inline text buttons: invisible vertical hit padding ---- */
-  .hm-doctor-head__link,
+  .hm-doctor-head .hm-doctor-head__link,
   .onboard-terms button,
   .au-terms__link {
     min-height: 44px !important;
@@ -71,7 +71,14 @@
     margin-block: -13px !important;
     box-sizing: border-box;
   }
-  .hm-doctor-head__link { min-height: 44px !important; }
+  .am-view-all-row .hm-doctor-head__link,
+  .am-view-all-row .am-btn,
+  .am-view-all-row .text-back,
+  .am-view-all-row .am-slip-panel__link {
+    min-height: 32px !important;
+    padding: 4px 14px !important;
+    margin-block: 0 !important;
+  }
 
   /* ---- Inputs: field wrappers already 44px; make the input fill them ---- */
   .ci-search input,

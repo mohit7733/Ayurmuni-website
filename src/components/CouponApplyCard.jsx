@@ -95,9 +95,6 @@ export default function CouponApplyCard({
                 : 'Enter a code or browse offers'}
           </p>
         </div>
-        <button type="button" className="text-back" onClick={() => setSheetOpen(true)}>
-          View all
-        </button>
       </header>
 
       {applied ? (
@@ -150,6 +147,12 @@ export default function CouponApplyCard({
           ))}
         </>
       )}
+
+      <div className="am-view-all-row">
+        <button type="button" className="text-back" onClick={() => setSheetOpen(true)}>
+          View all
+        </button>
+      </div>
 
       {sheetOpen ? (
         <div className="web-modal" role="dialog" onClick={() => setSheetOpen(false)}>

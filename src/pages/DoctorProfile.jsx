@@ -478,25 +478,6 @@ export default function DoctorProfile() {
             id="dp-reviews"
             title={T.ratingsTitle}
             icon={Star}
-            action={
-              reviews.length > 0 ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() =>
-                    navigate('/reviews', {
-                      state: {
-                        entityType: 'doctor',
-                        doctorId: id,
-                        reviews,
-                      },
-                    })
-                  }
-                >
-                  {T.viewAllReviews}
-                </Button>
-              ) : null
-            }
           >
             {ratingValue ? (
               <RatingSummary
@@ -551,6 +532,25 @@ export default function DoctorProfile() {
             ) : (
               <EmptyState compact title={T.noReviews} description={T.noReviewsText} />
             )}
+            {reviews.length > 0 ? (
+              <div className="am-view-all-row">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() =>
+                    navigate('/reviews', {
+                      state: {
+                        entityType: 'doctor',
+                        doctorId: id,
+                        reviews,
+                      },
+                    })
+                  }
+                >
+                  {T.viewAllReviews}
+                </Button>
+              </div>
+            ) : null}
           </DetailCard>
 
         </DetailLayout>

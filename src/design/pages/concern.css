@@ -27,7 +27,7 @@
   color: var(--am-text);
 }
 
-/* Compact header: title + muted description stacked, View all on the right */
+/* Compact header: title + muted description stacked. View all sits under the rail. */
 .cn-panel .cn-head {
   align-items: center;
   margin-bottom: var(--am-space-3);

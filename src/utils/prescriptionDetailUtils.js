@@ -543,9 +543,14 @@ export const getAllergiesList = (prescription) => {
 export const getPastIllnessText = (prescription) =>
   getClinicalText(
     prescription?.history_of_past_illness ||
+      prescription?.history_of_past_illnesses ||
       prescription?.past_illness ||
+      prescription?.past_illness_history ||
       prescription?.past_medical_history ||
-      prescription?.medical_history,
+      prescription?.medical_history ||
+      prescription?.hopi ||
+      prescription?.clinical_findings?.history_of_past_illness ||
+      prescription?.clinical_findings?.past_illness,
   );
 
 export const getFamilyHistoryText = (prescription) =>
@@ -596,7 +601,9 @@ export const getSymptomDescription = (prescription) =>
     prescription?.symptom_description ||
       prescription?.symptoms ||
       prescription?.chief_complaint ||
-      prescription?.presenting_complaint,
+      prescription?.presenting_complaint ||
+      prescription?.clinical_findings?.chief_complaint ||
+      prescription?.clinical_findings?.symptom_description,
   );
 
 export const getFollowUpInfo = (prescription, appointment) => {
@@ -708,7 +715,7 @@ export const buildPrescriptionDownloadText = (data) => {
   const familyHistory = getFamilyHistoryText(prescription);
   const personalHistory = getPersonalHistoryLines(prescription);
   const gynaecological = getGynaecologicalLines(prescription);
-  const clinical = getClinicalAdvisory(prescription);
+  const advisory = getClinicalAdvisory(prescription);
   const diagnosis = getDiagnosisText(prescription);
 
   const sections = [
@@ -723,15 +730,19 @@ export const buildPrescriptionDownloadText = (data) => {
     '----------------------------------------',
     '',
   ];
-  if (symptoms) sections.push('Symptoms', `  ${symptoms}`, '');
-  if (diagnosis) sections.push('Diagnosis', `  ${diagnosis}`, '');
-  if (pastIllness) sections.push('History of past illness', `  ${pastIllness}`, '');
-  if (allergies.length) sections.push(...lineList('Allergies', allergies));
-  if (familyHistory) sections.push('Family history', `  ${familyHistory}`, '');
-  sections.push(...lineList('Personal history', personalHistory));
-  sections.push(...lineList('Gynaecological history', gynaecological));
+  const clinical = [
+    symptoms ? `  Chief Complaint: ${symptoms}` : '',
+    ...allergies.map((item) => `  Allergies: ${item}`),
+    pastIllness ? `  Past Illness: ${pastIllness}` : '',
+    familyHistory ? `  Family History: ${familyHistory}` : '',
+    ...personalHistory.map((item) => `  Personal History: ${item}`),
+    ...gynaecological.map((item) => `  Gynaecological History: ${item}`),
+    advisory ? `  ${advisory}` : '',
+  ].filter(Boolean);
+  if (clinical.length) sections.push('Clinical Findings', ...clinical, '');
+  if (diagnosis) sections.push('Diagnosis & Advice', `  ${diagnosis}`, '');
   if (medicines.length) {
-    sections.push('Medicines');
+    sections.push('Prescribed Medicines');
     medicines.forEach((med, i) => sections.push(medicineLine(med, i)));
     const total = medicines.reduce((sum, med) => {
       const unit = getMedicineUnitPrice(med);
@@ -741,18 +752,14 @@ export const buildPrescriptionDownloadText = (data) => {
     if (totalLabel) sections.push(`  Total amount: Rs ${totalLabel}`);
     sections.push('');
   }
-  sections.push(...lineList("Do's", dos));
-  sections.push(...lineList("Don'ts", donts));
-  sections.push(...lineList('Diet advice', diets));
-  if (dietPlans.length) {
-    sections.push(
-      ...lineList(
-        'Recommended diet plans',
-        dietPlans.map((d) => String(d?.name || d?.title || d?.diet_name || d).trim()).filter(Boolean),
-      ),
-    );
-  }
-  sections.push(...lineList('Advice / suggestions', suggestions));
+  const dietLines = [
+    ...dietPlans.map((d) => String(d?.name || d?.title || d?.diet_name || d).trim()).filter(Boolean),
+    ...diets,
+  ];
+  sections.push(...lineList('Recommended Diet', dietLines));
+  const lifestyle = [...dos.map((item) => `Do's: ${item}`), ...donts.map((item) => `Don'ts: ${item}`)];
+  sections.push(...lineList('Lifestyle Guidelines', lifestyle));
+  sections.push(...lineList('Additional Instructions', suggestions));
   if (followUp.hasContent) {
     sections.push('Follow-up');
     if (followUp.dateLabel) sections.push(`  Date: ${followUp.dateLabel}`);

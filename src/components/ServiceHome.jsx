@@ -19,6 +19,15 @@ export function ViewAll({ onClick, label }) {
   );
 }
 
+export function ViewAllRow({ onClick, label }) {
+  if (!onClick) return null;
+  return (
+    <div className="am-view-all-row">
+      <ViewAll onClick={onClick} label={label} />
+    </div>
+  );
+}
+
 export function SectionHead({ id, eyebrow, title, description, action }) {
   const descIsPlain =
     description == null ||
