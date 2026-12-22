@@ -1440,6 +1440,11 @@
   align-items: center;
 }
 
+.rx-screen__diets button > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
 .rx-screen__meds button:disabled { cursor: default; }
 
 .rx-screen__med-photo {
@@ -1592,6 +1597,8 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  margin-left: auto;
+  flex: none;
   color: #0d614e;
   font-size: 12px;
   font-style: normal;

@@ -1246,7 +1246,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  margin-top: 2px;
+  margin-top: 4px;
   margin-bottom: 0;
 }
 :is(section, .hm-panel, .hm-well, .hm-products, .cn-panel, .st-section, .st-panel, .dx-card, .coupon-card, .am-slip-panel):has(> .am-view-all-row) {
@@ -1257,16 +1257,28 @@
 .am-view-all-row > .am-slip-panel__link,
 .am-view-all-row .hm-doctor-head__link.am-btn,
 .am-view-all-row .cn-head__link.am-btn {
-  min-height: 32px;
-  height: auto;
-  padding: 4px 14px;
-  border: 1px solid #115443;
-  border-radius: 999px;
-  background: #f3faf7;
-  box-shadow: none;
-  color: #115443;
-  font-weight: 600;
-  text-decoration: none;
+  position: relative;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  box-sizing: border-box !important;
+  min-height: 28px !important;
+  height: 28px !important;
+  min-width: 0 !important;
+  padding: 0 11px 0 12px !important;
+  border: 1px solid rgba(13, 97, 78, 0.28) !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #ffffff 0%, #f4faf7 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 1px 1px rgba(10, 40, 32, 0.04) !important;
+  color: #0d614e !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em !important;
+  line-height: 1 !important;
+  text-decoration: none !important;
   transition:
     background-color 180ms ease,
     color 180ms ease,
@@ -1274,34 +1286,49 @@
     transform 180ms ease,
     box-shadow 180ms ease;
 }
+/* Keep a 44px tap area while the pill itself stays short. */
+.am-view-all-row > .am-btn::after,
+.am-view-all-row > .text-back::after,
+.am-view-all-row > .am-slip-panel__link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+}
 .am-view-all-row > .am-btn:hover:not(:disabled),
 .am-view-all-row > .text-back:hover:not(:disabled),
 .am-view-all-row > .am-slip-panel__link:hover:not(:disabled),
 .am-view-all-row .hm-doctor-head__link.am-btn:hover:not(:disabled),
 .am-view-all-row .cn-head__link.am-btn:hover:not(:disabled) {
-  background: #115443;
-  border-color: #115443;
-  color: #fff;
-  box-shadow: 0 6px 14px rgba(17, 84, 67, 0.18);
+  background: #0d614e !important;
+  border-color: #0d614e !important;
+  color: #fff !important;
+  box-shadow: 0 4px 10px rgba(13, 97, 78, 0.16) !important;
   transform: translateY(-1px);
 }
 .am-view-all-row > .am-btn:active:not(:disabled),
 .am-view-all-row > .text-back:active:not(:disabled),
 .am-view-all-row > .am-slip-panel__link:active:not(:disabled) {
   transform: translateY(0) scale(0.98);
-  box-shadow: none;
+  box-shadow: none !important;
 }
 .am-view-all-row svg {
+  width: 13px !important;
+  height: 13px !important;
+  flex: none;
   transition: transform 180ms ease;
 }
 .am-view-all-row > .am-btn:hover:not(:disabled) svg,
 .am-view-all-row > .text-back:hover:not(:disabled) svg {
-  transform: translateX(3px);
+  transform: translateX(2px);
 }
 .am-view-all-row > .am-btn:focus-visible,
 .am-view-all-row > .text-back:focus-visible,
 .am-view-all-row > .am-slip-panel__link:focus-visible {
-  outline: 2px solid #115443;
+  outline: 2px solid #0d614e;
   outline-offset: 2px;
 }
 @media (prefers-reduced-motion: reduce) {

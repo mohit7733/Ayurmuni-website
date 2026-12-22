@@ -93,6 +93,18 @@ describe('document html', () => {
     expect(
       consultationInvoiceDate({
         date: '07-Dec-2026',
+        paid_at: '2026-11-21T08:30:00.000Z',
+      }),
+    ).toBe('2026-11-21T08:30:00.000Z');
+    expect(
+      consultationInvoiceDate({
+        date: '07-Dec-2026',
+        payment: { history: [{ status: 'paid', at: '2026-11-22T08:30:00.000Z' }] },
+      }),
+    ).toBe('2026-11-22T08:30:00.000Z');
+    expect(
+      consultationInvoiceDate({
+        date: '07-Dec-2026',
         package: { booked_at: '2026-11-02T04:00:00.000Z' },
       }),
     ).toBe('2026-11-02T04:00:00.000Z');

@@ -100,7 +100,9 @@ export const consultationInvoiceDate = (receipt) => {
     const found = dateOn(node);
     if (found) return found;
   }
-  return '';
+  const history = Array.isArray(payment?.history) ? payment.history : [];
+  const paidStep = history.find((row) => String(row?.status || '').toLowerCase() === 'paid') || history[0];
+  return dateOn(paidStep, ['paid_at', 'at', 'created_at']);
 };
 
 export const money = (value) => {

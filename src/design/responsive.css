@@ -75,8 +75,10 @@
   .am-view-all-row .am-btn,
   .am-view-all-row .text-back,
   .am-view-all-row .am-slip-panel__link {
-    min-height: 32px !important;
-    padding: 4px 14px !important;
+    min-height: 28px !important;
+    height: 28px !important;
+    min-width: 0 !important;
+    padding: 0 11px 0 12px !important;
     margin-block: 0 !important;
   }
 
