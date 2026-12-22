@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import PolicyContent from "../components/PolicyContent";
 import PageHeader from "../components/PageHeader";
 import { showSuccessToast } from "../config/key";
@@ -16,14 +16,24 @@ import {
   SectionHold,
 } from "../components/ui";
 import { STATIC_COPY as T } from "../content/static";
+import {
+  POLICY_HUB_PATH,
+  canonicalPolicySlug,
+  canonicalPolicyType,
+  findPolicyEntry,
+  policyTypeForSlug,
+} from "../content/policyRoutes";
 import "../design/pages/static.css";
 import "../design/pages/policy-detail.css";
 
 export default function PolicyDetail() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { policySlug } = useParams();
   const params = location.state || {};
-  const policyType = params.policyType;
+  const slugType = policyTypeForSlug(policySlug);
+  const policyType = slugType || canonicalPolicyType(params.policyType);
+  const canonicalSlug = policySlug ? canonicalPolicySlug(policySlug) : "";
   // App publicView: logged-out visitors read the public legal set and never see Accept.
   const publicView = params.publicView === true || !readAuthenticated();
   const requireAccept =
@@ -39,27 +49,35 @@ export default function PolicyDetail() {
     params.title ||
     policy?.title ||
     policy?.name ||
-    (policyType === "terms_of_service"
+    (policyType === "terms_and_conditions"
       ? "Terms of Use"
       : policyType === "privacy_policy"
         ? "Privacy Policy"
         : "Legal Policy");
 
   const load = useCallback(async () => {
+    if (!policyType) {
+      setLoading(false);
+      setError("This policy is not available.");
+      setPolicy(null);
+      setPolicyEntry(null);
+      return;
+    }
     try {
+      setLoading(true);
       setError(null);
       const res = await getPoliciesForViewer(policyType);
       if (res?.success === false) {
-        setError(res?.message || "Unable to load this policy right now.");
+        setError("This policy is not available.");
         setPolicy(null);
         setPolicyEntry(null);
         return;
       }
       const list = getPoliciesList(res);
-      const entry = list[0];
+      const entry = findPolicyEntry(list, policyType);
       const doc = entry?.policy ?? entry ?? null;
       if (!doc) {
-        setError("Unable to load this policy right now.");
+        setError("This policy is not available.");
         setPolicy(null);
         setPolicyEntry(null);
         return;
@@ -78,6 +96,16 @@ export default function PolicyDetail() {
     load();
   }, [load]);
 
+  useEffect(() => {
+    const title = policy?.title || policy?.name;
+    if (!title) return undefined;
+    const previous = document.title;
+    document.title = `${title} | Ayurmuni`;
+    return () => {
+      document.title = previous;
+    };
+  }, [policy]);
+
   const handleBack = () => {
     if (window.history.length > 1) {
       navigate(-1);
@@ -87,7 +115,7 @@ export default function PolicyDetail() {
       navigate("/access-mode");
       return;
     }
-    navigate("/onboarding");
+    navigate(POLICY_HUB_PATH);
   };
 
   const handleAccept = async () => {
@@ -113,6 +141,16 @@ export default function PolicyDetail() {
       setAccepting(false);
     }
   };
+
+  if (policySlug && canonicalSlug && policySlug !== canonicalSlug) {
+    return (
+      <Navigate
+        to={`/policies/${canonicalSlug}`}
+        replace
+        state={location.state}
+      />
+    );
+  }
 
   return (
     <section

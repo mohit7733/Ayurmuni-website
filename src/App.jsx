@@ -35,6 +35,7 @@ const OtpVerify = loadPage(() => import("./pages/OtpVerify"));
 const AccessMode = loadPage(() => import("./pages/AccessMode"));
 const Onboarding = loadPage(() => import("./pages/Onboarding"));
 const PolicyDetail = loadPage(() => import("./pages/LegalDetail"));
+const PolicyRedirect = loadPage(() => import("./pages/PolicyRedirect"));
 const PolicyAccept = loadPage(() => import("./pages/LegalAccept"));
 const AssessmentType = loadPage(() => import("./pages/AssessmentType"));
 const Questionnaire = loadPage(() => import("./pages/Questionnaire"));
@@ -347,7 +348,9 @@ export default function App() {
                     <Route path="/access-mode" element={<AccessModePage />} />
                     <Route path="/onboarding" element={<OnboardingPage />} />
                     <Route path="/policy-accept" element={<PolicyAcceptPage />} />
-                    <Route path="/policy-detail" element={<PolicyDetailPage />} />
+                    <Route path="/policies/:policySlug" element={<PolicyDetailPage />} />
+                    <Route path="/policies" element={<Navigate to="/profile/legal-policies" replace />} />
+                    <Route path="/policy-detail" element={<PolicyRedirect />} />
                     <Route path="/terms" element={<TermsCondition />} />
                     <Route path="/app/privacy-policy" element={<PlayPrivacyPolicy />} />
                     <Route path="/app/privacy-policy/" element={<PlayPrivacyPolicy />} />

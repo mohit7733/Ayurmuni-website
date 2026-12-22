@@ -1199,7 +1199,7 @@
   .au-policy { width: auto; margin: 12px; }
 }
 .au-policy__list { display: flex; flex-direction: column; }
-.au-policy__row { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.au-policy__row { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: transparent; text-align: left; cursor: pointer; color: inherit; text-decoration: none; }
 .au-policy__icon { display: inline-grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 10px; }
 .au-policy__text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
 .au-policy__text small { color: #6b7a75; font-size: 12px; }

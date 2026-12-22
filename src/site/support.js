@@ -38,14 +38,12 @@ export const CONTACT_LEGAL_LINKS = [
   {
     id: 'terms',
     label: 'Terms of Use',
-    to: '/policy-detail',
-    state: { policyType: 'terms_of_service', title: 'Terms of Use' },
+    to: '/policies/terms-policy',
   },
   {
     id: 'privacy',
     label: 'Privacy Policy',
-    to: '/policy-detail',
-    state: { policyType: 'privacy_policy', title: 'Privacy Policy' },
+    to: '/policies/privacy-policy',
   },
   {
     id: 'grievance',

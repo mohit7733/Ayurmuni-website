@@ -66,10 +66,13 @@ export const TAB_ITEMS = [
 ];
 
 export const FOOTER_LEGAL = [
-  // { to: '/about', label: 'About' },
-  // { to: '/contact', label: 'Contact' },
-  // // { to: '/profile/privacy', label: 'Privacy' },
-  // // { to: '/terms', label: 'Terms' },
-  // { to: '/profile/faq', label: 'Help' },
-  // { to: '/profile/legal-policies', label: 'Legal policies' },
+  { to: '/policies/privacy-policy', label: 'Privacy Policy' },
+  { to: '/policies/terms-policy', label: 'Terms' },
+  { to: '/policies/return-policy', label: 'Return Policy' },
+  { to: '/policies/shipping-policy', label: 'Shipping Policy' },
+  { to: '/policies/refund-policy', label: 'Refund Policy' },
+  { to: '/policies/cancellation-policy', label: 'Cancellation Policy' },
+  { to: '/policies/editorial-policy', label: 'Editorial Policy' },
+  { to: '/policies/grievance-policy', label: 'Grievance Policy' },
+  { to: '/policies/account-deletion-policy', label: 'Account Deletion' },
 ];

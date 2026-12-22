@@ -75,15 +75,13 @@ export const STATIC_COPY = {
     {
       title: 'Terms of Use',
       subtitle: 'Rules for using Ayurmuni',
-      to: '/policy-detail',
-      state: { policyType: 'terms_of_service', title: 'Terms of Use' },
+      to: '/policies/terms-policy',
       icon: 'terms',
     },
     {
       title: 'Privacy Policy',
       subtitle: 'How we handle your data',
-      to: '/policy-detail',
-      state: { policyType: 'privacy_policy', title: 'Privacy Policy' },
+      to: '/policies/privacy-policy',
       icon: 'privacy',
     },
     {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { policyPathForType } from '../content/policyRoutes';
 import AppShell from './AppShell';
 import PageHeader from './PageHeader';
 import PolicyHubList from './PolicyHubList';
@@ -46,16 +47,6 @@ export default function PolicyHubPage({
     load();
   }, [load]);
 
-  const openPolicy = (item) => {
-    const policy = getPolicyDoc(item);
-    navigate('/policy-detail', {
-      state: {
-        policyType: policy?.policy_type,
-        title: policy?.title || policy?.name || 'Policy',
-      },
-    });
-  };
-
   return (
     <AppShell tab="profile">
       <section className={`sx-page sx-narrow ${className}`.trim()}>
@@ -72,7 +63,7 @@ export default function PolicyHubPage({
             policies={policies}
             error={error}
             onRetry={load}
-            onOpen={openPolicy}
+            policyHref={(item) => policyPathForType(getPolicyDoc(item)?.policy_type)}
             heading={listHeading}
             description={listDescription}
             note={listNote}

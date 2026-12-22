@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { policyPathForType } from '../content/policyRoutes';
 import { ArrowLeft, Camera, UserRound } from 'lucide-react';
 import { Utils } from '../common/utils';
 import ChangeNumberAction from '../components/auth/ChangeNumberAction';
@@ -267,13 +268,7 @@ export default function Onboarding() {
   };
 
   const openPolicy = (policyType) => {
-    navigate('/policy-detail', {
-      state: {
-        policyType,
-        title:
-          policyType === 'terms_of_service' ? 'Terms of Use' : 'Privacy Policy',
-      },
-    });
+    navigate(policyPathForType(policyType));
   };
 
   return (

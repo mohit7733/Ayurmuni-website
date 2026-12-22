@@ -99,17 +99,26 @@ const formatReviewDate = (value) => {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
-const formatExpiryMonthYear = (value) => {
-  if (!value) return '';
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+/** Use the calendar day from the API value so IST midnight does not shift back a day. */
+const parseExpiryDate = (value) => {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (!raw) return null;
+  const isoDay = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const date = isoDay
+    ? new Date(Date.UTC(Number(isoDay[1]), Number(isoDay[2]) - 1, Number(isoDay[3])))
+    : new Date(raw);
+  return Number.isNaN(date.getTime()) ? null : { date, utc: Boolean(isoDay) };
 };
 
-/** Month + year with comma, e.g. "Dec, 2028" — matches the policy panel mock. */
-const formatExpiryMonthYearLong = (value) => {
-  const short = formatExpiryMonthYear(value);
-  if (!short) return '';
-  return short.replace(/^(\w+)\s+(\d+)$/, '$1, $2');
+const formatExpiryDate = (value, month = 'long') => {
+  const parsed = parseExpiryDate(value);
+  if (!parsed) return '';
+  return parsed.date.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month,
+    year: 'numeric',
+    ...(parsed.utc ? { timeZone: 'UTC' } : {}),
+  });
 };
 
 export default function ProductDetails({ medicine = false } = {}) {
@@ -291,10 +300,16 @@ export default function ProductDetails({ medicine = false } = {}) {
     });
     return bestDisc > 0 ? bestId : null;
   }, [variants]);
+  const compositionText = textOf(product?.compositions);
+  const compositionLabel = medicine ? T.ingredients : T.composition;
+  const expiryRaw = typeof active?.expire_at === 'string' ? active.expire_at : '';
+  const expiryLabel = formatExpiryDate(expiryRaw);
+  const expiryCompact = formatExpiryDate(expiryRaw, 'short');
   const specItems = [
     { label: 'Brand', value: brandName },
     { label: 'Pack size', value: [active?.size || active?.title, active?.weightage].filter(Boolean).join(' ') },
     { label: 'Manufacturer', value: textOf(product?.manufacturer) },
+    { label: T.expiryDate, value: expiryLabel },
     { label: 'Origin', value: textOf(product?.origin) },
     { label: 'Treatment', value: textOf(product?.treatment_type) },
     { label: 'Dosage', value: textOf(product?.dosages) },
@@ -306,12 +321,6 @@ export default function ProductDetails({ medicine = false } = {}) {
       label: T.benefits,
       preview: textOf(product?.benifits || product?.benefits),
       text: textOf(product?.benifits || product?.benefits),
-    },
-    {
-      key: 'composition',
-      label: T.composition,
-      preview: textOf(product?.compositions || product?.ingredients),
-      text: textOf(product?.compositions || product?.ingredients),
     },
     {
       key: 'howToUse',
@@ -328,10 +337,6 @@ export default function ProductDetails({ medicine = false } = {}) {
   ].filter((item) => item.text);
   const returnDays = Number(active?.returnable_days) || 0;
   const isReturnable = Boolean(active?.is_returnable || returnDays > 0);
-  const expiryRaw = active?.expire_at || product?.expire_at;
-  const expiryLabel =
-    formatExpiryMonthYearLong(expiryRaw) || textOf(expiryRaw);
-  const expiryCompact = formatExpiryMonthYear(expiryRaw) || textOf(expiryRaw);
   const codAvailable = Boolean(active?.pay_on_delivery);
   const policyItems = [
     {
@@ -352,7 +357,7 @@ export default function ProductDetails({ medicine = false } = {}) {
       key: 'expiry',
       icon: CalendarDays,
       title: T.policyExpiryTitle(expiryLabel),
-      text: T.policyExpiryText,
+      text: expiryLabel ? T.policyExpiryText : T.policyExpiryMissingText,
     },
     {
       key: 'price',
@@ -388,7 +393,7 @@ export default function ProductDetails({ medicine = false } = {}) {
       key: 'expiry',
       icon: CalendarDays,
       tone: 'rose',
-      label: expiryCompact ? `Expire at ${expiryCompact}` : 'Expire at',
+      label: T.compactExpireAt(expiryCompact),
     },
   ];
   const goBack = () => {
@@ -1018,7 +1023,7 @@ export default function ProductDetails({ medicine = false } = {}) {
           </section>
         ) : null}
 
-        {specItems.length || detailLinks.length ? (
+        {specItems.length || detailLinks.length || compositionText ? (
           <section className="pd-details" aria-label={T.details}>
             <h2 className="pd-details__title">{T.details}</h2>
             <p className="pd-details__sub">
@@ -1035,6 +1040,12 @@ export default function ProductDetails({ medicine = false } = {}) {
                   </div>
                 ))}
               </dl>
+            ) : null}
+            {compositionText ? (
+              <div className="pd-composition">
+                <h3>{compositionLabel}</h3>
+                <p>{compositionText}</p>
+              </div>
             ) : null}
             {detailLinks.length ? (
               <div className="pd-accordion">

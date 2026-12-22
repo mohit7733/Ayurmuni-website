@@ -245,10 +245,34 @@ export const isDietitian = (item) => {
 /** "Dietitian" / "Doctor" - for labels like "About the doctor". */
 export const getDoctorRoleLabel = (item) => (isDietitian(item) ? 'Dietitian' : 'Doctor');
 
+const firstDoctorText = (...values) => {
+  for (const value of values) {
+    const text = String(value ?? '').trim();
+    if (text) return text;
+  }
+  return '';
+};
+
+const doctorYearValue = (value) => {
+  const match = String(value ?? '').match(/(\d+(?:\.\d+)?)/);
+  if (!match) return null;
+  const years = Number(match[1]);
+  return Number.isFinite(years) && years > 0 ? years : null;
+};
+
+/** Years of practice from experience_years, then years_of_practice / ayurveda_practice_years. */
+export const doctorExperienceYears = (item) =>
+  doctorYearValue(item?.experience_years) ??
+  doctorYearValue(item?.years_of_practice) ??
+  doctorYearValue(item?.ayurveda_practice_years) ??
+  doctorYearValue(item?.experience_display) ??
+  doctorYearValue(item?.experience);
+
 export const doctorExperience = (item) => {
+  const years = doctorExperienceYears(item);
+  if (years != null) return `${Math.floor(years)}+ yrs exp`;
   const raw = item?.experience_display || item?.experience_years || item?.experience || '';
-  const match = String(raw).match(/(\d+)/);
-  return match ? `${match[1]}+ yrs exp` : String(raw || '').trim();
+  return String(raw || '').trim();
 };
 
 /** Published global fee when set, otherwise the doctor's own consultation fee. Never a slot amount. */
@@ -257,7 +281,22 @@ export const listedConsultationFee = (doctor) => consultationFeeAmount(doctor);
 export const doctorConsultFee = (item) => consultationFeeAmount(item);
 
 export const doctorQualification = (item) =>
-  String(item?.qualification || item?.designation || item?.degree || '').trim();
+  firstDoctorText(item?.qualification, item?.designation, item?.degree);
+
+export const doctorRegistrationNumber = (item) =>
+  firstDoctorText(item?.registration_number, item?.registrationNumber, item?.ayurvedic_council_id);
+
+export const doctorRegistrationCouncil = (item) =>
+  firstDoctorText(item?.registration_council, item?.registrationCouncil, item?.council);
+
+export const doctorCollege = (item) =>
+  firstDoctorText(
+    item?.college,
+    item?.college_name,
+    item?.institution_name,
+    item?.institution,
+    item?.university,
+  );
 
 /** Always show India — city/state are not displayed for doctors. */
 export const doctorLocation = () => 'India';
@@ -292,12 +331,34 @@ export const resolveDoctorSpecializations = (doctor) => {
     doctor?.specialization_name,
     doctor?.speciality,
     doctor?.specialty,
+    doctor?.specialized_therapies,
   ];
   for (const candidate of candidates) {
     const list = toLabelList(candidate);
     if (list.length) return list;
   }
   return [];
+};
+
+/** Areas of practice from specializations, with specialised therapies as a fallback source. */
+export const resolveDoctorPracticeAreas = (doctor) => {
+  const seen = new Set();
+  const out = [];
+  const push = (value) => {
+    toLabelList(value).forEach((label) => {
+      const key = label.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(label);
+    });
+  };
+  [
+    doctor?.doctor_specialization,
+    doctor?.specializations,
+    doctor?.specialization,
+    doctor?.specialized_therapies,
+  ].forEach(push);
+  return out;
 };
 
 export const resolveDoctorHealthDiseases = (doctor) => toLabelList(doctor?.health_diseases);

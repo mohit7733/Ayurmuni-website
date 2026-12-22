@@ -50,7 +50,7 @@ export function DetailHero({
       {media ? <div className={cx('dx-hero__media', mediaClassName)}>{media}</div> : null}
       <div className="dx-hero__body">
         {avatar ? (
-          <span className="dx-hero__avatar" aria-hidden>
+          <span className="dx-hero__avatar">
             {avatar}
           </span>
         ) : null}

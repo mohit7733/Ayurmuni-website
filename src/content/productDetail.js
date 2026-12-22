@@ -55,6 +55,7 @@ export const PRODUCT_DETAIL_COPY = {
   specifications: 'specifications',
   detailsFallback: 'Key information about this product',
   composition: 'Composition',
+  expiryDate: 'Expiry date',
   safety: 'Safety information',
   productInfo: 'Product information',
   productDescription: 'Product description',
@@ -75,12 +76,12 @@ export const PRODUCT_DETAIL_COPY = {
   policyReturnText: "Easily return the product if you don't need it anymore",
   policyNoReturnTitle: 'Non-returnable',
   policyNoReturnText: 'This product cannot be returned once delivered for hygiene and safety reasons.',
-  policyExpiryTitle: (when) => (when ? `Product expires after ${when}` : 'Check product expiry'),
-  policyExpiryText:
-    'Expiry date may vary by batch. All batches have a 3-month shelf life from the date of dispatch.',
+  policyExpiryTitle: (when) => (when ? `Expires on ${when}` : 'Expiry not listed'),
+  policyExpiryText: 'The expiry date shown is for the selected pack.',
+  policyExpiryMissingText: 'This pack does not list an expiry date.',
   policyPriceTitle: 'Price Info',
   policyPriceText:
-    'MRP may vary by batch. Any additional charges, including packaging, handling, shipping or delivery charges, will be clearly disclosed before purchase.',
-  compactExpireAt: (when) => (when ? `Expire at ${when}` : 'Expire at'),
+    'Any additional charges, including packaging, handling, shipping or delivery charges, will be clearly disclosed before purchase.',
+  compactExpireAt: (when) => (when ? `Expires ${when}` : 'Expiry not listed'),
   compactReturnDays: (days) => `${days}D return`,
 };

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { policyPathForType } from '../content/policyRoutes';
 import { ChevronRight, FileText, Lock, RefreshCw, Shield } from 'lucide-react';
 import { showSuccessToast } from '../config/key';
 import { Utils } from '../common/utils';
@@ -109,16 +110,6 @@ export default function PolicyAccept() {
     }
   };
 
-  const openPolicy = (item) => {
-    const policy = getPolicyDoc(item);
-    navigate('/policy-detail', {
-      state: {
-        policyType: policy?.policy_type,
-        title: policy?.title || policy?.name || 'Policy',
-      },
-    });
-  };
-
   return (
     <section className="au-policy">
       <header>
@@ -151,11 +142,10 @@ export default function PolicyAccept() {
               const updated = isPolicyAccepted(item);
               const Icon = policyIcon(item);
               return (
-                <button
-                  type="button"
+                <Link
                   className="au-policy__row"
                   key={policy?.id || String(index)}
-                  onClick={() => openPolicy(item)}
+                  to={policyPathForType(policy?.policy_type)}
                 >
                   <span className="au-policy__icon" aria-hidden>
                     <Icon size={18} />
@@ -166,7 +156,7 @@ export default function PolicyAccept() {
                     {updated ? <em>{T.policyUpdated}</em> : null}
                   </span>
                   <ChevronRight size={18} aria-hidden />
-                </button>
+                </Link>
               );
             })}
             {!policies.length && !error ? (

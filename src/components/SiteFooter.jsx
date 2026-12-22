@@ -32,6 +32,7 @@ const PUBLIC_FOOTER_LINKS = new Set([
   '/profile/help-center',
   '/profile/legal-policies',
   '/policy-detail',
+  '/policies',
   // Public browse / detail sections (account actions inside them still ask for login).
   '/products',
   '/medicines',

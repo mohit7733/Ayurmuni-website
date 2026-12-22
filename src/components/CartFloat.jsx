@@ -21,6 +21,7 @@ const HIDDEN_PREFIXES = [
   '/prakriti-profile',
   '/complete-details',
   '/policy-detail',
+  '/policies',
   '/network-error',
   '/cart',
   '/checkout',

@@ -1,34 +1,29 @@
-import { useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { STATIC_COPY as T } from '../content/static';
-import '../design/pages/static.css';
+import { Navigate, useLocation } from 'react-router-dom';
+import { policyPathForType } from '../content/policyRoutes';
 
 export default function TermsCondition() {
-  const navigate = useNavigate();
   const location = useLocation();
   const params = location.state || {};
   const agreed = params.agreed;
   const requireAccept = agreed === false;
-  const policyType = params.policyType || (requireAccept ? 'terms_of_service' : 'privacy_policy');
+  const policyType = params.policyType || 'terms_and_conditions';
 
-  useEffect(() => {
-    navigate('/policy-detail', {
-      replace: true,
-      state: {
+  return (
+    <Navigate
+      to={policyPathForType(policyType)}
+      replace
+      state={{
         ...params,
         policyType,
         requireAccept,
         agreed,
         title:
-          policyType === 'terms_of_service'
+          policyType === 'terms_of_service' || policyType === 'terms_and_conditions'
             ? 'Terms & Conditions'
             : policyType === 'privacy_policy'
               ? 'Privacy Policy'
               : params.title,
-      },
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [agreed, navigate, policyType, requireAccept]);
-
-  return <div className="sx-redirect">{T.openingPolicy}</div>;
+      }}
+    />
+  );
 }

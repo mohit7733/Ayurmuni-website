@@ -11,7 +11,7 @@ export const ABOUT = {
     {
       id: 'consult',
       title: 'Online Ayurvedic consultations',
-      text: 'Talk to MD Ayurveda doctors on video, from anywhere in India. Get a diagnosis rooted in Ayurveda and a prescription made for you.',
+      text: 'Talk to qualified Ayurveda doctors on video, from anywhere in India. Get a diagnosis rooted in Ayurveda and a prescription made for you.',
       image: '/images/login/10.webp',
       alt: 'A person on a video call with a doctor',
     },
@@ -63,7 +63,7 @@ export const ABOUT = {
     'Ayurveda has guided health in India for over 5,000 years, and it was always meant to be personal. Two people with the same concern can need very different care. Yet finding a qualified Ayurvedic doctor, getting a plan built for your body and knowing your medicines are genuine has never been simple. Ayurmuni was founded with one idea: make personalised Ayurveda easy to access and easy to trust.',
   todayTitle: 'Where we are today',
   todayText:
-    'Ayurmuni brings MD Ayurveda doctors, certified medicines, diet, yoga and Panchakarma together on one platform. Now live in Delhi NCR, with consultations open across India, and we are just getting started on our mission.',
+    'Ayurmuni brings qualified Ayurveda doctors, certified medicines, diet, yoga and Panchakarma together on one platform. Now live in Delhi NCR, with consultations open across India, and we are just getting started on our mission.',
 
   reachTitle: 'Reach out to us',
   contacts: [

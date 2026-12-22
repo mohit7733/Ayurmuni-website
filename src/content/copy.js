@@ -5,7 +5,7 @@ export const COPY = {
     'Ayurvedic care personalised to your Prakriti, guided by qualified Ayurveda doctors. Consultations, authentic medicines, diet plans and yoga in one place.',
   skipToContent: 'Skip to main content',
   trust: [
-    { id: 'doctors', title: 'MD Ayurveda Doctors', text: 'Postgraduate Ayurveda specialists, on video from anywhere in India' },
+    { id: 'doctors', title: 'Qualified Ayurveda Doctors', text: 'Consult on video from anywhere in India' },
     { id: 'secure', title: 'Certified Ayurvedic Medicine', text: 'From trusted brands' },
     { id: 'authentic', title: '100% Certified Organic Food Brands', text: "Ahara chosen to match your Prakriti and your doctor's plan" },
     { id: 'private', title: 'Same Day Delivery', text: 'In select areas of Delhi NCR' },

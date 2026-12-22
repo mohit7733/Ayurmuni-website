@@ -26,6 +26,7 @@ import {
   DetailPage,
   DetailSkeleton,
   DetailTop,
+  InfoGrid,
   MetaChip,
   StatusPill,
   SummaryRows,
@@ -40,17 +41,21 @@ import { showSuccessToast } from '../config/key';
 import { formatDoctorDisplayName } from '../consult/appointmentUtils';
 import { nameInitial } from '../utils/initials';
 import {
+  doctorCollege,
   doctorConsultFee,
   doctorExperience,
   doctorImage,
   doctorLocation,
   doctorQualification,
   doctorRating,
+  doctorRegistrationCouncil,
+  doctorRegistrationNumber,
   doctorSpeciality,
   formatEarliestDate,
   getDoctorId,
   parseDoctor,
   resolveDoctorHealthDiseases,
+  resolveDoctorPracticeAreas,
   resolveDoctorSpecializations,
   resolveConsultationModes,
   resolveLanguages,
@@ -188,6 +193,10 @@ export default function DoctorProfile() {
   const visibleConditions = showAllConditions ? healthDiseases : healthDiseases.slice(0, 18);
   const hiddenConditions = Math.max(0, healthDiseases.length - 18);
   const qualification = doctorQualification(doctor);
+  const registrationNumber = doctorRegistrationNumber(doctor);
+  const registrationCouncil = doctorRegistrationCouncil(doctor);
+  const college = doctorCollege(doctor);
+  const practiceAreas = useMemo(() => resolveDoctorPracticeAreas(doctor), [doctor]);
   const locationLabel = doctorLocation(doctor);
 
   useEffect(() => {
@@ -210,6 +219,61 @@ export default function DoctorProfile() {
   const displayName = formatDoctorDisplayName(doctorDisplaySafe(doctor));
   const speciality = doctorSpeciality(doctor) || 'Ayurveda';
   const fav = useDoctorFavFlag(doctor || { doctor_id: id });
+
+  useEffect(() => {
+    if (!displayName || displayName === 'Doctor') return undefined;
+    const previous = document.title;
+    document.title = `${displayName}${qualification ? `, ${qualification}` : ''} | Ayurmuni`;
+    return () => {
+      document.title = previous;
+    };
+  }, [displayName, qualification]);
+
+  useEffect(() => {
+    if (!doctor || !id || !displayName || displayName === 'Doctor') return undefined;
+    const script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.setAttribute('data-doctor-profile', id);
+    const schema = {
+      '@context': 'https://schema.org',
+      '@type': 'Physician',
+      name: displayName,
+      url: window.location.href,
+      image: image || undefined,
+      medicalSpecialty: practiceAreas.length ? practiceAreas : speciality,
+      knowsLanguage: languages.length ? languages : undefined,
+      description: about || undefined,
+    };
+    if (registrationNumber) {
+      schema.identifier = {
+        '@type': 'PropertyValue',
+        name: registrationCouncil
+          ? `${T.registrationNumber}, ${registrationCouncil}`
+          : T.registrationNumber,
+        value: registrationNumber,
+      };
+    }
+    if (college) {
+      schema.alumniOf = { '@type': 'CollegeOrUniversity', name: college };
+    }
+    script.textContent = JSON.stringify(schema);
+    document.head.appendChild(script);
+    return () => {
+      script.remove();
+    };
+  }, [
+    about,
+    college,
+    displayName,
+    doctor,
+    id,
+    image,
+    languages,
+    practiceAreas,
+    registrationCouncil,
+    registrationNumber,
+    speciality,
+  ]);
 
   const toggleFav = async () => {
     if (!(await requireAuth('Please login to save favourite doctors'))) return;
@@ -298,12 +362,8 @@ export default function DoctorProfile() {
   ]
     .filter(Boolean)
     .join(' · ') || T.checkSlots;
-  const qualificationIsCondition = conditionKeys.has(qualification.trim().toLowerCase());
-  const heroLede = healthDiseases.length
-    ? qualification && !qualificationIsCondition
-      ? qualification
-      : ''
-    : extraSpecializations.join(', ') || (qualification && !qualificationIsCondition ? qualification : speciality);
+  const heroLede = qualification
+    || (healthDiseases.length ? '' : extraSpecializations.join(', ') || speciality);
 
   return (
     <AppShell tab="consult">
@@ -316,7 +376,7 @@ export default function DoctorProfile() {
           titleId="dp-name"
           avatar={
             image && !photoFailed ? (
-              <img src={image} alt="" onError={() => setPhotoFailed(true)} />
+              <img src={image} alt={displayName} onError={() => setPhotoFailed(true)} />
             ) : (
               nameInitial(displayName, 'D')
             )
@@ -383,6 +443,10 @@ export default function DoctorProfile() {
                 ) : null}
                 <SummaryRows
                   rows={[
+                    { label: T.qualification, value: qualification },
+                    { label: T.registrationNumber, value: registrationNumber },
+                    { label: T.registrationCouncil, value: registrationCouncil },
+                    { label: T.college, value: college },
                     { label: T.consultVia, value: consultationModes.length > 0 ? T.videoConsult : '' },
                     { label: T.yearsExp, value: experienceLabel },
                   ]}
@@ -410,6 +474,21 @@ export default function DoctorProfile() {
             </>
           }
         >
+          <DetailCard id="dp-credentials" title={T.credentials} icon={ShieldCheck}>
+            <InfoGrid
+              items={[
+                { label: T.qualification, value: qualification },
+                { label: T.registrationNumber, value: registrationNumber },
+                { label: T.registrationCouncil, value: registrationCouncil },
+                { label: T.college, value: college },
+                { label: T.yearsExp, value: experienceLabel },
+              ]}
+            />
+            {!registrationNumber && !registrationCouncil ? (
+              <p className="dx-prose">{T.registrationMissing}</p>
+            ) : null}
+          </DetailCard>
+
           {about ? (
             <DetailCard id="dp-about" title={T.about} icon={UserRound}>
               <p className="dx-prose">
@@ -451,7 +530,11 @@ export default function DoctorProfile() {
             </DetailCard>
           ) : null}
 
-          {extraSpecializations.length > 0 ? (
+          {practiceAreas.length > 0 ? (
+            <DetailCard id="dp-specs" title={T.practiceAreas} icon={Stethoscope}>
+              <ChipRow items={practiceAreas} tone="primary" />
+            </DetailCard>
+          ) : extraSpecializations.length > 0 ? (
             <DetailCard id="dp-specs" title={T.specializations} icon={Stethoscope}>
               <ChipRow items={extraSpecializations} tone="primary" />
             </DetailCard>

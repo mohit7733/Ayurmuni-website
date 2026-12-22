@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import {
   ChevronRight,
   FileText,
@@ -37,6 +38,7 @@ export default function PolicyHubList({
   error,
   onRetry,
   onOpen,
+  policyHref,
   heading,
   description,
   note,
@@ -74,13 +76,9 @@ export default function PolicyHubList({
           const policy = getPolicyDoc(item);
           const updated = isPolicyAccepted(item);
           const { Icon, tone } = iconFor(item);
-          return (
-            <button
-              key={policy?.id || String(index)}
-              type="button"
-              className="sx-row"
-              onClick={() => onOpen(item)}
-            >
+          const href = policyHref?.(item);
+          const body = (
+            <>
               <span className={`sx-row__icon sx-row__icon--${tone}`} aria-hidden>
                 <Icon size={18} />
               </span>
@@ -90,6 +88,23 @@ export default function PolicyHubList({
                 {updated ? <em>{T.hubUpdated}</em> : null}
               </span>
               <ChevronRight size={16} aria-hidden />
+            </>
+          );
+          if (href) {
+            return (
+              <Link key={policy?.id || String(index)} className="sx-row" to={href}>
+                {body}
+              </Link>
+            );
+          }
+          return (
+            <button
+              key={policy?.id || String(index)}
+              type="button"
+              className="sx-row"
+              onClick={() => onOpen?.(item)}
+            >
+              {body}
             </button>
           );
         })}

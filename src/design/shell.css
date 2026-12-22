@@ -1139,12 +1139,12 @@
 
 .site-footer-legal {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
   gap: var(--am-space-4);
-  width: max-content;
-  /* min-width: 100%; */
+  width: 100%;
+  max-width: 100%;
   color: var(--am-text-on-dark-muted);
   font-size: var(--am-text-xs);
 }

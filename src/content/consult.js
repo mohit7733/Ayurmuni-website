@@ -39,7 +39,7 @@ export const CONSULT_COPY = {
     {
       id: 'cost',
       title: 'Holistic Wellness Approach',
-      text: 'We provide medical assistance through video consultations with MD Ayurveda doctors, treating the root cause with care personalised to your body and lifestyle.',
+      text: 'We provide medical assistance through video consultations with qualified Ayurveda doctors, treating the root cause with care personalised to your body and lifestyle.',
     },
   ],
   recentTitle: 'Recent Consultation',

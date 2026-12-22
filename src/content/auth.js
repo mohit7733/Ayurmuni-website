@@ -18,7 +18,7 @@ export const AUTH_COPY = {
       kind: 'image',
       eyebrow: 'EXPERT CONSULTATION',
       title: 'Meet Your Doctor',
-      body: 'Connect with MD Ayurvedic experts who understand your Prakriti and create a wellness plan tailored to your unique needs.',
+      body: 'Connect with qualified Ayurveda doctors who understand your Prakriti and create a wellness plan tailored to your unique needs.',
     },
     {
       key: 'medicine',
