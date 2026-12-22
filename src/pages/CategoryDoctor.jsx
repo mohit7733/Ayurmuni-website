@@ -652,11 +652,11 @@ export default function CategoryDoctor() {
           {dietLoading || dietPlans.length > 0 ? (
             <ConcernPanel
               id="cs-cd-diet"
-              title={T.dietFor(scopeName)}
+              title={T.dietTitle}
               loading={dietLoading && dietPlans.length === 0}
               onViewAll={() => navigate(`/diet?view=all&${catalogQuery}`)}
             >
-              <Rail label={T.dietFor(scopeName)}>
+              <Rail label={T.dietTitle}>
                 {dietPlans.map((item) => (
                   <RailItem key={item.id} size="wide">
                     <MediaCard
@@ -674,11 +674,11 @@ export default function CategoryDoctor() {
           {yogaLoading || yogaSessions.length > 0 ? (
             <ConcernPanel
               id="cs-cd-yoga"
-              title={T.yogaFor(scopeName)}
+              title={T.yogaTitle}
               loading={yogaLoading && yogaSessions.length === 0}
               onViewAll={() => navigate(`/yoga?${catalogQuery}`)}
             >
-              <Rail label={T.yogaFor(scopeName)} controls className="yc-rail">
+              <Rail label={T.yogaTitle} controls className="yc-rail">
                 {yogaSessions.map((item) => (
                   <RailItem key={item.id}>
                     <YogaCard

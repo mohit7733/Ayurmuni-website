@@ -992,7 +992,7 @@ export default function Home() {
                       label={item.name}
                       onClick={() =>
                         navigate(
-                          `/diet?view=all&category=${encodeURIComponent(item.id)}&name=${encodeURIComponent(item.name)}`,
+                          `/consult/concern/${encodeURIComponent(item.id)}?name=${encodeURIComponent(item.name)}${item.description ? `&desc=${encodeURIComponent(item.description)}` : ''}`,
                           { state: { categoryName: item.name, categoryDesc: item.description } },
                         )
                       }

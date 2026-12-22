@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Calendar, Check, ChevronDown, Leaf, Salad, X } from 'lucide-react';
+import { Check, ChevronDown, Leaf, Salad, X } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import { ActiveDietCard } from '../components/ActiveDietPlan';
 import dietCoverImg from '/images/login/14.webp';
@@ -497,14 +497,6 @@ export default function Diet() {
                         ))}
                       </select>
                     ) : null}
-                    {/* <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => navigate('/diet/weekly')}
-                      leadingIcon={<Calendar size={16} aria-hidden />}
-                    >
-                      Weekly planner
-                    </Button> */}
                   </div>
                 </div>
 

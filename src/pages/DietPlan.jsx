@@ -448,13 +448,6 @@ export default function DietPlan() {
                               : 'Start plan'}
                     </Button>
                   )}
-                  <Button
-                    variant={isStarted ? 'primary' : 'secondary'}
-                    leadingIcon={<CalendarDays size={16} aria-hidden />}
-                    onClick={() => navigate(`/diet/${planId}/weekly`, { state: { item: plan, planId } })}
-                  >
-                    Weekly planner
-                  </Button>
                   <PaymentDocumentActions
                     access={documentAccess}
                     onInvoice={downloadInvoice}

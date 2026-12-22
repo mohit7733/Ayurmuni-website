@@ -166,7 +166,7 @@ const WEB_ROUTES = {
   ProductsScreen: '/products',
   MedicineScreen: '/medicines',
   DietScreen: '/diet',
-  WeeklyMeal: '/diet/weekly',
+  WeeklyMeal: '/diet',
   YogaScreen: '/yoga',
   Mentor: '/mentor',
   ConsultMentor: '/mentor/consult',

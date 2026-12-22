@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, useLayoutEffect } from "react";
 import {
   BrowserRouter,
+  Navigate,
   Route,
   Routes,
   useLocation,
   useNavigate,
   useNavigationType,
+  useParams,
 } from "react-router-dom";
 import { setNavigate } from "./navigation/nav";
 import { PRIMARY_NAV } from "./site/nav";
@@ -113,7 +115,6 @@ const YogaSession = loadPage(() => import("./pages/YogaSession"));
 const Diet = loadPage(() => import("./pages/Diet"));
 const DietPlan = loadPage(() => import("./pages/DietPlan"));
 const MealDetails = loadPage(() => import("./pages/MealDetails"));
-const WeeklyMeal = loadPage(() => import("./pages/WeeklyMeal"));
 const Patients = loadPage(() => import("./pages/Patients"));
 const PatientForm = loadPage(() => import("./pages/PatientForm"));
 const MedicalRecords = loadPage(() => import("./pages/MedicalRecords"));
@@ -224,6 +225,11 @@ function PushSessionSync() {
     };
   }, [pathname]);
   return null;
+}
+
+function RedirectWeeklyPlan() {
+  const { planId } = useParams();
+  return <Navigate to={planId ? `/diet/${encodeURIComponent(planId)}` : "/diet"} replace />;
 }
 
 function NavBinder() {
@@ -446,8 +452,8 @@ export default function App() {
                     <Route path="/packages/:packageId" element={<PackageDetails />} />
                     <Route path="/panchakarma" element={<Panchakarma />} />
                     <Route path="/diet" element={<Diet />} />
-                    <Route path="/diet/weekly" element={<WeeklyMeal />} />
-                    <Route path="/diet/:planId/weekly" element={<WeeklyMeal />} />
+                    <Route path="/diet/weekly" element={<Navigate to="/diet" replace />} />
+                    <Route path="/diet/:planId/weekly" element={<RedirectWeeklyPlan />} />
                     <Route path="/diet/:planId" element={<DietPlan />} />
                     <Route
                       path="/diet/:planId/meals/:mealId"
