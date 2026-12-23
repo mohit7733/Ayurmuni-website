@@ -24,6 +24,43 @@ describe('canonical URLs', () => {
     );
   });
 
+  it('points filter and search links at the main page', () => {
+    expect(
+      buildCanonicalUrl({
+        origin: 'https://www.ayurmuni.com',
+        pathname: '/search',
+        search: '?q=triphala&mode=product',
+      }),
+    ).toBe('https://www.ayurmuni.com/search');
+    expect(
+      buildCanonicalUrl({
+        origin: 'https://www.ayurmuni.com',
+        pathname: '/products/category',
+        search: '?mode=both&brand=abc&name=Brands',
+      }),
+    ).toBe('https://www.ayurmuni.com/products');
+    expect(
+      buildCanonicalUrl({
+        origin: 'https://www.ayurmuni.com',
+        pathname: '/medicines/category',
+        search: '?mode=health&category=1',
+      }),
+    ).toBe('https://www.ayurmuni.com/medicines');
+    expect(
+      buildCanonicalUrl({
+        origin: 'https://www.ayurmuni.com',
+        pathname: '/medicines',
+        search: '?concern=stress&name=Stress',
+      }),
+    ).toBe('https://www.ayurmuni.com/medicines');
+    expect(
+      buildCanonicalUrl({
+        origin: 'https://www.ayurmuni.com',
+        pathname: '/products/top',
+      }),
+    ).toBe('https://www.ayurmuni.com/products');
+  });
+
   it('injects exactly one canonical tag', () => {
     const html = '<html><head><title>Ayurmuni</title></head><body></body></html>';
     const once = injectCanonicalIntoHtml(html, 'https://www.ayurmuni.com/about');

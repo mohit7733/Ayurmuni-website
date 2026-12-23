@@ -9,6 +9,7 @@ import {
   DOSHA_OPTIONS,
   getSortLabel,
 } from '../utils/productSearchUtils';
+import '../design/components/product-search-filter.css';
 
 function FilterChip({ label, selectedText, icon: Icon, active, onClick }) {
   return (

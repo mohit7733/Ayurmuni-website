@@ -5,12 +5,13 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import AppShell from "../components/AppShell";
 import ProductCard from "../components/ProductCard";
 import ProductSearchFilterBar from "../components/ProductSearchFilterBar";
-import EnhancedSearchField from "../components/EnhancedSearchField";
+import { SearchField, searchSuggestions } from "../components/ui";
 import useCategoryProducts from "../hooks/useCategoryProducts";
 import useDashboardCategories from "../hooks/useDashboardCategories";
 import useBrands from "../hooks/useBrands";
 import { getServiceCategoryId } from "../home/serviceCategories";
 import { useGlobalSearch } from "../hooks/useGlobalSearch";
+import "../design/global-search.css";
 import {
   applyProductFilters,
   brandOptionsFromProducts,
@@ -117,26 +118,6 @@ function CatalogSearch() {
     }
   };
 
-  const handleSelect = (query) => {
-    const next = String(query ?? "").trim();
-
-    setQ(next);
-    setSubmitted(next);
-
-    if (next) {
-      addToHistory(next);
-
-      navigate(
-        `/search?mode=${encodeURIComponent(mode)}&q=${encodeURIComponent(next)}`,
-        { replace: true },
-      );
-    } else {
-      navigate(`/search?mode=${encodeURIComponent(mode)}`, {
-        replace: true,
-      });
-    }
-  };
-
   const handleSearchChange = (value) => {
     setQ(value);
 
@@ -167,9 +148,9 @@ function CatalogSearch() {
 
   return (
     <AppShell tab="products">
-      <section className="catalog-page store-page search-page">
-        <header className="catalog-head store-head">
-          <div>
+      <section className="catalog-page store-page search-page gs-page catalog-search">
+        <header className="catalog-head store-head gs-head">
+          <div className="gs-head__lead">
             <button
               type="button"
               className="text-back"
@@ -177,43 +158,43 @@ function CatalogSearch() {
             >
               ← Back
             </button>
-            <h1>Search</h1>
-            <p>Doctors, medicines and products</p>
+            <div className="gs-head__copy">
+              <h1>Search</h1>
+              <p>Doctors, medicines and products</p>
+            </div>
           </div>
-        </header>
-        <div className="search-enhanced-wrapper">
-          <EnhancedSearchField
+          <SearchField
             value={q}
             onChange={handleSearchChange}
             onSubmit={onSubmit}
-            onSelect={handleSelect}
             placeholder="Search doctors, medicines and products..."
-            showHistory={true}
-            showSuggestions={true}
+            label="Search doctors, medicines and products"
+            suggestions={searchSuggestions(products)}
             autoFocus={!submitted}
+            className="gs-field"
           />
-        </div>
-        {products.length > 0 || activeFilterCount > 0 ? (
-          <ProductSearchFilterBar
-            sortBy={sortBy}
-            onSortChange={setSortBy}
-            brandIds={brandIds}
-            brandNames={brandNames}
-            onBrandChange={(selected) => {
-              setBrandIds(selected.map((brand) => brand.id));
-              setBrandNames(selected.map((brand) => brand.name));
-            }}
-            priceRange={priceRange}
-            onPriceRangeChange={setPriceRange}
-            rating={rating}
-            onRatingChange={setRating}
-            dosha={dosha}
-            onDoshaChange={setDosha}
-            brands={brandOptions}
-            activeFilterCount={activeFilterCount}
-            onClearFilters={clearFilters}
-          />
-        ) : null}
+          {products.length > 0 || activeFilterCount > 0 ? (
+            <ProductSearchFilterBar
+              sortBy={sortBy}
+              onSortChange={setSortBy}
+              brandIds={brandIds}
+              brandNames={brandNames}
+              onBrandChange={(selected) => {
+                setBrandIds(selected.map((brand) => brand.id));
+                setBrandNames(selected.map((brand) => brand.name));
+              }}
+              priceRange={priceRange}
+              onPriceRangeChange={setPriceRange}
+              rating={rating}
+              onRatingChange={setRating}
+              dosha={dosha}
+              onDoshaChange={setDosha}
+              brands={brandOptions}
+              activeFilterCount={activeFilterCount}
+              onClearFilters={clearFilters}
+            />
+          ) : null}
+        </header>
         {loading && products.length === 0 ? (
           <p className="muted">Searching…</p>
         ) : filteredProducts.length === 0 ? (

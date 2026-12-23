@@ -4,7 +4,7 @@ import { buildCanonicalUrl } from '../site/canonical';
 
 /** Keep a single self-referencing canonical tag in sync with the current route. */
 export default function CanonicalLink() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
   useEffect(() => {
     const href = buildCanonicalUrl({
@@ -20,7 +20,7 @@ export default function CanonicalLink() {
       document.head.appendChild(link);
     }
     link.setAttribute('href', href);
-  }, [pathname]);
+  }, [pathname, search]);
 
   return null;
 }

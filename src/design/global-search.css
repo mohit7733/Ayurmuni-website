@@ -45,6 +45,68 @@
   margin: 0 0 4px;
 }
 
+.app-shell .catalog-search .gs-head {
+  overflow: visible;
+}
+
+/* Tighter header: less empty space above and below the search row. */
+.app-shell .catalog-search > .gs-head.catalog-head {
+  gap: 4px !important;
+  margin-bottom: 10px !important;
+  padding: 8px 12px;
+}
+
+.app-shell .catalog-search > .gs-head .text-back {
+  min-height: 32px;
+  margin: 0;
+  padding: 0 12px;
+}
+
+.app-shell .catalog-search > .gs-head h1 {
+  line-height: 1.15 !important;
+}
+
+.app-shell .catalog-search > .gs-head p {
+  margin: 0;
+  line-height: 1.3 !important;
+}
+
+.app-shell .catalog-search > .gs-head .gs-field {
+  margin: 0;
+}
+
+.app-shell .catalog-search > .gs-head .gs-head__lead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  grid-area: lead;
+  gap: 4px;
+  min-width: 0;
+}
+
+.app-shell .catalog-search > .gs-head .gs-head__copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.app-shell .catalog-search > .gs-head.catalog-head {
+  grid-template-areas:
+    "lead"
+    "field"
+    "filters";
+}
+
+.app-shell .catalog-search > .gs-head .st-filter-bar {
+  grid-area: filters;
+  margin: 2px 0 0;
+}
+
+.app-shell .catalog-search > .gs-head h1,
+.app-shell .catalog-search > .gs-head p {
+  grid-area: auto;
+}
+
 @media (min-width: 901px) {
   .app-shell .gs-page > .gs-head.catalog-head.store-head {
     grid-template-columns: minmax(240px, 1fr) minmax(420px, 680px);
@@ -64,6 +126,36 @@
   .app-shell .gs-page > .gs-head .gs-field {
     margin: 0;
     align-self: center;
+  }
+
+  /* Keep the search on the right and center it vertically in the header. */
+  .app-shell .catalog-search.gs-page > .gs-head.catalog-head.store-head {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 480px);
+    grid-template-areas:
+      "lead field"
+      "filters field";
+    column-gap: 16px;
+    align-items: center;
+    padding: 8px 12px;
+    margin-bottom: 10px !important;
+  }
+
+  .app-shell .catalog-search.gs-page > .gs-head .gs-head__lead {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .app-shell .catalog-search.gs-page > .gs-head .gs-head__copy {
+    gap: 1px;
+  }
+
+  .app-shell .catalog-search.gs-page > .gs-head .gs-field {
+    width: 100%;
+    max-width: 480px;
+    justify-self: end;
+    align-self: center;
+    margin: 0;
   }
 }
 .gs-recent { margin: 0 0 16px; }

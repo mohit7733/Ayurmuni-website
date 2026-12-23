@@ -11,9 +11,17 @@ const escapeHtml = (value) =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
+/** Filter/search listing paths collapse to the main catalog or search page. */
+const FILTER_CANONICAL_PATHS = {
+  '/products/category': '/products',
+  '/products/top': '/products',
+  '/medicines/category': '/medicines',
+};
+
 export const canonicalPathname = (pathname) => {
   const path = normalizePathname(pathname);
-  return path === '/home' ? '/' : path;
+  if (path === '/home') return '/';
+  return FILTER_CANONICAL_PATHS[path] || path;
 };
 
 export const canonicalOrigin = (originOrUrl) => {
@@ -26,7 +34,7 @@ export const canonicalOrigin = (originOrUrl) => {
   }
 };
 
-/** Absolute self-referencing canonical URL for a page path. */
+/** Absolute canonical URL. Filter and search query strings are omitted. */
 export const buildCanonicalUrl = ({ origin, pathname } = {}) => {
   const base = canonicalOrigin(origin).replace(/\/+$/, '');
   const path = canonicalPathname(pathname);
