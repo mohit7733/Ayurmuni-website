@@ -218,8 +218,28 @@
 
 @media (min-width: 768px) {
   .site-footer .site-footer-bar .site-footer-legal {
-    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+    align-items: start;
     justify-content: space-between;
+    column-gap: 28px;
+    row-gap: 8px;
+    width: 100%;
+    font-size: var(--am-text-sm);
+  }
+  .site-footer .site-footer-bar .site-footer-legal > span {
+    justify-self: start;
+    text-align: left;
+    font-size: inherit;
+  }
+  .site-footer .site-footer-bar .site-footer-legal nav {
+    justify-content: flex-end;
+    justify-self: stretch;
+    width: 100%;
+    max-width: 100%;
+  }
+  .site-footer .site-footer-bar .site-footer-legal a {
+    font-size: inherit;
   }
 }
 

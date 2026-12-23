@@ -6,6 +6,8 @@ DirectoryIndex index.html
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+  # Duplicate homepage URL: /home permanently resolves to /.
+  RewriteRule ^home/?$ / [R=301,L]
   # Serve real files and folders as-is; every other path is a client-side route.
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d

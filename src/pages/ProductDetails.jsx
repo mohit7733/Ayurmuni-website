@@ -53,6 +53,7 @@ import { isItemWishlisted, subscribeWishlist, toggleWishlistItem } from '../prod
 import { requireAuth } from '../services/guestAuth';
 import { PENDING_ACTION } from '../services/pendingAction';
 import useResumePendingCartAction from '../hooks/useResumePendingCartAction';
+import useNotFoundMeta from '../hooks/useNotFoundMeta';
 import { findReviewableProductOrder } from '../services/reviewService';
 import { showPrescriptionRequired } from '../services/prescriptionGate';
 import { showSuccessToast } from '../config/key';
@@ -206,6 +207,7 @@ export default function ProductDetails({ medicine = false } = {}) {
 
   const active = selected || defaultVariant || product;
   const cartVariantId = String(active?.id ?? active?.variant_id ?? variantId ?? '').trim();
+  useNotFoundMeta(!loading && !product && !active ? `${T.notFoundTitle} | Ayurmuni` : '');
 
   useEffect(() => {
     if (!product || !cartVariantId) return;

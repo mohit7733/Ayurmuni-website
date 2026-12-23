@@ -1,5 +1,5 @@
 export const PRIMARY_NAV = [
-  { to: '/home', label: 'Home' },
+  { to: '/', label: 'Home' },
   { to: '/products', label: 'Products', feature: 'products' },
   { to: '/medicines', label: 'Medicines', feature: 'medicines' },
   { to: '/consult', label: 'Consult' },
@@ -58,7 +58,7 @@ export const FOOTER_COLUMNS = [
 ];
 
 export const TAB_ITEMS = [
-  { id: 'home', to: '/home', label: 'Home' },
+  { id: 'home', to: '/', label: 'Home' },
   { id: 'products', to: '/products', label: 'Products', feature: 'products' },
   { id: 'cart', to: '/cart', label: 'Cart', feature: 'cart' },
   { id: 'medicines', to: '/medicines', label: 'Medicines', feature: 'medicines' },

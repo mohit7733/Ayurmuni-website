@@ -22,13 +22,13 @@ npm run build      # outputs dist/
 npm run preview    # optional: serve dist/ on http://localhost:4173 to check it
 ```
 
-Upload the **contents** of `dist/` to the server. Every deep link (for example `/profile/orders`) must fall back to `index.html`, otherwise refreshing a page returns a 404. Configs for each host are included:
+Upload the **contents** of `dist/` to the server. Every real app route (for example `/profile/orders`) must fall back to `index.html`, otherwise refreshing a page returns a 404. Unknown URLs and removed product links must still answer with HTTP 404 so search engines do not index empty pages. Configs for each host are included:
 
 | Host | What to do |
 | --- | --- |
 | Apache / cPanel / Hostinger | Upload `dist/*` into `public_html/`. `dist/.htaccess` (from `public/.htaccess`) already handles routing and caching. Make sure hidden files are uploaded. |
 | Nginx (VPS) | Copy `dist/` to `/var/www/ayurmuni` and use `deploy/nginx.conf`. |
-| Vercel | Push the repo; `vercel.json` handles routing and caching. |
+| Vercel | Push the repo; `vercel.json` handles routing and caching. `middleware.js` returns 404 for missing pages and removed products. |
 
 ### Before going live
 

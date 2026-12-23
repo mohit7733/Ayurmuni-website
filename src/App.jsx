@@ -21,6 +21,7 @@ import { trackGoogleAdsPageView } from "./services/googleAds";
 import { runWhenIdle } from "./hooks/useLazySection";
 import Home from "./pages/Home";
 import NetworkError from "./pages/NetworkError";
+import CanonicalLink from "./components/CanonicalLink";
 import NotFound from "./pages/NotFound";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { PageSkeleton } from "./components/skeletons";
@@ -330,6 +331,7 @@ export default function App() {
           <CartProvider>
             <NavBinder />
             <ScrollToTop />
+            <CanonicalLink />
             <TrackingPageView />
             <ComingSoonGate />
             <ToastHost />
@@ -392,7 +394,7 @@ export default function App() {
                     />
                     {/* Home is public — guests can land here; other app pages stay behind RequireAuth. */}
                     <Route path="/" element={<Home />} />
-                    <Route path="/home" element={<Home />} />
+                    <Route path="/home" element={<Navigate to="/" replace />} />
                     <Route path="/profile/faq" element={<HelpCenter />} />
                     <Route path="/profile/faq/:faqId" element={<FaqDetail />} />
                     <Route path="/profile/privacy" element={<PrivacyCenter />} />

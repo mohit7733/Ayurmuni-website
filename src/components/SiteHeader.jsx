@@ -405,7 +405,7 @@ export default function SiteHeader({ minimal = false }) {
           {menuOpen ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
         </IconButton>
 
-        <Link to="/home" className="site-brand" aria-label="Ayurmuni home">
+        <Link to="/" className="site-brand" aria-label="Ayurmuni home">
           <img src={logoImg} alt="" width="176" height="44" />
         </Link>
 
@@ -417,7 +417,7 @@ export default function SiteHeader({ minimal = false }) {
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  end={item.to === '/home'}
+                  end={item.to === '/'}
                   className={navClass}
                   onClick={(event) => {
                     if (!soon) return;
@@ -709,7 +709,7 @@ export default function SiteHeader({ minimal = false }) {
               <NavLink
                 key={item.to}
                 to={item.to}
-                end={item.to === '/home'}
+                end={item.to === '/'}
                 className={navClass}
                 onClick={(event) => {
                   setMenuOpen(false);

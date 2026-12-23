@@ -22,6 +22,7 @@ const PUBLIC_FOOTER_LINKS = new Set([
   '/about',
   '/contact',
   '/terms',
+  '/',
   '/home',
   '/consult',
   '/consult/doctors',

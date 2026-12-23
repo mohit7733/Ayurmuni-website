@@ -1146,12 +1146,15 @@
   width: 100%;
   max-width: 100%;
   color: var(--am-text-on-dark-muted);
-  font-size: var(--am-text-xs);
+  font-size: var(--am-text-sm);
+  line-height: 1.4;
 }
 
 .site-footer-legal > span {
   white-space: normal;
   overflow-wrap: anywhere;
+  font-size: inherit;
+  line-height: inherit;
 }
 
 .site-footer-legal nav {
@@ -1165,6 +1168,8 @@
 
 .site-footer-legal a {
   white-space: nowrap;
+  font-size: inherit;
+  line-height: inherit;
 }
 
 @media (min-width: 901px) {

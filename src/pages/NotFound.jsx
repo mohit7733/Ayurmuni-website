@@ -3,12 +3,14 @@ import { Compass } from 'lucide-react';
 import AuthShell from '../components/AuthShell';
 import { Button } from '../components/ui';
 import useLoggedIn from '../hooks/useLoggedIn';
+import useNotFoundMeta from '../hooks/useNotFoundMeta';
 import { STATIC_COPY as T } from '../content/static';
 import '../design/pages/static.css';
 
 export default function NotFound() {
   const navigate = useNavigate();
   const loggedIn = useLoggedIn();
+  useNotFoundMeta(`${T.notFoundTitle} | Ayurmuni`);
 
   return (
     <AuthShell>
