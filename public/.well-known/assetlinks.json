@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.ayurmuniecosystem",
+      "sha256_cert_fingerprints": [
+        "16:3B:D7:A0:20:35:D6:6E:75:88:22:47:1F:1D:07:A1:D4:D3:D8:D2:59:2C:73:46:03:21:A1:FC:B5:00:37:26",
+        "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C"
+      ]
+    }
+  }
+]
