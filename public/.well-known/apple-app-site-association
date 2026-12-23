@@ -1,0 +1,45 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appIDs": ["3JFS7CPTKF.com.ayurmuniecosystem"],
+        "components": [
+          { "/": "/products/*" },
+          { "/": "/products" },
+          { "/": "/product/*" },
+          { "/": "/medicines/*" },
+          { "/": "/medicines" },
+          { "/": "/medicine/*" },
+          { "/": "/profile/*" },
+          { "/": "/profile" },
+          { "/": "/order/*" },
+          { "/": "/orders/*" },
+          { "/": "/orders" },
+          { "/": "/appointment/*" },
+          { "/": "/appointments/*" },
+          { "/": "/appointments" },
+          { "/": "/consult/*" },
+          { "/": "/consult" },
+          { "/": "/doctor/*" },
+          { "/": "/doctors/*" },
+          { "/": "/diet/*" },
+          { "/": "/diet" },
+          { "/": "/packages/*" },
+          { "/": "/packages" },
+          { "/": "/yoga/*" },
+          { "/": "/yoga" },
+          { "/": "/cart" },
+          { "/": "/notifications" },
+          { "/": "/prescription/*" },
+          { "/": "/prescriptions/*" },
+          { "/": "/wishlist" },
+          { "/": "/rewards" },
+          { "/": "/coupons" },
+          { "/": "/search" },
+          { "/": "/home" }
+        ]
+      }
+    ]
+  }
+}

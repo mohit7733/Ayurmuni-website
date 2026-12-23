@@ -146,6 +146,7 @@ import NetworkGuard from "./components/NetworkGuard";
 import RedirectIfSignedIn from "./components/RedirectIfSignedIn";
 import RequireAuth from "./components/RequireAuth";
 import ComingSoonGate from "./components/ComingSoonGate";
+import DeepLinkAlias from "./components/DeepLinkAlias";
 import "./design/tokens.css";
 import "./index.css";
 import "./styles.css";
@@ -394,7 +395,20 @@ export default function App() {
                     />
                     {/* Home is public — guests can land here; other app pages stay behind RequireAuth. */}
                     <Route path="/" element={<Home />} />
-                    <Route path="/home" element={<Navigate to="/" replace />} />
+                    <Route path="/home" element={<Home />} />
+                    {/* Short aliases keep existing WhatsApp / notification URLs working on the website. */}
+                    <Route path="/product/:variantId" element={<DeepLinkAlias buildTo={({ variantId }) => `/products/${variantId}`} />} />
+                    <Route path="/medicine/:variantId" element={<DeepLinkAlias buildTo={({ variantId }) => `/medicines/${variantId}`} />} />
+                    <Route path="/order/:orderId" element={<DeepLinkAlias buildTo={({ orderId }) => `/profile/orders/${orderId}`} />} />
+                    <Route path="/orders" element={<DeepLinkAlias buildTo={() => "/profile/orders"} />} />
+                    <Route path="/orders/:orderId" element={<DeepLinkAlias buildTo={({ orderId }) => `/profile/orders/${orderId}`} />} />
+                    <Route path="/appointment/:appointmentId" element={<DeepLinkAlias buildTo={({ appointmentId }) => `/profile/appointments/${appointmentId}`} />} />
+                    <Route path="/appointments" element={<DeepLinkAlias buildTo={() => "/profile/appointments"} />} />
+                    <Route path="/appointments/:appointmentId" element={<DeepLinkAlias buildTo={({ appointmentId }) => `/profile/appointments/${appointmentId}`} />} />
+                    <Route path="/doctor/consultation/:appointmentId" element={<DeepLinkAlias buildTo={({ appointmentId }) => `/profile/appointments/${appointmentId}`} />} />
+                    <Route path="/doctor/:doctorId" element={<DeepLinkAlias buildTo={({ doctorId }) => `/consult/doctors/${doctorId}`} />} />
+                    <Route path="/prescription/:lookupId" element={<DeepLinkAlias buildTo={({ lookupId }) => `/profile/prescriptions/${lookupId}`} />} />
+                    <Route path="/prescriptions/:lookupId" element={<DeepLinkAlias buildTo={({ lookupId }) => `/profile/prescriptions/${lookupId}`} />} />
                     <Route path="/profile/faq" element={<HelpCenter />} />
                     <Route path="/profile/faq/:faqId" element={<FaqDetail />} />
                     <Route path="/profile/privacy" element={<PrivacyCenter />} />
