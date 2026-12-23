@@ -6,7 +6,13 @@ import { Images } from '../common/images';
 import { COPY } from '../content/copy';
 import useLoggedIn from '../hooks/useLoggedIn';
 import { navigateToLogin } from '../services/guestAuth';
-import { COPYRIGHT_LINE } from '../site/support';
+import {
+  COPYRIGHT_LINE,
+  SUPPORT_EMAIL,
+  SUPPORT_EMAIL_HREF,
+  SUPPORT_PHONE_DISPLAY,
+  SUPPORT_PHONE_TEL,
+} from '../site/support';
 import { isFeatureComingSoon, openComingSoonModal } from '../launch/comingSoonMode';
 import { FOOTER_COLUMNS, FOOTER_LEGAL } from '../site/nav';
 
@@ -156,6 +162,8 @@ export default function SiteFooter() {
       <div className="site-footer-bar site-footer-bar-legal">
         <div className="site-footer-legal">
           <span>{COPYRIGHT_LINE()}</span>
+          <a href={SUPPORT_PHONE_TEL}>{SUPPORT_PHONE_DISPLAY}</a>
+          <a href={SUPPORT_EMAIL_HREF}>{SUPPORT_EMAIL}</a>
           <nav aria-label="Legal">
             {FOOTER_LEGAL.map((item) => (
               <Link

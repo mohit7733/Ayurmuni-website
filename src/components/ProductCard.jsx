@@ -16,6 +16,7 @@ import useResumePendingCartAction from "../hooks/useResumePendingCartAction";
 import { showPrescriptionRequired } from "../services/prescriptionGate";
 import { showSuccessToast } from "../config/key";
 import { toggleWishlistItem, useWishlistFlag } from "../product/wishlistSync";
+import { catalogHref } from "../site/catalogLinks";
 import ComingSoonLayer from "./ComingSoonSection";
 import Badge from "./ui/Badge";
 import FavButton from "./ui/FavButton";
@@ -174,7 +175,7 @@ export default function ProductCard({
             <button
               type="button"
               className="am-stretched"
-              onClick={() => variantId && navigate(`${detailBase}/${variantId}`)}
+              onClick={() => variantId && navigate(catalogHref(item, detailBase))}
             >
               {item.name}
             </button>

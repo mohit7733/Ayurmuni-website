@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Banknote,
@@ -25,6 +25,8 @@ import {
   Zap,
 } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import { setBreadcrumbLabel } from '../site/breadcrumbLabel.js';
+import { setMetaDescription } from '../site/pageDescriptions.js';
 import ComingSoonLayer from '../components/ComingSoonSection';
 import ImageMagnifier from '../components/ui/ImageMagnifier';
 import AutoScrollRail from '../components/AutoScrollRail';
@@ -54,6 +56,12 @@ import { requireAuth } from '../services/guestAuth';
 import { PENDING_ACTION } from '../services/pendingAction';
 import useResumePendingCartAction from '../hooks/useResumePendingCartAction';
 import useNotFoundMeta from '../hooks/useNotFoundMeta';
+import { catalogPackSize, catalogPageTitle } from '../site/pageTitles';
+import {
+  catalogPathForProduct,
+  prefetchCatalogSlugs,
+  resolveCatalogVariantId,
+} from '../site/catalogLinks';
 import { findReviewableProductOrder } from '../services/reviewService';
 import { showPrescriptionRequired } from '../services/prescriptionGate';
 import { showSuccessToast } from '../config/key';
@@ -94,6 +102,8 @@ const galleryFromProduct = (product, variant) => {
   return urls;
 };
 
+const ABOUT_PREVIEW_LINES = 4;
+
 const formatReviewDate = (value) => {
   if (!value) return '';
   const d = new Date(value);
@@ -123,8 +133,11 @@ const formatExpiryDate = (value, month = 'long') => {
 };
 
 export default function ProductDetails({ medicine = false } = {}) {
-  const { variantId } = useParams();
+  const { variantId: routeKey } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [resolvedId, setResolvedId] = useState('');
+  const [routeReady, setRouteReady] = useState(false);
   const basePath = medicine ? '/medicines' : '/products';
   const shellTab = medicine ? 'medicines' : 'products';
   const { variantQuantities, addingVariantId, syncCartQuantity, itemCount } = useCart();
@@ -140,15 +153,58 @@ export default function ProductDetails({ medicine = false } = {}) {
   const [reviewLookupBusy, setReviewLookupBusy] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
   const galleryMainRef = useRef(null);
+  const productRef = useRef(null);
+  productRef.current = product;
   const [descExpanded, setDescExpanded] = useState(false);
+  const [aboutOverflows, setAboutOverflows] = useState(false);
+  const [pairHeight, setPairHeight] = useState(0);
+  const aboutRef = useRef(null);
+  const pairRef = useRef(null);
   const [expandedDetail, setExpandedDetail] = useState('');
   const [wishBusy, setWishBusy] = useState(false);
   const [pendingCta, setPendingCta] = useState(null);
 
   useEffect(() => {
     let alive = true;
+    setRouteReady(false);
     (async () => {
-      if (!variantId) {
+      if (!routeKey) {
+        if (alive) setRouteReady(true);
+        return;
+      }
+      const id = await resolveCatalogVariantId(routeKey, medicine ? '/medicines' : '/products');
+      if (!alive) return;
+      setResolvedId(id);
+      setRouteReady(true);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [routeKey, medicine]);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      if (!routeKey) {
+        setLoading(false);
+        return;
+      }
+      if (!routeReady) {
+        if (!productRef.current) setLoading(true);
+        return;
+      }
+      if (!resolvedId) {
+        setProduct(null);
+        setLoading(false);
+        return;
+      }
+      const loadedVariants = Array.isArray(productRef.current?.variants) ? productRef.current.variants : [];
+      const sameProduct = loadedVariants.some(
+        (variant) =>
+          String(variant?.id ?? '') === String(resolvedId) ||
+          String(variant?.variant_id ?? '') === String(resolvedId),
+      );
+      if (sameProduct) {
         setLoading(false);
         return;
       }
@@ -165,8 +221,8 @@ export default function ProductDetails({ medicine = false } = {}) {
       setLoading(true);
       try {
         const [productRes, reviewRes] = await Promise.all([
-          getProductByVariant(variantId),
-          getReviews({ entity_type: 'product', variant_id: variantId }),
+          getProductByVariant(resolvedId),
+          getReviews({ entity_type: 'product', variant_id: resolvedId }),
         ]);
         if (!alive) return;
         const raw = productRes?.data ?? productRes;
@@ -186,7 +242,7 @@ export default function ProductDetails({ medicine = false } = {}) {
     return () => {
       alive = false;
     };
-  }, [variantId]);
+  }, [resolvedId, routeKey, routeReady]);
 
   const variants = useMemo(
     () => (Array.isArray(product?.variants) ? product.variants : []),
@@ -199,14 +255,32 @@ export default function ProductDetails({ medicine = false } = {}) {
       setSelected(null);
       return;
     }
+    if (!resolvedId) return;
     const match = variants.find(
-      (v) => String(v?.id) === String(variantId) || String(v?.variant_id) === String(variantId),
+      (v) => String(v?.id) === String(resolvedId) || String(v?.variant_id) === String(resolvedId),
     );
     setSelected(match || defaultVariant || product);
-  }, [product, variantId, variants, defaultVariant]);
+  }, [product, resolvedId, variants, defaultVariant]);
 
   const active = selected || defaultVariant || product;
-  const cartVariantId = String(active?.id ?? active?.variant_id ?? variantId ?? '').trim();
+  const cartVariantId = String(active?.id ?? active?.variant_id ?? resolvedId ?? '').trim();
+
+  useEffect(() => {
+    if (!routeReady || !product || !resolvedId || !cartVariantId) return;
+    if (String(active?.id ?? active?.variant_id ?? '') !== String(resolvedId)) return;
+    let alive = true;
+    (async () => {
+      await prefetchCatalogSlugs();
+      if (!alive) return;
+      const path = catalogPathForProduct(product, active, basePath);
+      if (path && location.pathname !== path) {
+        navigate(`${path}${location.search || ''}`, { replace: true });
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [routeReady, resolvedId, product, active, cartVariantId, basePath, location.pathname, location.search, navigate]);
   useNotFoundMeta(!loading && !product && !active ? `${T.notFoundTitle} | Ayurmuni` : '');
 
   useEffect(() => {
@@ -253,6 +327,18 @@ export default function ProductDetails({ medicine = false } = {}) {
   const stockQty = getProductStockQty(active);
   const maxQty = stockQty == null || stockQty <= 0 ? null : stockQty;
   const displayName = product?.name || active?.name || 'Product';
+  const titleBrand = typeof product?.brand_name === 'string' ? product.brand_name.trim() : '';
+  const titlePack = catalogPackSize(active);
+  useEffect(() => {
+    if (!product?.name && !active?.name) return undefined;
+    setBreadcrumbLabel(displayName);
+    document.title = catalogPageTitle({
+      name: displayName,
+      pack: titlePack,
+      brand: titleBrand,
+    });
+    return () => setBreadcrumbLabel('');
+  }, [active?.name, displayName, product?.name, titleBrand, titlePack]);
   const packParts = [active?.title, active?.size].filter(Boolean);
   const weightLabel = [active?.weightage, active?.physical_state].filter(Boolean).join(' ');
   const sizeText = packParts.join(' · ');
@@ -271,13 +357,54 @@ export default function ProductDetails({ medicine = false } = {}) {
   const textOf = (value) => (typeof value === 'string' ? value.trim() : '');
   const shortDescription = textOf(product?.short_description);
   const fullDescription = textOf(product?.full_description || product?.description);
+  useEffect(() => {
+    if (shortDescription) setMetaDescription(shortDescription);
+  }, [shortDescription]);
   const highlightLines = splitHighlightLines(
     product?.benifits || product?.benefits || product?.highlights,
   );
-  const aboutPreview =
-    fullDescription.length > 140 && !descExpanded
-      ? `${fullDescription.slice(0, 140).trim()}…`
-      : fullDescription;
+  useEffect(() => {
+    setDescExpanded(false);
+  }, [fullDescription]);
+  useLayoutEffect(() => {
+    if (loading || !fullDescription) return undefined;
+    const node = aboutRef.current;
+    if (!node) return undefined;
+
+    const measure = () => {
+      const el = aboutRef.current;
+      if (!el) return;
+      const clamped = el.classList.contains('is-clamped');
+      if (clamped) el.classList.remove('is-clamped');
+      const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight) || 0;
+      const overflows = lineHeight > 0 && el.scrollHeight > lineHeight * ABOUT_PREVIEW_LINES + 1;
+      if (clamped) el.classList.add('is-clamped');
+      setAboutOverflows(overflows);
+      if (!overflows) setDescExpanded(false);
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [loading, fullDescription, descExpanded]);
+  useLayoutEffect(() => {
+    if (loading || descExpanded) return undefined;
+    const root = pairRef.current;
+    if (!root) return undefined;
+
+    const measure = () => {
+      const highlights = root.querySelector('.pd-highlights--grid');
+      const about = root.querySelector('.pd-about-card');
+      const next = Math.max(highlights?.offsetHeight || 0, about?.offsetHeight || 0);
+      setPairHeight((current) => (current === next ? current : next));
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [loading, descExpanded, fullDescription, aboutOverflows]);
   const aPlusBlocks = extractAPlusBlocks(product);
   const brandName = textOf(product?.brand_name);
   const ratingValue = Number(
@@ -411,7 +538,7 @@ export default function ProductDetails({ medicine = false } = {}) {
     if (!(await requireAuth('Please login to write a review'))) return;
     setReviewLookupBusy(true);
     try {
-      const match = await findReviewableProductOrder([cartVariantId, variantId]);
+      const match = await findReviewableProductOrder([cartVariantId, resolvedId]);
       if (!match) {
         showSuccessToast('You can review this product once your order for it is delivered', 'error');
         return;
@@ -676,13 +803,6 @@ export default function ProductDetails({ medicine = false } = {}) {
             <ArrowLeft size={16} aria-hidden />
             {medicine ? 'Medicines' : 'Back'}
           </button>
-          {medicine ? (
-            <nav className="pd-crumbs" aria-label="Breadcrumb" style={{ fontSize: 13, opacity: 0.8 }}>
-              <a href="/medicines" onClick={(e) => { e.preventDefault(); navigate('/medicines'); }}>Medicines</a>
-              {' > '}
-              <span aria-current="page">{displayName}</span>
-            </nav>
-          ) : null}
           <div className="pd-topbar__actions">
             <ShareButton
               title={`${displayName} - Ayurmuni`}
@@ -876,7 +996,11 @@ export default function ProductDetails({ medicine = false } = {}) {
                         role="option"
                         aria-selected={on}
                         className={`pd-pack${on ? ' is-on' : ''}`}
-                        onClick={() => setSelected(item)}
+                        onClick={() => {
+                          setSelected(item);
+                          const path = catalogPathForProduct(product, item, basePath);
+                          if (path) navigate(path, { replace: true });
+                        }}
                       >
                         {isBest ? <span className="pd-pack__best">{T.bestDeal}</span> : null}
                         {on ? (
@@ -980,11 +1104,18 @@ export default function ProductDetails({ medicine = false } = {}) {
         </section>
 
         {highlightLines.length || fullDescription ? (
-          <section className="pd-details" aria-label={T.about}>
+          <section
+            ref={pairRef}
+            className={`pd-details${descExpanded ? ' is-about-expanded' : ''}`}
+            aria-label={T.about}
+          >
             {highlightLines.length ? (
               <div>
                 <h2 className="pd-details__title">{T.highlights}</h2>
-                <ul className="pd-highlights pd-highlights--grid">
+                <ul
+                  className="pd-highlights pd-highlights--grid"
+                  style={descExpanded && pairHeight ? { minHeight: pairHeight } : undefined}
+                >
                   {highlightLines.map((line) => (
                     <li key={line}>
                       <CircleCheck size={16} aria-hidden />
@@ -998,8 +1129,13 @@ export default function ProductDetails({ medicine = false } = {}) {
               <div>
                 <h2 className="pd-details__title">{T.about}</h2>
                 <div className="pd-about-card">
-                  <p className="pd-about">{aboutPreview}</p>
-                  {fullDescription.length > 140 ? (
+                  <p
+                    ref={aboutRef}
+                    className={`pd-about${aboutOverflows && !descExpanded ? ' is-clamped' : ''}`}
+                  >
+                    {fullDescription}
+                  </p>
+                  {aboutOverflows ? (
                     <button type="button" className="pd-more" onClick={() => setDescExpanded((open) => !open)}>
                       {descExpanded ? T.showLess : T.readMore}
                     </button>
@@ -1033,7 +1169,7 @@ export default function ProductDetails({ medicine = false } = {}) {
                 ? `${specItems.length} ${T.specifications}`
                 : T.detailsFallback}
             </p>
-            {specItems.length ? (
+            {specItems.length || compositionText ? (
               <dl className="pd-specs">
                 {specItems.map((item) => (
                   <div key={item.label}>
@@ -1041,13 +1177,13 @@ export default function ProductDetails({ medicine = false } = {}) {
                     <dd>{item.value}</dd>
                   </div>
                 ))}
+                {compositionText ? (
+                  <div className="pd-specs__composition">
+                    <dt>{compositionLabel}</dt>
+                    <dd>{compositionText}</dd>
+                  </div>
+                ) : null}
               </dl>
-            ) : null}
-            {compositionText ? (
-              <div className="pd-composition">
-                <h3>{compositionLabel}</h3>
-                <p>{compositionText}</p>
-              </div>
             ) : null}
             {detailLinks.length ? (
               <div className="pd-accordion">
@@ -1144,7 +1280,7 @@ export default function ProductDetails({ medicine = false } = {}) {
                   navigate('/reviews', {
                     state: {
                       entityType: 'product',
-                      variantId,
+                      cartVariantId,
                       reviews,
                     },
                   })
@@ -1248,7 +1384,7 @@ export default function ProductDetails({ medicine = false } = {}) {
         onSuccess={async () => {
           // Refresh reviews after successful submission
           try {
-            const reviewRes = await getReviews({ entity_type: 'product', variant_id: variantId });
+            const reviewRes = await getReviews({ entity_type: 'product', variant_id: resolvedId });
             setReviews(normalizeReviewsForDisplay(extractReviewsList(reviewRes)));
           } catch {
             /* keep the existing list */

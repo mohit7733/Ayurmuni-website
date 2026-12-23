@@ -5,6 +5,7 @@ import { useCart } from '../hooks/useCart';
 import useLoggedIn from '../hooks/useLoggedIn';
 import { isFeatureComingSoon, openComingSoonModal } from '../launch/comingSoonMode';
 import { TAB_ITEMS } from '../site/nav';
+import SiteBreadcrumb from './SiteBreadcrumb';
 import SiteFooter from './SiteFooter';
 import SiteHeader from './SiteHeader';
 
@@ -25,6 +26,7 @@ export default function AppShell({ children, tab = 'home', hideFooter = false })
         {COPY.skipToContent}
       </a>
       <SiteHeader />
+      <SiteBreadcrumb />
       <main id="main" className="app-shell-body" tabIndex={-1}>
         {children}
       </main>

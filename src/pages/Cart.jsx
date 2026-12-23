@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import AppShell from "../components/AppShell";
 import { formatRupee } from "../home/catalog";
+import { catalogHref } from "../site/catalogLinks";
 import { useCart } from "../hooks/useCart";
 import { findRemovedVariantIds } from "../cart/availability";
 import { buildCartSections, CHECKOUT_KEY } from "../cart/mapCart";
@@ -398,7 +399,7 @@ export default function Cart() {
         <button
           type="button"
           className="cp-line__thumb"
-          onClick={() => navigate(`/products/${item.variant_id}`)}
+          onClick={() => navigate(catalogHref(item, "/products"))}
           aria-label={item.name || "View product"}
         >
           {item.image ? (

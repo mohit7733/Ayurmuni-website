@@ -589,8 +589,9 @@
 }
 
 /* t72u: Highlights and About this item share one card treatment (same border, radius, padding, background, type)
-   and stretch to equal height in the two-column layout. */
+   and the same height by default. Expanding About does not stretch Highlights. */
 .app-shell .pd-page--brand .pd-details:has(> div > .pd-highlights, > div > .pd-about-card) { align-items: stretch; }
+.app-shell .pd-page--brand .pd-details.is-about-expanded:has(> div > .pd-highlights, > div > .pd-about-card) { align-items: start; }
 .app-shell .pd-page--brand .pd-details .pd-highlights--grid,
 .app-shell .pd-page--brand .pd-details .pd-about-card {
   flex: 1 1 auto;
@@ -611,7 +612,18 @@
 .app-shell .pd-page--brand .pd-details .pd-about-card .pd-about {
   margin: 0; max-width: none; font-size: 14.5px; line-height: 1.55; color: #33433e;
 }
+.app-shell .pd-page--brand .pd-details .pd-about-card .pd-about.is-clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
 .app-shell .pd-page--brand .pd-details .pd-about-card .pd-more { align-self: flex-start; margin: 0; }
+.app-shell .pd-page--brand .pd-details.is-about-expanded .pd-highlights--grid,
+.app-shell .pd-page--brand .pd-details.is-about-expanded .pd-about-card {
+  flex: 0 0 auto;
+}
 
 /* t72u-b: two columns again now that About sits in .pd-about-card; buttons stay 40px in the 768-1023 range too */
 @media (min-width: 768px) {

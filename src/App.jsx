@@ -22,6 +22,7 @@ import { runWhenIdle } from "./hooks/useLazySection";
 import Home from "./pages/Home";
 import NetworkError from "./pages/NetworkError";
 import CanonicalLink from "./components/CanonicalLink";
+import MetaDescription from "./components/MetaDescription";
 import NotFound from "./pages/NotFound";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { PageSkeleton } from "./components/skeletons";
@@ -333,6 +334,7 @@ export default function App() {
             <NavBinder />
             <ScrollToTop />
             <CanonicalLink />
+            <MetaDescription />
             <TrackingPageView />
             <ComingSoonGate />
             <ToastHost />

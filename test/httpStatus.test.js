@@ -36,6 +36,10 @@ describe('missing pages and products return 404', () => {
       kind: 'product',
       variantId: 'this-medicine-does-not-exist-xyz',
     });
+    expect(classifySpaPath('/product/0e2419e7-e8e9-4a4f-bc60-7d8e6447f0fe')).toEqual({
+      kind: 'product',
+      variantId: '0e2419e7-e8e9-4a4f-bc60-7d8e6447f0fe',
+    });
   });
 
   it('marks invalid, missing, and unpublished catalog variants as removed', () => {

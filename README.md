@@ -28,7 +28,9 @@ Upload the **contents** of `dist/` to the server. Every real app route (for exam
 | --- | --- |
 | Apache / cPanel / Hostinger | Upload `dist/*` into `public_html/`. `dist/.htaccess` (from `public/.htaccess`) already handles routing and caching. Make sure hidden files are uploaded. |
 | Nginx (VPS) | Copy `dist/` to `/var/www/ayurmuni` and use `deploy/nginx.conf`. |
-| Vercel | Push the repo; `vercel.json` handles routing and caching. `middleware.js` returns 404 for missing pages and removed products. |
+| Vercel | Push the repo; `vercel.json` handles routing and caching. `middleware.js` returns 404 for missing pages and removed products, and serves `/sitemap.xml` from the live catalog. |
+
+`/sitemap.xml` lists the main public pages plus current product, medicine, and doctor URLs. Login, cart, account, and Diet are left out. `robots.txt` points search engines at `https://www.ayurmuni.com/sitemap.xml`. Static hosts use the sitemap file written into `dist/` at build time.
 
 ### Before going live
 

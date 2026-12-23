@@ -15,6 +15,7 @@ import {
   Video,
 } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import { setBreadcrumbLabel } from '../site/breadcrumbLabel.js';
 import DietitianBadge from '../components/DietitianBadge';
 import { trackMetaFindLocation, trackMetaViewContent } from '../services/metaPixel';
 import {
@@ -219,6 +220,12 @@ export default function DoctorProfile() {
   const displayName = formatDoctorDisplayName(doctorDisplaySafe(doctor));
   const speciality = doctorSpeciality(doctor) || 'Ayurveda';
   const fav = useDoctorFavFlag(doctor || { doctor_id: id });
+
+  useEffect(() => {
+    if (!displayName || displayName === 'Doctor') return undefined;
+    setBreadcrumbLabel(displayName);
+    return () => setBreadcrumbLabel('');
+  }, [displayName]);
 
   useEffect(() => {
     if (!displayName || displayName === 'Doctor') return undefined;

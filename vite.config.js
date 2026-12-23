@@ -3,13 +3,21 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { injectLiveDocumentContent } from './src/site/documentContent.js';
 import { resolveDocumentStatus } from './src/site/httpStatus.js';
 import { isStaticAssetPath } from './src/site/spaRoutes.js';
 import {
+  PRODUCTION_ORIGIN,
   buildCanonicalUrl,
   injectCanonicalIntoHtml,
   isHomeAliasPath,
 } from './src/site/canonical.js';
+import { buildLiveSitemapXml, isSitemapPath, sitemapHeaders } from './src/site/sitemap.js';
+import {
+  catalogIndexPayload,
+  isCatalogSlugsPath,
+  loadCatalogIndex,
+} from './src/site/catalogIndex.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -37,10 +45,43 @@ function spaHttpStatus(apiBase) {
     res.end(html);
   };
 
+  const requestPath = (req) => String(req.url || '/').split('?')[0];
+
+  const sendRedirect = (res, location, req) => {
+    const raw = String(req.url || '/');
+    const search = raw.includes('?') ? raw.slice(raw.indexOf('?')) : '';
+    res.statusCode = 301;
+    res.setHeader('Location', `${location}${search}`);
+    res.end();
+  };
+
+  const sendCatalogSlugs = async (req, res) => {
+    const method = String(req.method || 'GET').toUpperCase();
+    const index = await loadCatalogIndex({ apiBase });
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.end(method === 'HEAD' ? undefined : JSON.stringify(catalogIndexPayload(index)));
+  };
+
+  const sendSitemap = async (req, res) => {
+    const method = String(req.method || 'GET').toUpperCase();
+    const xml = await buildLiveSitemapXml({
+      origin: requestOrigin(req),
+      apiBase,
+    });
+    const headers = sitemapHeaders();
+    res.statusCode = 200;
+    res.setHeader('Content-Type', headers['Content-Type']);
+    res.setHeader('Cache-Control', headers['Cache-Control']);
+    res.end(method === 'HEAD' ? undefined : xml);
+  };
+
   const shouldSkip = (req) => {
     const method = String(req.method || 'GET').toUpperCase();
     if (method !== 'GET' && method !== 'HEAD') return true;
-    const pathname = String(req.url || '/').split('?')[0];
+    const pathname = requestPath(req);
+    if (isSitemapPath(pathname) || isCatalogSlugsPath(pathname)) return false;
     return isStaticAssetPath(pathname);
   };
 
@@ -68,13 +109,42 @@ function spaHttpStatus(apiBase) {
           next();
           return;
         }
+        if (isSitemapPath(requestPath(req))) {
+          try {
+            await sendSitemap(req, res);
+          } catch {
+            next();
+          }
+          return;
+        }
+        if (isCatalogSlugsPath(requestPath(req))) {
+          try {
+            await sendCatalogSlugs(req, res);
+          } catch {
+            next();
+          }
+          return;
+        }
         if (redirectHome(req, res)) return;
         try {
           const pathname = String(req.url || '/').split('?')[0];
           const resolved = await resolveDocumentStatus(pathname, { apiBase });
+          if (resolved.status === 301 && resolved.location) {
+            sendRedirect(res, resolved.location, req);
+            return;
+          }
           const raw = fs.readFileSync(path.resolve(__dirname, 'index.html'), 'utf8');
           const transformed = await server.transformIndexHtml(req.url || '/', raw);
-          const html = injectCanonicalIntoHtml(transformed, canonicalFor(req));
+          const withContent =
+            resolved.status === 404
+              ? transformed
+              : await injectLiveDocumentContent(transformed, pathname, {
+                  apiBase,
+                  body: resolved.body,
+                  variantId: resolved.variantId,
+                  origin: requestOrigin(req),
+                });
+          const html = injectCanonicalIntoHtml(withContent, canonicalFor(req));
           sendHtml(res, html, resolved.status === 404 ? 404 : 200);
         } catch {
           next();
@@ -87,17 +157,61 @@ function spaHttpStatus(apiBase) {
           next();
           return;
         }
+        if (isSitemapPath(requestPath(req))) {
+          try {
+            await sendSitemap(req, res);
+          } catch {
+            next();
+          }
+          return;
+        }
+        if (isCatalogSlugsPath(requestPath(req))) {
+          try {
+            await sendCatalogSlugs(req, res);
+          } catch {
+            next();
+          }
+          return;
+        }
         if (redirectHome(req, res)) return;
         try {
           const pathname = String(req.url || '/').split('?')[0];
           const resolved = await resolveDocumentStatus(pathname, { apiBase });
+          if (resolved.status === 301 && resolved.location) {
+            sendRedirect(res, resolved.location, req);
+            return;
+          }
           const raw = fs.readFileSync(path.resolve(__dirname, 'dist/index.html'), 'utf8');
-          const html = injectCanonicalIntoHtml(raw, canonicalFor(req));
+          const withContent =
+            resolved.status === 404
+              ? raw
+              : await injectLiveDocumentContent(raw, pathname, {
+                  apiBase,
+                  body: resolved.body,
+                  variantId: resolved.variantId,
+                  origin: requestOrigin(req),
+                });
+          const html = injectCanonicalIntoHtml(withContent, canonicalFor(req));
           sendHtml(res, html, resolved.status === 404 ? 404 : 200);
         } catch {
           next();
         }
       });
+    },
+  };
+}
+
+/** Write a sitemap file for static hosts. Vercel regenerates it on each request. */
+function sitemapFile(apiBase) {
+  return {
+    name: 'sitemap-xml',
+    apply: 'build',
+    async closeBundle() {
+      const xml = await buildLiveSitemapXml({
+        origin: PRODUCTION_ORIGIN,
+        apiBase,
+      });
+      fs.writeFileSync(path.resolve(__dirname, 'dist/sitemap.xml'), xml);
     },
   };
 }
@@ -126,7 +240,7 @@ export default defineConfig(({ mode }) => {
     .replace(/\/+$/, '');
 
   return {
-    plugins: [react(), spaHttpStatus(apiTarget), spaRouteHtml(PLAY_LEGAL_SPA_ROUTES)],
+    plugins: [react(), spaHttpStatus(apiTarget), sitemapFile(apiTarget), spaRouteHtml(PLAY_LEGAL_SPA_ROUTES)],
     esbuild: mode === 'production' ? { pure: ['console.log', 'console.debug', 'console.info'] } : undefined,
     build: {
       rollupOptions: {

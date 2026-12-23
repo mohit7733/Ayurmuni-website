@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PolicyContent from './PolicyContent';
 import PageHeader from './PageHeader';
+import SiteBreadcrumb from './SiteBreadcrumb';
 import { Button, EmptyState, SectionHold } from './ui';
 import {
   getLegalPolicy,
@@ -71,6 +72,7 @@ export default function PlayLegalPolicyPage({
 
   return (
     <section className="sx-page sx-policy-detail sx-play-legal">
+      <SiteBreadcrumb />
       <PageHeader
         eyebrow="Legal"
         title={loading ? fallbackTitle : title}

@@ -16,6 +16,7 @@ import useCategoryProducts from "../hooks/useCategoryProducts";
 import useProductCategories from "../hooks/useProductCategories";
 import { getOrders, normalizeOrdersList } from "../services/orderService";
 import { catalogCardFromProduct, mapOrdersToRecentProducts } from "../profile/map";
+import { catalogHref } from "../site/catalogLinks";
 import {
   Button,
   EmptyState,
@@ -445,7 +446,7 @@ export default function Products() {
                             }
                             onClick={() =>
                               item.variantId &&
-                              navigate(`/products/${item.variantId}`)
+                              navigate(catalogHref(item, "/products"))
                             }
                           >
                             {item.price ? (

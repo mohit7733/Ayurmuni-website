@@ -14,6 +14,7 @@ import {
 } from '../../services/globalSearchService';
 import { invalidateRecentSearchQueries } from '../../hooks/useRecentSearchQueries';
 import { trackMetaSearch } from '../../services/metaPixel';
+import { catalogHref } from '../../site/catalogLinks';
 import '../../design/global-search.css';
 
 /** Same sections and order as the app's ProductSearchScreen SECTION_META. */
@@ -177,7 +178,10 @@ export default function GlobalSearch() {
         case 'product':
         case 'medicine': {
           const id = raw.variant_id ?? raw.product_id ?? raw.id ?? hit.id;
-          if (id) navigate(`/products/${id}`, { state: { item: raw } });
+          if (id) {
+            const base = hit.type === 'medicine' ? '/medicines' : '/products';
+            navigate(catalogHref({ ...raw, variant_id: id }, base), { state: { item: raw } });
+          }
           break;
         }
         case 'doctor': {

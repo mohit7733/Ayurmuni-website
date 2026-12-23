@@ -2,6 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './home/heroPrefetch';
 import App from './App.jsx';
+import { prefetchCatalogSlugs } from './site/catalogLinks';
+
+prefetchCatalogSlugs();
 import { reloadForNewBuild } from './components/ErrorBoundary';
 
 // After a redeploy, tabs still on the old build request chunk files that no longer exist.

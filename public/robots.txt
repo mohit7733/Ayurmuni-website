@@ -4,3 +4,5 @@ Disallow: /profile/
 Disallow: /cart
 Disallow: /checkout
 Disallow: /otp
+
+Sitemap: https://www.ayurmuni.com/sitemap.xml

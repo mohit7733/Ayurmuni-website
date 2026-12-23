@@ -17,6 +17,7 @@ import { getServiceCategoryId } from '../home/serviceCategories';
 import useDashboardCategories from '../hooks/useDashboardCategories';
 import useCategoryProducts from '../hooks/useCategoryProducts';
 import { getHealthCategories, getProductByVariant } from '../services/productService';
+import { catalogHref } from '../site/catalogLinks';
 import { getBrands, listBrands, mapBrandItem } from '../services/medicineService';
 import { getOrders, normalizeOrdersList } from '../services/orderService';
 import { catalogCardFromProduct, mapOrdersToRecentProducts } from '../profile/map';
@@ -492,7 +493,7 @@ export default function Medicines() {
                                 }
                                 onClick={() =>
                                   item.variantId &&
-                                  navigate(`/medicines/${item.variantId}`)
+                                  navigate(catalogHref(item, '/medicines'))
                                 }
                               >
                                 {item.price ? (

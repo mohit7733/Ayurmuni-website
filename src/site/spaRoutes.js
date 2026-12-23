@@ -106,6 +106,8 @@ export const DYNAMIC_SPA_ROUTES = [
   { pattern: /^\/consult\/doctors\/[^/]+\/history$/, kind: 'spa' },
   { pattern: /^\/products\/([^/]+)$/, kind: 'product' },
   { pattern: /^\/medicines\/([^/]+)$/, kind: 'product' },
+  { pattern: /^\/product\/([^/]+)$/, kind: 'product' },
+  { pattern: /^\/medicine\/([^/]+)$/, kind: 'product' },
   { pattern: /^\/yoga\/[^/]+$/, kind: 'spa' },
   { pattern: /^\/packages\/[^/]+$/, kind: 'spa' },
   { pattern: /^\/diet\/[^/]+\/weekly$/, kind: 'spa' },

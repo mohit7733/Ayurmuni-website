@@ -29,6 +29,7 @@ import { useGlobalSearch, useRecentSearches } from '../hooks/useServerSearch';
 import { invalidateRecentSearchQueries } from '../hooks/useRecentSearchQueries';
 import RecentSearchList from './search/RecentSearchList';
 import LiveSearchResults from './search/LiveSearchResults';
+import { catalogHref } from '../site/catalogLinks';
 import { savedAddressToParsed } from '../services/locationService';
 import { getAddresses, listAddresses, updateAddress } from '../services/profileService';
 import { logoutOneSignalUser } from '../services/pushNotificationService';
@@ -308,7 +309,10 @@ export default function SiteHeader({ minimal = false }) {
       case 'product':
       case 'medicine': {
         const id = raw.variant_id ?? raw.product_id ?? raw.id ?? hit.id;
-        if (id) navigate(`/products/${id}`, { state: { item: raw } });
+        if (id) {
+          const base = hit.type === 'medicine' ? '/medicines' : '/products';
+          navigate(catalogHref({ ...raw, variant_id: id }, base), { state: { item: raw } });
+        }
         break;
       }
       case 'doctor': {

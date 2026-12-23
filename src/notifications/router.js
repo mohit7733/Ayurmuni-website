@@ -157,7 +157,7 @@ export const handleNotificationNavigation = (navigate, data) => {
   const goProduct = () =>
     navigate(productId ? `/products/${productId}` : '/products');
   const goMedicine = () =>
-    navigate(productId ? `/products/${productId}` : '/medicines');
+    navigate(productId ? `/medicines/${productId}` : '/medicines');
   const goPrescription = () => {
     const rxLookup = pickId(
       data?.consultation_id,

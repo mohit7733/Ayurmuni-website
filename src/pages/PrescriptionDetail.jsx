@@ -36,6 +36,7 @@ import { showSuccessToast } from '../config/key';
 import { isAuthenticated } from '../services/guestAuth';
 import { downloadPrescriptionFile, getAppointmentDetail } from '../services/consultService';
 import { formatPrescriptionId } from '../utils/formatDisplayId';
+import { catalogHref } from '../site/catalogLinks';
 import { createPlainTextPdfBytes } from '../utils/plainPdf';
 import { buildPrescriptionDocument } from '../documents/documentData';
 import { printDocumentHtml, renderDocumentHtml } from '../documents/documentHtml';
@@ -666,7 +667,7 @@ export default function PrescriptionDetail() {
                         <li key={medicine?.id || `${medicine?.medicine_name}-${index}`}>
                           <button
                             type="button"
-                            onClick={() => variantId && navigate(`/products/${variantId}`)}
+                            onClick={() => variantId && navigate(catalogHref({ ...medicine, variant_id: variantId }, '/products'))}
                             disabled={!variantId}
                           >
                             <span className="rx-screen__med-photo" aria-hidden>

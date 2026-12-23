@@ -74,7 +74,10 @@ export async function copyToClipboard(text) {
 export async function shareProduct(product) {
   const productId = product.id || product.variant_id || product.product_id;
   const productName = product.variant_title || product.product_name || product.name || 'Product';
-  const url = `${window.location.origin}/product/${productId}`;
+  const slugPath = product?.path || '';
+  const url = slugPath
+    ? `${window.location.origin}${slugPath}`
+    : `${window.location.origin}/product/${productId}`;
 
   return shareContent({
     title: `${productName} - Ayurmuni`,

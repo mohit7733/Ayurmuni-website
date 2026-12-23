@@ -1,4 +1,6 @@
 import { classifySpaPath } from './spaRoutes.js';
+import { resolveCatalogRequest } from './catalogIndex.js';
+import { isCatalogId } from './catalogSlug.js';
 
 export const DEFAULT_API_BASE = 'https://ayurmuni.aimantra.info/';
 
@@ -34,7 +36,7 @@ const catalogMessage = (body) =>
       '',
   ).toLowerCase();
 
-const readCatalogProduct = (body) => {
+const readCatalogProductFromBody = (body) => {
   if (!body || body.success === false) return null;
   const raw = body.data ?? body;
   const product = Array.isArray(raw)
@@ -74,7 +76,7 @@ export const isRemovedCatalogVariant = (httpStatus, body, variantId) => {
     return status >= 400;
   }
 
-  const product = readCatalogProduct(body);
+  const product = readCatalogProductFromBody(body);
   if (!product) return true;
   if (isRecordInactive(product) || isRecordInactive(product.product)) return true;
 
@@ -118,6 +120,7 @@ export async function lookupCatalogVariant(variantId, { apiBase, fetchImpl = fet
     return {
       missing: isRemovedCatalogVariant(response.status, body, id),
       status: response.status,
+      body,
     };
   } catch {
     // Fail open: an API outage must not 404 live product pages.
@@ -126,6 +129,8 @@ export async function lookupCatalogVariant(variantId, { apiBase, fetchImpl = fet
     clearTimeout(timer);
   }
 }
+
+export const readCatalogProduct = (body) => readCatalogProductFromBody(body);
 
 /**
  * Decide the HTTP status for a document request.
@@ -139,9 +144,27 @@ export async function resolveDocumentStatus(pathname, options = {}) {
   if (classified.kind === 'missing') {
     return { status: 404, kind: 'missing' };
   }
-  const lookup = await lookupCatalogVariant(classified.variantId, options);
-  if (lookup.missing) return { status: 404, kind: 'product', variantId: classified.variantId };
-  return { status: 200, kind: 'product', variantId: classified.variantId };
+  const resolved = await resolveCatalogRequest(pathname, options);
+  if (resolved.redirect) {
+    return {
+      status: 301,
+      kind: 'product',
+      location: resolved.redirect,
+      variantId: resolved.variantId,
+    };
+  }
+  if (resolved.missing || (!resolved.variantId && !isCatalogId(classified.variantId))) {
+    return { status: 404, kind: 'product', variantId: classified.variantId };
+  }
+  const variantId = resolved.variantId || classified.variantId;
+  const lookup = await lookupCatalogVariant(variantId, options);
+  if (lookup.missing) return { status: 404, kind: 'product', variantId };
+  return {
+    status: 200,
+    kind: 'product',
+    variantId,
+    body: lookup.body,
+  };
 }
 
 export const NOT_FOUND_HTML = `<!doctype html>
