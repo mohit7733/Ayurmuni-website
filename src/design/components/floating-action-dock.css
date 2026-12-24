@@ -1,0 +1,100 @@
+.am-float-dock {
+  --am-float-dock-bottom: calc(var(--am-tabbar-h) + var(--am-space-4) + 12px + env(safe-area-inset-bottom));
+  --am-float-pill-h: 46px;
+  --am-float-pill-min-w: 128px;
+  --am-float-pill-pad: 0 14px 0 12px;
+  --am-float-pill-gap: 6px;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--am-float-dock-bottom);
+  height: var(--am-float-pill-h);
+  z-index: 60;
+  pointer-events: none;
+}
+
+.am-float-dock .ad-launch,
+.am-float-dock .ci-launch {
+  position: absolute;
+  bottom: 0;
+  margin: 0;
+  pointer-events: auto;
+}
+
+.am-float-dock .ad-launch {
+  left: max(var(--am-gutter), env(safe-area-inset-left));
+  right: auto;
+}
+
+.am-float-dock .ci-launch {
+  left: auto;
+  right: max(var(--am-gutter), env(safe-area-inset-right));
+}
+
+.am-float-dock .ad-launch__btn,
+.am-float-dock .ci-launch__btn {
+  box-sizing: border-box;
+  width: var(--am-float-pill-min-w);
+  min-width: var(--am-float-pill-min-w);
+  max-width: var(--am-float-pill-min-w);
+  height: var(--am-float-pill-h);
+  min-height: var(--am-float-pill-h);
+  padding: var(--am-float-pill-pad);
+  gap: var(--am-float-pill-gap);
+  justify-content: flex-start;
+}
+
+.am-float-dock .ad-launch__btn svg,
+.am-float-dock .ci-launch__btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.am-float-dock .ad-launch__label,
+.am-float-dock .ci-launch__label {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--am-font-display);
+  font-size: 0.875rem;
+  font-weight: var(--am-weight-bold);
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.am-float-dock .ci-launch.is-mobile-hidden {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .am-float-dock {
+    --am-float-dock-bottom: 56px;
+  }
+}
+
+@media (max-width: 767px) {
+  .am-float-dock {
+    --am-float-pill-h: 42px;
+    --am-float-pill-min-w: 118px;
+    --am-float-pill-pad: 0 12px 0 10px;
+    --am-float-pill-gap: 5px;
+  }
+
+  .am-float-dock .ad-launch__label,
+  .am-float-dock .ci-launch__label {
+    font-size: 0.8125rem;
+  }
+
+  body:has(.pd-sticky) .am-float-dock {
+    --am-float-dock-bottom: calc(
+      var(--pd-sticky-h, 132px) + var(--am-space-4) + 12px + env(safe-area-inset-bottom)
+    );
+  }
+}
+
+@media print {
+  .am-float-dock {
+    display: none;
+  }
+}

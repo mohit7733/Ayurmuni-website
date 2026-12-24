@@ -139,7 +139,7 @@ import { CartProvider } from "./hooks/useCart";
 import { VideoCallProvider } from "./context/VideoCallContext";
 import { LocationProvider } from "./context/LocationContext";
 import FloatingVideoOverlay from "./components/FloatingVideoOverlay";
-import ChatLauncher from "./components/chat/ChatLauncher";
+import FloatingActionDock from "./components/FloatingActionDock";
 import CartFloat from "./components/CartFloat";
 import AuthShell from "./components/AuthShell";
 import AppShell from "./components/AppShell";
@@ -648,7 +648,7 @@ export default function App() {
               </RouteErrorBoundary>
             </NetworkGuard>
             <CartFloat />
-            <ChatLauncher />
+            <FloatingActionDock />
           </CartProvider>
         </LocationProvider>
       </VideoCallProvider>

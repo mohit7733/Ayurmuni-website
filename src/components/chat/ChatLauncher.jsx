@@ -6,13 +6,14 @@ import { formatDoctorDisplayName } from '../../consult/appointmentUtils';
 import { useVideoCall } from '../../context/VideoCallContext';
 import { useChatInbox } from '../../hooks/useChatInbox';
 import useLoggedIn from '../../hooks/useLoggedIn';
+import { navigateToLogin } from '../../services/guestAuth';
 import ChatConversation from './ChatConversation';
 import ThreadAvatar from './ThreadAvatar';
 import SectionHold from '../ui/SectionHold';
 import '../../design/pages/chat-inbox.css';
 import '../../design/components/chat-launcher.css';
 
-const HIDDEN_EXACT = ['/'];
+const HIDDEN_EXACT = [];
 const HIDDEN_PREFIXES = [
   '/profile/chat', // T128: keep floating buttons off the doctor chat (covers /profile/chats too)
   '/welcome',
@@ -60,7 +61,6 @@ export default function ChatLauncher() {
   const panelRef = useRef(null);
 
   const hidden =
-    !loggedIn ||
     HIDDEN_EXACT.includes(pathname) ||
     matchesPrefix(pathname, HIDDEN_PREFIXES) ||
     (viewMode === 'minimized' && !!callParams);
@@ -69,7 +69,7 @@ export default function ChatLauncher() {
 
   // Fetch conversation messages only after the user opens Ayurchat, not on every page.
   const { threads, loading, updateThreadMessages, markThreadRead } = useChatInbox({
-    enabled: !hidden && open,
+    enabled: loggedIn && !hidden && open,
     refreshMs: 0,
   });
 
@@ -95,6 +95,14 @@ export default function ChatLauncher() {
 
   if (hidden) return null;
 
+  const toggleLauncher = () => {
+    if (!loggedIn) {
+      navigateToLogin('Please login to use Ayurchat', '/profile/chats');
+      return;
+    }
+    setOpen((value) => !value);
+  };
+
   const openThread = (thread) => {
     extrasCacheRef.current[thread.id] = extrasCacheRef.current[thread.id] || thread.extras;
     markThreadRead(thread.id);
@@ -105,7 +113,7 @@ export default function ChatLauncher() {
 
   return (
     <div className={`ci-launch${hideOnMobile ? ' is-mobile-hidden' : ''}${open ? ' is-open' : ''}`}>
-      {open ? (
+      {open && loggedIn ? (
         <section
           ref={panelRef}
           className={`ci-pop${activeId ? ' is-chat' : ''}`}
@@ -227,13 +235,13 @@ export default function ChatLauncher() {
               ? `Ayurchat (${badgeText} unread)`
               : 'Ayurchat'
         }
-        onClick={() => setOpen((value) => !value)}
+        onClick={toggleLauncher}
       >
         {open ? <X size={22} aria-hidden /> : <MessageCircle size={22} aria-hidden />}
         <span className="ci-launch__label" aria-hidden>
           {open ? 'Close' : 'Ayurchat'}
         </span>
-        {!open && totalUnread > 0 ? (
+        {!open && loggedIn && totalUnread > 0 ? (
           <span className="ci-launch__badge" aria-hidden>
             {badgeText}
           </span>

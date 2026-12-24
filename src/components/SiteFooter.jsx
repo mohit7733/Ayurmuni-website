@@ -20,7 +20,6 @@ import {
 import { isFeatureComingSoon, openComingSoonModal } from '../launch/comingSoonMode';
 import { FOOTER_COLUMNS, FOOTER_LEGAL } from '../site/nav';
 import { useDietPlansAvailable } from '../diet/dietAvailability';
-
 const TRUST_ICONS = {
   doctors: BadgeCheck,
   secure: LockKeyhole,

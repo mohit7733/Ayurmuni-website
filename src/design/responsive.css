@@ -217,7 +217,7 @@
   .site-footer .site-footer-bar .site-footer-legal-meta > span { padding-top: var(--am-space-2); }
 
   /* Clear the floating View-cart pill / Ayurchat button so they never cover the last links. */
-  body:has(.cart-float, .ci-launch:not(.is-mobile-hidden)) .app-shell .site-footer {
+  body:has(.cart-float, .am-float-dock:not(:empty)) .app-shell .site-footer {
     padding-bottom: calc(var(--am-tabbar-h) + 72px + env(safe-area-inset-bottom));
   }
 }
