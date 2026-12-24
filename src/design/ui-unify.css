@@ -397,6 +397,14 @@
 .app-shell .hm-section.st-page--products > .am-view-all-row {
   margin-top: -10px;
 }
+
+.app-shell .hm-concerns-panel:has(> .am-view-all-row) > .am-view-all-row {
+  margin-top: -4px !important;
+}
+
+.app-shell .hm-brands-panel:has(> .am-view-all-row) > .am-view-all-row {
+  margin-top: -4px !important;
+}
 @media (max-width: 767px) {
   .app-shell .hm-section.st-page--products > .am-view-all-row {
     margin-top: -18px;

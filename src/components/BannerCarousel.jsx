@@ -190,11 +190,19 @@ export default function BannerCarousel({
 
   useEffect(() => {
     if (!isInnerBanner || !items?.length) return;
+    const slide = items[Math.min(active, items.length - 1)];
+    const w = Number(slide?.imageWidth);
+    const h = Number(slide?.imageHeight);
+    if (w > 0 && h > 0) {
+      const next = Math.round((w / h) * 100) / 100;
+      setRatio((prev) => (prev === next ? prev : next));
+      return;
+    }
     const fromMeta = items
       .map((item) => {
-        const w = Number(item?.imageWidth);
-        const h = Number(item?.imageHeight);
-        return w > 0 && h > 0 ? w / h : null;
+        const iw = Number(item?.imageWidth);
+        const ih = Number(item?.imageHeight);
+        return iw > 0 && ih > 0 ? iw / ih : null;
       })
       .filter((value) => value != null);
     if (!fromMeta.length) return;
@@ -203,7 +211,7 @@ export default function BannerCarousel({
     const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
     const next = Math.round(median * 100) / 100;
     setRatio((prev) => (prev === next ? prev : next));
-  }, [isInnerBanner, items]);
+  }, [isInnerBanner, items, active]);
 
   const waiting = loading || (count > 0 && !frameReady);
   if (!count && !waiting) return null;
@@ -394,7 +402,20 @@ export default function BannerCarousel({
                   tabIndex={on ? 0 : -1}
                 >
                   {on || sidesReady ? (
-                    <img
+                    <>
+                      {isInnerBanner ? (
+                        <img
+                          className="am-banner__blur-fill"
+                          src={item.image}
+                          alt=""
+                          aria-hidden
+                          width={item.imageWidth || 1000}
+                          height={item.imageHeight || 400}
+                          decoding="async"
+                          loading={on ? 'eager' : 'lazy'}
+                        />
+                      ) : null}
+                      <img
                       src={item.image}
                       alt=""
                       width={item.imageWidth || 1000}
@@ -418,6 +439,7 @@ export default function BannerCarousel({
                         if (on) setSidesReady(true);
                       }}
                     />
+                    </>
                   ) : null}
                 </button>
               )}

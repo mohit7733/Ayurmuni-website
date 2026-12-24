@@ -2972,8 +2972,9 @@
 /* ===== Health concerns: motion polish (original palette) ===== */
 /* Room for the hover lift inside the clipped viewport; net layout height unchanged. */
 .hm-page .hm-concerns-panel .am-concerns__viewport {
-  padding-block: 10px;
-  margin-block: -6px;
+  padding-top: 8px;
+  padding-bottom: 0;
+  margin-block: -4px -2px;
 }
 
 /* No outer card in any state: only the icon reacts. */
@@ -3104,6 +3105,19 @@
   padding-bottom: 14px;
 }
 
+/* View all sits directly under the icon rail (not floating in leftover panel space). */
+.hm-page .hm-concerns-panel:has(> .am-view-all-row) {
+  padding-bottom: 8px;
+}
+
+.hm-page .hm-concerns-panel:has(> .am-view-all-row) .am-concerns {
+  gap: 0;
+}
+
+.hm-page .hm-concerns-panel > .am-view-all-row {
+  margin-top: -4px;
+}
+
 @media (max-width: 639px) {
   .hm-page .hm-concerns-panel {
     padding-bottom: 16px;
@@ -3204,16 +3218,25 @@
 }
 
 .hm-page .hm-brands-panel .am-concerns__track {
-  align-items: stretch;
+  align-items: flex-start;
 }
 
 .hm-page .hm-brands-panel .am-concerns__track>li {
   display: flex;
   flex: 0 0 104px;
-  align-self: stretch;
+  align-self: flex-start;
   width: 104px;
-  height: 110px;
+  height: auto;
   max-width: none;
+}
+
+/* Logo sits in the framed box; brand name lives below the frame (like Health concerns). */
+.hm-page .hm-brands-panel .am-tile.hm-brand-tile,
+.hm-page .hm-brands-panel .am-tile.hm-brand-tile:hover,
+.hm-page .hm-brands-panel .am-tile.hm-brand-tile:active {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
 }
 
 .hm-page .hm-brands-panel .am-tile.hm-brand-tile {
@@ -3221,12 +3244,27 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 10px;
-  width: 104px;
-  height: 110px;
-  min-height: 110px;
-  aspect-ratio: auto;
-  padding: 8px 8px 10px;
+  gap: 8px;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: none;
+}
+
+.hm-page .hm-brands-panel .hm-brand-tile .am-tile__img {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 88px;
+  height: 88px;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid color-mix(in srgb, #c9a55a 42%, #e7e1d4);
   border-radius: 18px;
   background:
@@ -3241,50 +3279,50 @@
     transform 220ms ease;
 }
 
-.hm-page .hm-brands-panel .hm-brand-tile .am-tile__img {
-  display: grid;
-  place-items: center;
+.hm-page .hm-brands-panel .hm-brand-tile .am-tile__img img {
+  display: block;
   flex: 0 0 auto;
-  width: 58px;
-  height: 58px;
-  padding: 0;
-  overflow: hidden;
+  width: 56px;
+  height: 56px;
+  padding: 5px;
+  box-sizing: border-box;
   border-radius: 50%;
   background: #fff;
+  object-fit: contain;
+  object-position: center;
   box-shadow:
     0 0 0 3px #fff,
     0 0 0 4px color-mix(in srgb, #c9a55a 70%, #fff),
-    0 8px 16px rgba(27, 42, 36, 0.1);
-}
-
-.hm-page .hm-brands-panel .hm-brand-tile .am-tile__img img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center;
+    0 6px 12px rgba(27, 42, 36, 0.08);
   transition: transform 320ms ease;
 }
 
 .hm-page .hm-brands-panel .hm-brand-tile .am-tile__label {
-  display: block;
+  display: -webkit-box;
   flex: 0 0 auto;
   width: 100%;
-  min-height: 0;
-  max-height: 1.25em;
-  margin: 2px 0 0;
-  padding: 0;
+  min-height: 2.4em;
+  max-height: none;
+  margin: 0;
+  padding: 0 2px;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: 12.5px;
   font-weight: 650;
-  line-height: 1.25;
+  line-height: 1.2;
   letter-spacing: -0.01em;
   color: #1c2b26;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .hm-page .hm-brands-panel .am-tile.hm-brand-tile:hover {
+    transform: none;
+  }
+
+  .hm-page .hm-brands-panel .am-tile.hm-brand-tile:hover .am-tile__img {
     border-color: #115443;
     box-shadow:
       0 1px 0 rgba(255, 255, 255, 0.8) inset,
@@ -3292,22 +3330,31 @@
     transform: translateY(-3px);
   }
 
-  .hm-page .hm-brands-panel .am-tile.hm-brand-tile:hover .am-tile__img {
-    transform: none;
+  .hm-page .hm-brands-panel .hm-brand-tile:hover .am-tile__img img {
     box-shadow:
       0 0 0 3px #fff,
       0 0 0 4px #115443,
-      0 10px 18px rgba(17, 84, 67, 0.16);
-  }
-
-  .hm-page .hm-brands-panel .hm-brand-tile:hover .am-tile__img img {
+      0 8px 14px rgba(17, 84, 67, 0.14);
     transform: scale(1.05);
   }
 }
 
 .hm-page .hm-brands-panel .am-tile.hm-brand-tile:focus-visible {
+  outline: none;
+}
+
+.hm-page .hm-brands-panel .am-tile.hm-brand-tile:focus-visible .am-tile__img {
   outline: 2px solid #105343;
   outline-offset: 3px;
+}
+
+/* View all tucked under the brand rail (same rhythm as Health concerns). */
+.hm-page .hm-brands-panel:has(> .am-view-all-row) {
+  padding-bottom: 8px;
+}
+
+.hm-page .hm-brands-panel > .am-view-all-row {
+  margin-top: -4px;
 }
 
 @media (max-width: 639px) {
@@ -3319,21 +3366,26 @@
   .hm-page .hm-brands-panel .am-tile.hm-brand-tile {
     flex-basis: 96px;
     width: 96px;
-    height: 112px;
-    min-height: 112px;
-    padding: 7px 6px 10px;
-    gap: 12px;
+    height: auto;
+    min-height: 0;
+    gap: 6px;
   }
 
   .hm-page .hm-brands-panel .hm-brand-tile .am-tile__img {
-    width: 52px;
-    height: 52px;
-    margin-bottom: 2px;
-    padding: 0;
+    width: 80px;
+    height: 80px;
+    border-radius: 16px;
+  }
+
+  .hm-page .hm-brands-panel .hm-brand-tile .am-tile__img img {
+    width: 50px;
+    height: 50px;
+    padding: 4px;
   }
 
   .hm-page .hm-brands-panel .hm-brand-tile .am-tile__label {
-    margin-top: 4px;
+    min-height: 2.2em;
+    font-size: 11.5px;
   }
 }
 
@@ -5132,8 +5184,13 @@ button.hm-pose {
 
   .hm-page .hm-concerns-panel .am-concerns__viewport {
     margin-inline: 0;
-    padding-block: 4px;
+    padding-top: 4px;
+    padding-bottom: 0;
     overflow-x: auto;
+  }
+
+  .hm-page .hm-concerns-panel > .am-view-all-row {
+    margin-top: -2px;
   }
 }
 
