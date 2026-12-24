@@ -20,6 +20,11 @@ export const PLAY_STORE_URL =
   'https://play.google.com/store/apps/details?id=com.ayurmuniecosystem';
 export const PLAY_STORE_BADGE = '/images/playstore.avif';
 
+export const APP_STORE_ID = '6821931893';
+export const APP_STORE_URL =
+  'https://apps.apple.com/in/app/ayurmuni/id6821931893';
+export const APP_STORE_BADGE = '/images/appstore.svg';
+
 /** Only accounts that currently exist / are published. */
 export const SOCIAL_LINKS = [
   {

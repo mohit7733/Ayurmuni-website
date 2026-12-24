@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Briefcase, Repeat, Sparkles, Star } from 'lucide-react';
 import { formatDoctorDisplayName } from '../consult/appointmentUtils';
 import {
@@ -61,8 +61,8 @@ function MarqueeName({ children }) {
  * Data: GET customers/doctors/recent/ = doctors the customer has paid to consult.
  */
 function VisitedDoctorCard({ item, fallbackSpeciality }) {
-  const navigate = useNavigate();
   const id = getDoctorId(item);
+  const profileHref = id ? `/consult/doctors/${id}` : '';
   const name = formatDoctorDisplayName(doctorDisplayName(item));
   const image = doctorImage(item);
   const rating = doctorRating(item);
@@ -74,10 +74,6 @@ function VisitedDoctorCard({ item, fallbackSpeciality }) {
   const available = item?.has_availability === true;
   const visits = Number(item?.consultation_count || 0);
   const fav = useDoctorFavFlag(item);
-
-  const openProfile = () => {
-    if (id) navigate(`/consult/doctors/${id}`);
-  };
 
   const toggleFav = async (event) => {
     event.preventDefault();
@@ -95,53 +91,63 @@ function VisitedDoctorCard({ item, fallbackSpeciality }) {
     );
   };
 
+  const identity = (
+    <>
+      <span className="vd-card__avatar">
+        {!rating ? (
+          <span className="vd-chip vd-chip--new">
+            <Sparkles size={12} aria-hidden />
+            New
+          </span>
+        ) : null}
+        <span className="vd-card__ring">
+          {image ? (
+            <img src={image} alt="" loading="lazy" decoding="async" />
+          ) : (
+            <span className="vd-card__initial" aria-hidden>
+              {nameInitial(name)}
+            </span>
+          )}
+          {available ? <i className="vd-card__dot" title="Available" /> : null}
+        </span>
+      </span>
+      <span className="vd-card__id">
+        <span className="vd-card__name-row">
+          <span className="vd-card__name">
+            <MarqueeName>{name}</MarqueeName>
+            {verified ? <BadgeCheck size={15} aria-label="Verified" /> : null}
+          </span>
+          {experience ? (
+            <span className="vd-chip vd-chip--exp">
+              <Briefcase size={12} aria-hidden />
+              {experience}
+            </span>
+          ) : null}
+        </span>
+        <DietitianBadge doctor={item} />
+        {credential ? <span className="vd-card__cred">{credential}</span> : null}
+        {rating ? (
+          <span className="vd-card__chips">
+            <span className="vd-chip vd-chip--rating">
+              <Star size={12} fill="currentColor" aria-hidden />
+              <b>{rating}</b>
+              {reviewCount ? <em>({reviewCount})</em> : null}
+            </span>
+          </span>
+        ) : null}
+      </span>
+    </>
+  );
+
   return (
     <article className="vd-card">
-      <button type="button" className="vd-card__main" onClick={openProfile} aria-label={`View ${name} profile`}>
-        <span className="vd-card__avatar">
-          {!rating ? (
-            <span className="vd-chip vd-chip--new">
-              <Sparkles size={12} aria-hidden />
-              New
-            </span>
-          ) : null}
-          <span className="vd-card__ring">
-            {image ? (
-              <img src={image} alt="" loading="lazy" decoding="async" />
-            ) : (
-              <span className="vd-card__initial" aria-hidden>
-                {nameInitial(name)}
-              </span>
-            )}
-            {available ? <i className="vd-card__dot" title="Available" /> : null}
-          </span>
-        </span>
-        <span className="vd-card__id">
-          <span className="vd-card__name-row">
-            <span className="vd-card__name">
-              <MarqueeName>{name}</MarqueeName>
-              {verified ? <BadgeCheck size={15} aria-label="Verified" /> : null}
-            </span>
-            {experience ? (
-              <span className="vd-chip vd-chip--exp">
-                <Briefcase size={12} aria-hidden />
-                {experience}
-              </span>
-            ) : null}
-          </span>
-          <DietitianBadge doctor={item} />
-          {credential ? <span className="vd-card__cred">{credential}</span> : null}
-          {rating ? (
-            <span className="vd-card__chips">
-              <span className="vd-chip vd-chip--rating">
-                <Star size={12} fill="currentColor" aria-hidden />
-                <b>{rating}</b>
-                {reviewCount ? <em>({reviewCount})</em> : null}
-              </span>
-            </span>
-          ) : null}
-        </span>
-      </button>
+      {profileHref ? (
+        <Link className="vd-card__main" to={profileHref} aria-label={`View ${name} profile`}>
+          {identity}
+        </Link>
+      ) : (
+        <div className="vd-card__main">{identity}</div>
+      )}
       <div className="vd-card__foot">
         {visits > 0 ? (
           <span className="vd-chip vd-chip--visits">
@@ -159,10 +165,12 @@ function VisitedDoctorCard({ item, fallbackSpeciality }) {
             label={fav ? `Remove ${name} from favourites` : `Save ${name}`}
             onClick={toggleFav}
           />
-          <button type="button" className="vd-card__book" onClick={openProfile} aria-label={`Book ${name} again`}>
-            Book again
-            <ArrowRight size={14} aria-hidden />
-          </button>
+          {profileHref ? (
+            <Link className="vd-card__book" to={profileHref} aria-label={`Book ${name} again`}>
+              Book again
+              <ArrowRight size={14} aria-hidden />
+            </Link>
+          ) : null}
         </div>
       </div>
     </article>

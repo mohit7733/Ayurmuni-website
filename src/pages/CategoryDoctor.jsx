@@ -112,7 +112,6 @@ export default function CategoryDoctor() {
   const [doctorsLoading, setDoctorsLoading] = useState(true);
   const [dietPlans, setDietPlans] = useState([]);
   const [yogaSessions, setYogaSessions] = useState([]);
-  const [dietLoading, setDietLoading] = useState(false);
   const [yogaLoading, setYogaLoading] = useState(false);
 
   useEffect(() => {
@@ -359,7 +358,6 @@ export default function CategoryDoctor() {
         setDietPlans([]);
         return;
       }
-      setDietLoading(true);
       const res = await getDietPlans({
         type: 'all',
         page: 1,
@@ -378,7 +376,6 @@ export default function CategoryDoctor() {
           .filter((item) => item.id)
           .slice(0, PREVIEW),
       );
-      setDietLoading(false);
     })();
     return () => {
       alive = false;
@@ -649,11 +646,11 @@ export default function CategoryDoctor() {
             ) : null}
           </div>
 
-          {dietLoading || dietPlans.length > 0 ? (
+          {dietPlans.length > 0 ? (
             <ConcernPanel
               id="cs-cd-diet"
               title={T.dietTitle}
-              loading={dietLoading && dietPlans.length === 0}
+              loading={false}
               onViewAll={() => navigate(`/diet?view=all&${catalogQuery}`)}
             >
               <Rail label={T.dietTitle}>

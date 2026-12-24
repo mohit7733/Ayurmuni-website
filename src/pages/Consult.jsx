@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SearchX, Stethoscope } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import InnerSectionBanners from '../components/InnerSectionBanners';
 import SuggestedDoctorCard from '../components/SuggestedDoctorCard';
 // import DummyOfferCard from '../components/DummyOfferCard'; // Health Lab disabled per Rohit
 // import LabHomeBanner from '../components/LabHomeBanner'; // Health Lab disabled per Rohit
@@ -338,7 +339,7 @@ export default function Consult() {
     <AppShell tab="consult">
       <div className="hm-page svc-page">
         <div className="hm-body">
-
+          <InnerSectionBanners screen="consult" serviceKey="consult" />
 
           {loading && !concerns.length && !doctors.length ? (
             <SkeletonGrid variant="doctor" count={4} label={T.loadingDoctors} />
@@ -490,13 +491,8 @@ export default function Consult() {
                         image={item.image_url}
                         icon={Stethoscope}
                         label={item.name}
-                        onClick={() =>
-                          navigate(
-                            `/consult/concern/${item.id}?name=${encodeURIComponent(item.name)}${item.description ? `&desc=${encodeURIComponent(item.description)}` : ''
-                            }`,
-                            { state: { categoryName: item.name, categoryDesc: item.description } },
-                          )
-                        }
+                        to={`/consult/concern/${item.id}?name=${encodeURIComponent(item.name)}${item.description ? `&desc=${encodeURIComponent(item.description)}` : ''}`}
+                        state={{ categoryName: item.name, categoryDesc: item.description }}
                       />
                     ))}
                   </ConcernCarousel>

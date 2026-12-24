@@ -8,6 +8,9 @@ const SCREEN_SERVICE_CODES = {
   product: ['PRODU', 'PROD', 'PRODUCT', 'PRODUCTS', 'STORE', 'SHOP'],
   consult: ['CONS', 'CONSULT', 'DOCT', 'DOCTOR', 'TELE'],
   medicine: ['MEDI', 'MEDIC', 'MEDICINE', 'PHAR', 'AYUR'],
+  packages: ['CAREP', 'CARE', 'PACK'],
+  yoga: ['YOGAS'],
+  diet: ['DIET', 'DIETS'],
 };
 
 const SCREEN_ALIASES = {
@@ -15,12 +18,18 @@ const SCREEN_ALIASES = {
   product: ['product', 'products', 'product_page', 'store', 'shop'],
   consult: ['consult', 'consultation', 'doctor', 'consult_page', 'doctors'],
   medicine: ['medicine', 'medicines', 'pharmacy', 'medicine_page'],
+  packages: ['package', 'packages', 'care', 'care_plan'],
+  yoga: ['yoga', 'yoga_page'],
+  diet: ['diet', 'diets', 'diet_page'],
 };
 
 const SCREEN_CATEGORY_NAMES = {
   consult: ['consult', 'consultation', 'doctor', 'doctors'],
   product: ['product', 'products', 'store', 'shop'],
   medicine: ['medicine', 'medicines', 'pharmacy', 'pharma'],
+  packages: ['care plan', 'care plans', 'package', 'packages'],
+  yoga: ['yoga'],
+  diet: ['diet', 'diets'],
 };
 
 const toList = (payload) => {
@@ -156,8 +165,8 @@ export const filterBannersForScreen = (banners, screen, serviceCategoryId) => {
     if (byScreen.length) return byScreen;
   }
 
-  // Service pages: show active banners rather than an empty carousel when CMS tags differ.
-  return list;
+  // Same as the app: an inner screen shows only banners for that service.
+  return [];
 };
 
 export const mapBannerCarouselItems = (banners) =>
@@ -175,20 +184,7 @@ export const mapBannerCarouselItems = (banners) =>
     })
     .filter((item) => item.image);
 
-const carouselFromRecords = (records, screen, serviceCategoryId) => {
-  if (!records.length) return [];
-  const mapped = (scr, categoryId) =>
-    mapBannerCarouselItems(filterBannersForScreen(records, scr, categoryId));
-  const primary = mapped(screen, serviceCategoryId);
-  if (primary.length) return primary;
-  if (screen !== 'home') {
-    const home = mapped('home');
-    if (home.length) return home;
-  }
-  return mapBannerCarouselItems(records);
-};
-
-/** Carousel-ready banners for a service page (consult, medicines, …) with home fallback. */
+/** Carousel-ready inner-section banners for a service page, same set the app shows. */
 export const loadBannerCarouselForScreen = async (screen = 'home', serviceCategoryId) => {
   try {
     let records = await fetchActiveBannerRecords();
@@ -196,7 +192,7 @@ export const loadBannerCarouselForScreen = async (screen = 'home', serviceCatego
       await new Promise((resolve) => setTimeout(resolve, 400));
       records = await fetchActiveBannerRecords();
     }
-    return carouselFromRecords(records, screen, serviceCategoryId);
+    return mapBannerCarouselItems(filterBannersForScreen(records, screen, serviceCategoryId));
   } catch {
     return [];
   }

@@ -83,6 +83,7 @@ body.am-scroll-locked {
   all: unset;
   cursor: pointer;
   color: inherit;
+  text-decoration: none;
 }
 
 .am-stretched::after {

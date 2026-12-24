@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Star } from 'lucide-react';
 import { formatDoctorDisplayName } from '../consult/appointmentUtils';
 import {
@@ -57,8 +57,8 @@ function MarqueeName({ children }) {
 }
 
 export default function SuggestedDoctorCard({ item, fallbackSpeciality = 'Ayurveda' }) {
-  const navigate = useNavigate();
   const id = getDoctorId(item);
+  const profileHref = id ? `/consult/doctors/${id}` : '';
   const name = formatDoctorDisplayName(doctorDisplayName(item));
   const image = doctorImage(item);
   const rating = doctorRating(item);
@@ -73,10 +73,6 @@ export default function SuggestedDoctorCard({ item, fallbackSpeciality = 'Ayurve
   const fav = useDoctorFavFlag(item);
   const [imgFailed, setImgFailed] = useState(false);
   const showPhoto = Boolean(image) && !imgFailed;
-
-  const openProfile = () => {
-    if (id) navigate(`/consult/doctors/${id}`);
-  };
 
   const toggleFav = async (event) => {
     event.preventDefault();
@@ -141,9 +137,13 @@ export default function SuggestedDoctorCard({ item, fallbackSpeciality = 'Ayurve
           </div>
         ) : null}
         <h3 className="am-flip-doc__name">
-          <button type="button" className="am-stretched" onClick={openProfile}>
+          {profileHref ? (
+            <Link className="am-stretched" to={profileHref}>
+              <MarqueeName>{name}</MarqueeName>
+            </Link>
+          ) : (
             <MarqueeName>{name}</MarqueeName>
-          </button>
+          )}
         </h3>
         {credential ? <p className="am-flip-doc__spec">{credential}</p> : null}
         {bios.length ? (
@@ -164,10 +164,12 @@ export default function SuggestedDoctorCard({ item, fallbackSpeciality = 'Ayurve
           ) : (
             <span />
           )}
-          <button type="button" className="am-flip-doc__cta-link" onClick={openProfile}>
-            View profile
-            <ArrowRight size={14} aria-hidden />
-          </button>
+          {profileHref ? (
+            <Link className="am-flip-doc__cta-link" to={profileHref}>
+              View profile
+              <ArrowRight size={14} aria-hidden />
+            </Link>
+          ) : null}
         </div>
       </div>
     </article>

@@ -4,6 +4,7 @@ import { ArrowRight, SlidersHorizontal, X } from "lucide-react";
 import FilterPriceControls from "../components/FilterPriceControls";
 import FilterRatingChoices from "../components/FilterRatingChoices";
 import AppShell from "../components/AppShell";
+import InnerSectionBanners from "../components/InnerSectionBanners";
 import ProductCard from "../components/ProductCard";
 import { getProductByVariant } from "../services/productService";
 import { getProductStockQty, hasStockInfo } from "../product/stock";
@@ -244,6 +245,7 @@ export default function Products() {
   return (
     <AppShell tab="products">
       <div className="st-page st-page--products">
+        <InnerSectionBanners screen="product" serviceKey="products" />
 
         {showSkeleton ? (
           <CatalogPageSkeleton count={6} label="Loading products" />

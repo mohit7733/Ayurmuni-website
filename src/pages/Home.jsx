@@ -86,6 +86,7 @@ import '../design/pages/plan-cards.css';
 import { isCarePlan, planDiscount, railThemeTones } from '../packages/planTheme';
 import '../design/pages/orange-lab.css';
 import { getDietPlanCoverCandidates, getDietPlanRatingLabel } from '../diet/utils';
+import { useDietPlansAvailable } from '../diet/dietAvailability';
 
 let prakritiModalShownThisSession = false;
 let diseaseModalShownThisSession = false;
@@ -559,6 +560,8 @@ function LazyBlock({ done, minHeight, skeleton = null, children }) {
 
 export default function Home() {
   const navigate = useNavigate();
+  const dietAvailability = useDietPlansAvailable();
+  const showDiet = dietAvailability.ready && dietAvailability.available;
   const {
     categories,
     doctors,
@@ -611,8 +614,12 @@ export default function Home() {
     const isLab = (item) =>
       /lab/i.test(`${item?.name || ''} ${item?.redirect_url || item?.app_screen || ''}`);
     // Health Lab disabled per Rohit: lab service tiles hidden (was: [...nonLab, ...lab]).
-    return list.filter((item) => !isLab(item));
-  }, [categories]);
+    return list.filter((item) => {
+      if (isLab(item)) return false;
+      if (resolveServiceCategoryKey(item) === 'diet' && !showDiet) return false;
+      return true;
+    });
+  }, [categories, showDiet]);
 
   const bannerItems = useMemo(
     () =>
@@ -712,6 +719,7 @@ export default function Home() {
       navigate('/panchakarma');
       return;
     }
+    if ((serviceKey === 'diet' || nameKey.includes('diet')) && !showDiet) return;
     const fromRedirect = resolveBannerNavigation({
       redirect_url: item?.redirect_url || item?.app_screen || item?.screen,
     });
@@ -765,7 +773,7 @@ export default function Home() {
       return;
     }
     if (!(await requireAuth('Complete your profile to start prakriti assessment'))) return;
-    navigate('/patient-faq', { state: { allowBack } });
+    navigate('/assessment-prakriti', { state: { allowBack } });
   };
 
   const prakritiName = String(
@@ -990,12 +998,8 @@ export default function Home() {
                       key={item.id}
                       image={item.image_url}
                       label={item.name}
-                      onClick={() =>
-                        navigate(
-                          `/consult/concern/${encodeURIComponent(item.id)}?name=${encodeURIComponent(item.name)}${item.description ? `&desc=${encodeURIComponent(item.description)}` : ''}`,
-                          { state: { categoryName: item.name, categoryDesc: item.description } },
-                        )
-                      }
+                      to={`/consult/concern/${encodeURIComponent(item.id)}?name=${encodeURIComponent(item.name)}${item.description ? `&desc=${encodeURIComponent(item.description)}` : ''}`}
+                      state={{ categoryName: item.name, categoryDesc: item.description }}
                     />
                   ))}
                 </ConcernCarousel>
@@ -1052,13 +1056,9 @@ export default function Home() {
                         image={item.image_url || resolveImageUrl(item)}
                         icon={Pill}
                         label={item.name}
-                        onClick={() =>
-                          navigate(
-                            `/products/category?mode=both&brand=${item.id}&name=${encodeURIComponent(
-                              item.name,
-                            )}`,
-                          )
-                        }
+                        to={`/products/category?mode=both&brand=${item.id}&name=${encodeURIComponent(
+                          item.name,
+                        )}`}
                       />
                     ))}
                   </ConcernCarousel>
@@ -1187,16 +1187,16 @@ export default function Home() {
             done={
               (isSectionDone('yoga') && isSectionDone('diet')) ||
               yogaSessions.length > 0 ||
-              dietProducts.length > 0
+              (showDiet && dietProducts.length > 0)
             }
             minHeight={140}
             skeleton={<YogaPoseRailSkeleton label={T.yogaTitle} count={4} />}
           >
-            {yogaSessions.length > 0 || dietProducts.length > 0 ? (
+            {yogaSessions.length > 0 || (showDiet && dietProducts.length > 0) ? (
               <div
-                className={`hm-wellness${yogaSessions.length > 0 && dietProducts.length > 0 ? ' hm-wellness--pair' : ''}`}
+                className={`hm-wellness${yogaSessions.length > 0 && showDiet && dietProducts.length > 0 ? ' hm-wellness--pair' : ''}`}
               >
-                {dietProducts.length > 0 ? (
+                {showDiet && dietProducts.length > 0 ? (
                   <ComingSoonLayer active={dietSoon}>
                     <Reveal as="section" className="hm-well hm-well--nourish" aria-labelledby="hm-diet-title">
                       <div className="hm-well__head">

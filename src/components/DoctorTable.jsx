@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Briefcase, MapPin, Star } from 'lucide-react';
 import { formatDoctorDisplayName } from '../consult/appointmentUtils';
 import {
@@ -45,8 +45,8 @@ function focusTags(item, credential) {
 }
 
 function DoctorCard({ item, fallbackSpeciality, index }) {
-  const navigate = useNavigate();
   const id = getDoctorId(item);
+  const profileHref = id ? `/consult/doctors/${id}` : '';
   const name = formatDoctorDisplayName(doctorDisplayName(item));
   const image = doctorImage(item);
   const credential = doctorQualification(item) || doctorSpeciality(item) || fallbackSpeciality;
@@ -61,10 +61,6 @@ function DoctorCard({ item, fallbackSpeciality, index }) {
   const availability = getDoctorAvailabilityLabel(item, available);
   const tags = focusTags(item, credential);
   const fav = useDoctorFavFlag(item);
-
-  const openProfile = () => {
-    if (id) navigate(`/consult/doctors/${id}`);
-  };
 
   const toggleFav = async (event) => {
     event.preventDefault();
@@ -133,9 +129,13 @@ function DoctorCard({ item, fallbackSpeciality, index }) {
         </div>
         <div className="hm-doc-card__id">
           <h3 className="hm-doc-card__name">
-            <button type="button" className="hm-doc-card__name-btn am-stretched" onClick={openProfile}>
-              {name}
-            </button>
+            {profileHref ? (
+              <Link className="hm-doc-card__name-btn am-stretched" to={profileHref}>
+                {name}
+              </Link>
+            ) : (
+              name
+            )}
           </h3>
           {credential ? <p className="hm-doc-card__cred">{credential}</p> : null}
         </div>
@@ -181,10 +181,12 @@ function DoctorCard({ item, fallbackSpeciality, index }) {
               —
             </span>
           )}
-          <button type="button" className="hm-doc-card__cta" onClick={openProfile}>
-            View profile
-            <ArrowRight size={13} aria-hidden />
-          </button>
+          {profileHref ? (
+            <Link className="hm-doc-card__cta" to={profileHref}>
+              View profile
+              <ArrowRight size={13} aria-hidden />
+            </Link>
+          ) : null}
         </div>
       </div>
     </article>

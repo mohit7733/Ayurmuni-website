@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Award, Check, HeartPulse, ShieldCheck, Sparkles, Stethoscope } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import AppShell from "../components/AppShell";
+import InnerSectionBanners from "../components/InnerSectionBanners";
 import DummyOfferCard from "../components/DummyOfferCard";
 import PackagePaymentModal from "../components/PackagePaymentModal";
 import { EmptyState, ErrorState, Rail, RailItem, SkeletonGrid } from "../components/ui";
@@ -116,6 +117,8 @@ export default function Packages() {
             </li>
           ))}
         </ul>
+
+        <InnerSectionBanners screen="packages" serviceKey="packages" />
 
         {loading ? <SkeletonGrid count={4} variant="product" label="Loading packages" /> : null}
 

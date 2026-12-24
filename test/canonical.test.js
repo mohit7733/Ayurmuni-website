@@ -76,4 +76,10 @@ describe('canonical URLs', () => {
     expect(isHomeAliasPath('/home/')).toBe(true);
     expect(isHomeAliasPath('/')).toBe(false);
   });
+
+  it('points the old Prakriti URL at /assessment-prakriti', () => {
+    expect(
+      buildCanonicalUrl({ origin: 'https://www.ayurmuni.com', pathname: '/patient-faq' }),
+    ).toBe('https://www.ayurmuni.com/assessment-prakriti');
+  });
 });

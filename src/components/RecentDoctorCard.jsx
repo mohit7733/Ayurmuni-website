@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import {
   doctorDisplayName,
@@ -14,8 +14,8 @@ import DietitianBadge from './DietitianBadge';
 import { nameInitial } from '../utils/initials';
 
 export default function RecentDoctorCard({ item, fallbackRole = 'Ayurvedic doctor' }) {
-  const navigate = useNavigate();
   const id = getDoctorId(item);
+  const profileHref = id ? `/consult/doctors/${id}` : '';
   const name = doctorDisplayName(item);
   const image = doctorImage(item);
   const role = doctorSpeciality(item) || item?.doctor_designation || fallbackRole;
@@ -35,13 +35,13 @@ export default function RecentDoctorCard({ item, fallbackRole = 'Ayurvedic docto
       </div>
       <div className="am-recent-card__body">
         <h3 className="am-recent-card__name">
-          <button
-            type="button"
-            className="am-stretched"
-            onClick={() => id && navigate(`/consult/doctors/${id}`)}
-          >
-            {name}
-          </button>
+          {profileHref ? (
+            <Link className="am-stretched" to={profileHref}>
+              {name}
+            </Link>
+          ) : (
+            name
+          )}
         </h3>
         <DietitianBadge doctor={item} />
         <p className="am-recent-card__role">{role}</p>
@@ -60,14 +60,12 @@ export default function RecentDoctorCard({ item, fallbackRole = 'Ayurvedic docto
           ) : (
             <span />
           )}
-          <button
-            type="button"
-            className="am-recent-card__cta"
-            onClick={() => id && navigate(`/consult/doctors/${id}`)}
-          >
-            View profile
-            <ChevronRight size={14} aria-hidden />
-          </button>
+          {profileHref ? (
+            <Link className="am-recent-card__cta" to={profileHref}>
+              View profile
+              <ChevronRight size={14} aria-hidden />
+            </Link>
+          ) : null}
         </div>
       </div>
     </article>

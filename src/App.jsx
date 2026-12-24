@@ -236,6 +236,21 @@ function RedirectWeeklyPlan() {
   return <Navigate to={planId ? `/diet/${encodeURIComponent(planId)}` : "/diet"} replace />;
 }
 
+function RedirectPatientFaq() {
+  const location = useLocation();
+  return (
+    <Navigate
+      to={{
+        pathname: "/assessment-prakriti",
+        search: location.search,
+        hash: location.hash,
+      }}
+      replace
+      state={location.state}
+    />
+  );
+}
+
 function NavBinder() {
   const navigate = useNavigate();
   useEffect(() => {
@@ -373,7 +388,7 @@ export default function App() {
                       path="/assessment-prakriti"
                       element={<PatientFaqPage />}
                     />
-                    <Route path="/patient-faq" element={<PatientFaqPage />} />
+                    <Route path="/patient-faq" element={<RedirectPatientFaq />} />
                     <Route
                       path="/assessment-medical"
                       element={

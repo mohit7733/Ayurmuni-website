@@ -2,12 +2,18 @@ const SERVICE_CODE_ALIASES = {
   medicine: ['MEDI', 'MEDIC', 'MEDICINE', 'PHAR', 'AYUR', 'PHARMA'],
   products: ['PRODU', 'PROD', 'PRODUCT', 'PRODUCTS', 'STORE', 'SHOP'],
   consult: ['CONS', 'CONSULT', 'DOCT', 'DOCTOR', 'TELE'],
+  packages: ['CAREP', 'CARE', 'PACK'],
+  yoga: ['YOGAS'],
+  diet: ['DIET', 'DIETS'],
 };
 
 const SERVICE_NAME_ALIASES = {
   medicine: ['medicine', 'medicines', 'pharmacy', 'pharma', 'ayurvedic medicine'],
   products: ['products', 'product', 'store', 'shop'],
   consult: ['consult', 'consultation', 'doctor', 'doctors'],
+  packages: ['care plan', 'care plans', 'package', 'packages'],
+  yoga: ['yoga'],
+  diet: ['diet', 'diets'],
 };
 
 const normalizeName = (value) =>
@@ -183,7 +189,7 @@ const WEB_ROUTES = {
   TermsCondition: '/terms',
   NetworkError: '/network-error',
   FAQScreen: '/profile/faq',
-  PatientFAQ: '/patient-faq',
+  PatientFAQ: '/assessment-prakriti',
   Home: '/home',
   OrangeLabScreen: '/labs',
   PackagesScreen: '/packages',
@@ -222,6 +228,8 @@ const ROUTE_ALIASES = {
   panchkarma: 'Panchakarma',
   panchakarmascreen: 'Panchakarma',
   consultscreen: 'consult',
+  generalconsultation: 'ConsultScreen',
+  generalconsultationscreen: 'ConsultScreen',
   packagesscreen: 'PackagesScreen',
   prakritiprofile: 'PrakritiProfile',
   careplan: 'PackagesScreen',

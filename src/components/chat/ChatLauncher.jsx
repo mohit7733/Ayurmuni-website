@@ -21,6 +21,7 @@ const HIDDEN_PREFIXES = [
   '/access-mode',
   '/onboarding',
   '/assessment',
+  '/assessment-prakriti',
   '/patient-faq',
   '/prakriti-profile',
   '/complete-details',

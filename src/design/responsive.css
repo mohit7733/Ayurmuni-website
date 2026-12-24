@@ -117,10 +117,9 @@
   .am-page-header__actions > .cta { width: auto; flex: 1 1 auto; }
 
   /* ---- Footer legal row stacks instead of running off-screen ---- */
-  .site-footer .site-footer-bar .site-footer-legal,
-  .site-footer .site-footer-bar .site-footer-legal nav { flex-wrap: wrap; row-gap: 0; }
   .site-footer .site-footer-bar .site-footer-legal { width: auto; min-width: 0; max-width: 100%; }
-  .site-footer .site-footer-bar .site-footer-legal > span { white-space: normal; }
+  .site-footer .site-footer-bar .site-footer-legal > span,
+  .site-footer .site-footer-bar .site-footer-legal-meta > span { white-space: normal; }
 
   /* ---- Back pill never pokes past the viewport edge ---- */
   .am-back { margin-left: 0; }
@@ -199,11 +198,23 @@
     gap: 0;
     width: 100%;
   }
+  .site-footer .site-footer-bar .site-footer-legal,
+  .site-footer .site-footer-bar .site-footer-legal nav {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
   .site-footer .site-footer-bar .site-footer-legal nav {
     justify-content: center;
-    column-gap: var(--am-space-4);
+    column-gap: 10px;
   }
-  .site-footer .site-footer-bar .site-footer-legal > span { padding-top: var(--am-space-2); }
+  .site-footer .site-footer-bar .site-footer-legal-meta {
+    align-items: center;
+    width: 100%;
+  }
+  .site-footer .site-footer-bar .site-footer-legal-contact {
+    justify-content: center;
+  }
+  .site-footer .site-footer-bar .site-footer-legal-meta > span { padding-top: var(--am-space-2); }
 
   /* Clear the floating View-cart pill / Ayurchat button so they never cover the last links. */
   body:has(.cart-float, .ci-launch:not(.is-mobile-hidden)) .app-shell .site-footer {
@@ -216,30 +227,77 @@
   .site-footer-inner { column-gap: var(--am-space-3); }
 }
 
+@media (max-width: 359px) {
+  .site-footer-app-store {
+    --store-badge-gap: 8px;
+    --store-badge-w: min(124px, calc((100% - var(--store-badge-gap)) / 2));
+  }
+  .site-footer-app-store h2 { margin-bottom: 10px; }
+}
+
+@media (min-width: 768px) {
+  .site-footer-app-store {
+    --store-badge-gap: 12px;
+    --store-badge-w: 140px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .site-footer-app-store {
+    --store-badge-w: 148px;
+  }
+}
+
 @media (min-width: 768px) {
   .site-footer .site-footer-bar .site-footer-legal {
-    display: grid;
-    grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
-    align-items: start;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
-    column-gap: 28px;
-    row-gap: 8px;
+    gap: 8px 12px;
     width: 100%;
-    font-size: var(--am-text-sm);
+    font-size: 11px;
   }
-  .site-footer .site-footer-bar .site-footer-legal > span {
-    justify-self: start;
+  .site-footer .site-footer-bar .site-footer-legal-meta {
+    flex: 0 0 auto;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px 12px;
+    min-width: max-content;
     text-align: left;
+  }
+  .site-footer .site-footer-bar .site-footer-legal-meta > span {
     font-size: inherit;
+    white-space: nowrap;
+  }
+  .site-footer .site-footer-bar .site-footer-legal-contact {
+    flex-wrap: nowrap;
+    gap: 4px 12px;
   }
   .site-footer .site-footer-bar .site-footer-legal nav {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
     justify-content: flex-end;
-    justify-self: stretch;
-    width: 100%;
+    gap: 0 6px;
+    width: auto;
     max-width: 100%;
+    min-width: max-content;
+    margin-left: auto;
   }
   .site-footer .site-footer-bar .site-footer-legal a {
+    min-height: 0;
     font-size: inherit;
+  }
+}
+
+@media (min-width: 1440px) {
+  .site-footer .site-footer-bar .site-footer-legal {
+    font-size: 11px;
+    gap: 8px 12px;
+  }
+  .site-footer .site-footer-bar .site-footer-legal nav {
+    gap: 0 6px;
   }
 }
 

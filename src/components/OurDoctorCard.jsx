@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Star } from 'lucide-react';
 import {
   doctorDisplayName,
@@ -6,6 +7,7 @@ import {
   doctorImage,
   doctorQualification,
   doctorRating,
+  getDoctorId,
   resolveDoctorSpecializations,
 } from '../consult/doctors';
 import './our-doctor-card.css';
@@ -22,7 +24,9 @@ const hasApprovalFlag = (d) => {
   return flag === true || flag === 'true' || flag === 1 || flag === '1';
 };
 
-export default function OurDoctorCard({ item, index, onOpen }) {
+export default function OurDoctorCard({ item, index }) {
+  const id = getDoctorId(item);
+  const profileHref = id ? `/consult/doctors/${id}` : '';
   const name = doctorDisplayName(item);
   const image = doctorImage(item);
   const qualification = doctorQualification(item);
@@ -73,10 +77,17 @@ export default function OurDoctorCard({ item, index, onOpen }) {
             ) : null}
           </ul>
         ) : null}
-        <button type="button" className="hm-odoc__cta am-stretched" onClick={onOpen}>
-          Consult
-          <ArrowRight size={13} aria-hidden />
-        </button>
+        {profileHref ? (
+          <Link className="hm-odoc__cta am-stretched" to={profileHref}>
+            Consult
+            <ArrowRight size={13} aria-hidden />
+          </Link>
+        ) : (
+          <span className="hm-odoc__cta">
+            Consult
+            <ArrowRight size={13} aria-hidden />
+          </span>
+        )}
       </div>
     </article>
   );

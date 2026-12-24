@@ -7,7 +7,11 @@ import { COPY } from '../content/copy';
 import useLoggedIn from '../hooks/useLoggedIn';
 import { navigateToLogin } from '../services/guestAuth';
 import {
+  APP_STORE_BADGE,
+  APP_STORE_URL,
   COPYRIGHT_LINE,
+  PLAY_STORE_BADGE,
+  PLAY_STORE_URL,
   SUPPORT_EMAIL,
   SUPPORT_EMAIL_HREF,
   SUPPORT_PHONE_DISPLAY,
@@ -15,6 +19,7 @@ import {
 } from '../site/support';
 import { isFeatureComingSoon, openComingSoonModal } from '../launch/comingSoonMode';
 import { FOOTER_COLUMNS, FOOTER_LEGAL } from '../site/nav';
+import { useDietPlansAvailable } from '../diet/dietAvailability';
 
 const TRUST_ICONS = {
   doctors: BadgeCheck,
@@ -64,6 +69,8 @@ const isPublicFooterLink = (to) => {
 export default function SiteFooter() {
   const loggedIn = useLoggedIn();
   const footerRef = useRef(null);
+  const dietPlans = useDietPlansAvailable();
+  const showDiet = dietPlans.ready && dietPlans.available;
 
   const onFooterLinkClick = (event, item) => {
     if (item?.feature && isFeatureComingSoon(item.feature)) {
@@ -135,7 +142,7 @@ export default function SiteFooter() {
           <nav key={column.title} className="site-footer-col" aria-label={column.title}>
             <h2>{column.title}</h2>
             <ul>
-              {column.links.map((item) => (
+              {column.links.filter((item) => item.feature !== 'diet' || showDiet).map((item) => (
                 <li key={item.to}>
                   <Link to={item.to} onClick={(event) => onFooterLinkClick(event, item)}>
                     {item.label}
@@ -146,9 +153,15 @@ export default function SiteFooter() {
           </nav>
         ))}
         <div className="site-footer-app-store">
-          <h2>Download the Ayurmuni app</h2>
-          <a href="https://play.google.com/store/apps/details?id=com.ayurmuniecosystem" target="_blank" rel="noopener noreferrer"><img src="/images/playstore.avif" alt="Get it on Google Play" /></a>
-
+          <h2>Get the Ayurmuni app</h2>
+          <div className="site-footer-app-store-badges">
+            <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">
+              <img src={PLAY_STORE_BADGE} alt="Get it on Google Play" />
+            </a>
+            <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer">
+              <img src={APP_STORE_BADGE} alt="Get it on the App Store" />
+            </a>
+          </div>
         </div>
       </div>
 
@@ -161,9 +174,13 @@ export default function SiteFooter() {
 
       <div className="site-footer-bar site-footer-bar-legal">
         <div className="site-footer-legal">
-          <span>{COPYRIGHT_LINE()}</span>
-          <a href={SUPPORT_PHONE_TEL}>{SUPPORT_PHONE_DISPLAY}</a>
-          <a href={SUPPORT_EMAIL_HREF}>{SUPPORT_EMAIL}</a>
+          <div className="site-footer-legal-meta">
+            <span>{COPYRIGHT_LINE()}</span>
+            <div className="site-footer-legal-contact">
+              <a href={SUPPORT_PHONE_TEL}>{SUPPORT_PHONE_DISPLAY}</a>
+              <a href={SUPPORT_EMAIL_HREF}>{SUPPORT_EMAIL}</a>
+            </div>
+          </div>
           <nav aria-label="Legal">
             {FOOTER_LEGAL.map((item) => (
               <Link

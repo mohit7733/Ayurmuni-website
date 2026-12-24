@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { FileText, Leaf, Minus, Plus, Star } from "lucide-react";
 import { formatRupee, resolveImageUrl } from "../home/catalog";
 import { useCart } from "../hooks/useCart";
@@ -30,9 +30,10 @@ export default function ProductCard({
   detailBase = "/products",
 }) {
   const app = layout === "app";
-  const navigate = useNavigate();
   const { variantQuantities, addingVariantId, syncCartQuantity } = useCart();
   const variantId = String(item?.variant_id || "");
+  const detailHref = catalogHref(item, detailBase);
+  const canOpenDetail = Boolean(detailHref && detailHref !== detailBase);
   const cartQty = variantQuantities[variantId] ?? 0;
   const adding = addingVariantId === variantId;
   const image = resolveImageUrl(item);
@@ -172,13 +173,13 @@ export default function ProductCard({
 
         <div className="am-product-card__body">
           <h3 className="am-product-card__name">
-            <button
-              type="button"
-              className="am-stretched"
-              onClick={() => variantId && navigate(catalogHref(item, detailBase))}
-            >
-              {item.name}
-            </button>
+            {canOpenDetail ? (
+              <Link className="am-stretched" to={detailHref}>
+                {item.name}
+              </Link>
+            ) : (
+              item.name
+            )}
           </h3>
           {app ? (
             <>

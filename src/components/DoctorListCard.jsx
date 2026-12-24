@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Briefcase, MapPin, Sparkles, Star } from 'lucide-react';
 import { formatDoctorDisplayName } from '../consult/appointmentUtils';
 import {
@@ -24,8 +24,8 @@ import { nameInitial } from '../utils/initials';
 
 /** T131 — compact premium card for the All doctors grid. */
 export default function DoctorListCard({ item, fallbackSpeciality = 'Ayurveda' }) {
-  const navigate = useNavigate();
   const id = getDoctorId(item);
+  const profileHref = id ? `/consult/doctors/${id}` : '';
   const name = formatDoctorDisplayName(doctorDisplayName(item));
   const image = doctorImage(item);
   const rating = doctorRating(item);
@@ -45,10 +45,6 @@ export default function DoctorListCard({ item, fallbackSpeciality = 'Ayurveda' }
   const fav = useDoctorFavFlag(item);
   const [imgFailed, setImgFailed] = useState(false);
   const showPhoto = Boolean(image) && !imgFailed;
-
-  const openProfile = () => {
-    if (id) navigate(`/consult/doctors/${id}`);
-  };
 
   const toggleFav = async (event) => {
     event.preventDefault();
@@ -107,9 +103,13 @@ export default function DoctorListCard({ item, fallbackSpeciality = 'Ayurveda' }
       </div>
 
       <h3 className="dl-card__name">
-        <button type="button" className="am-stretched" onClick={openProfile}>
-          {name}
-        </button>
+        {profileHref ? (
+          <Link className="am-stretched" to={profileHref}>
+            {name}
+          </Link>
+        ) : (
+          name
+        )}
         {verified ? <BadgeCheck size={15} aria-label="Verified" /> : null}
       </h3>
       {credential ? <p className="dl-card__cred">{credential}</p> : null}
@@ -152,10 +152,12 @@ export default function DoctorListCard({ item, fallbackSpeciality = 'Ayurveda' }
         ) : (
           <span />
         )}
-        <button type="button" className="dl-card__cta" onClick={openProfile}>
-          View profile
-          <ArrowRight size={14} aria-hidden />
-        </button>
+        {profileHref ? (
+          <Link className="dl-card__cta" to={profileHref}>
+            View profile
+            <ArrowRight size={14} aria-hidden />
+          </Link>
+        ) : null}
       </div>
     </article>
   );

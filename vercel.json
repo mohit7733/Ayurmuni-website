@@ -9,6 +9,16 @@
       "source": "/home/",
       "destination": "/",
       "statusCode": 301
+    },
+    {
+      "source": "/patient-faq",
+      "destination": "/assessment-prakriti",
+      "statusCode": 301
+    },
+    {
+      "source": "/patient-faq/",
+      "destination": "/assessment-prakriti",
+      "statusCode": 301
     }
   ],
   "rewrites": [

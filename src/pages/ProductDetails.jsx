@@ -47,6 +47,7 @@ import {
   LOW_STOCK_THRESHOLD,
 } from '../product/stock';
 import { extractAPlusBlocks, splitHighlightLines } from '../product/detailContent';
+import { productDeliveryMessage } from '../product/deliveryExpectation';
 import {
   getProductByVariant,
   getReviews,
@@ -263,6 +264,7 @@ export default function ProductDetails({ medicine = false } = {}) {
   }, [product, resolvedId, variants, defaultVariant]);
 
   const active = selected || defaultVariant || product;
+  const deliveryMessage = useMemo(() => productDeliveryMessage(product, T), [product]);
   const cartVariantId = String(active?.id ?? active?.variant_id ?? resolvedId ?? '').trim();
 
   useEffect(() => {
@@ -959,14 +961,22 @@ export default function ProductDetails({ medicine = false } = {}) {
               </p>
             ) : null}
 
-            <p className="pd-delivery">
-              <span className="pd-delivery__icon">
-                <Truck size={14} aria-hidden />
-              </span>
-              <span>
-                {T.deliveryLead} <strong>{T.deliveryStrong}</strong>
-              </span>
-            </p>
+            {deliveryMessage.lead ? (
+              <p className="pd-delivery">
+                <span className="pd-delivery__icon">
+                  <Truck size={14} aria-hidden />
+                </span>
+                <span>
+                  {deliveryMessage.lead}
+                  {deliveryMessage.strong ? (
+                    <>
+                      {' '}
+                      <strong>{deliveryMessage.strong}</strong>
+                    </>
+                  ) : null}
+                </span>
+              </p>
+            ) : null}
 
             <div className="pd-pack-buy">
             {variants.length > 0 ? (

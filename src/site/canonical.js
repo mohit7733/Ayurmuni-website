@@ -21,6 +21,7 @@ const FILTER_CANONICAL_PATHS = {
 export const canonicalPathname = (pathname) => {
   const path = normalizePathname(pathname);
   if (path === '/home') return '/';
+  if (path === '/patient-faq') return '/assessment-prakriti';
   return FILTER_CANONICAL_PATHS[path] || path;
 };
 
@@ -56,3 +57,5 @@ export const injectCanonicalIntoHtml = (html, href) => {
 };
 
 export const isHomeAliasPath = (pathname) => normalizePathname(pathname) === '/home';
+
+export const isPatientFaqAliasPath = (pathname) => normalizePathname(pathname) === '/patient-faq';

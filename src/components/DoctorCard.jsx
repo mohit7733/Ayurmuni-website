@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { BadgeCheck, BriefcaseMedical, ChevronRight, Languages } from 'lucide-react';
 import {
   doctorDisplayName,
@@ -16,8 +16,8 @@ import DietitianBadge from './DietitianBadge';
 import { nameInitial } from '../utils/initials';
 
 export default function DoctorCard({ item }) {
-  const navigate = useNavigate();
   const id = getDoctorId(item);
+  const profileHref = id ? `/consult/doctors/${id}` : '';
   const name = doctorDisplayName(item);
   const image = doctorImage(item);
   const fee = doctorFeeLabel(item);
@@ -47,13 +47,13 @@ export default function DoctorCard({ item }) {
         </div>
         <div className="am-doctor-card__id">
           <h3 className="am-doctor-card__name">
-            <button
-              type="button"
-              className="am-stretched"
-              onClick={() => id && navigate(`/consult/doctors/${id}`)}
-            >
-              {name}
-            </button>
+            {profileHref ? (
+              <Link className="am-stretched" to={profileHref}>
+                {name}
+              </Link>
+            ) : (
+              name
+            )}
           </h3>
           <DietitianBadge doctor={item} />
           <p className="am-doctor-card__spec">{speciality}</p>
@@ -87,14 +87,12 @@ export default function DoctorCard({ item }) {
         ) : (
           <span />
         )}
-        <button
-          type="button"
-          className="am-doctor-card__cta"
-          onClick={() => id && navigate(`/consult/doctors/${id}`)}
-        >
-          View profile
-          <ChevronRight size={16} aria-hidden />
-        </button>
+        {profileHref ? (
+          <Link className="am-doctor-card__cta" to={profileHref}>
+            View profile
+            <ChevronRight size={16} aria-hidden />
+          </Link>
+        ) : null}
       </div>
     </article>
   );

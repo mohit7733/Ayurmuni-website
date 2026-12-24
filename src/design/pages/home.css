@@ -1015,6 +1015,7 @@
   border: 0;
   border-radius: 999px;
   font-family: inherit;
+  text-decoration: none;
   cursor: pointer;
   background: var(--pp-green);
   color: #f7f1e4;

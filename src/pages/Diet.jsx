@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, ChevronDown, Leaf, Salad, X } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import InnerSectionBanners from '../components/InnerSectionBanners';
 import { ActiveDietCard } from '../components/ActiveDietPlan';
 import dietCoverImg from '/images/login/14.webp';
 import { SectionHead } from '../components/ServiceHome';
@@ -17,6 +18,7 @@ import useDashboardCategories from '../hooks/useDashboardCategories';
 import useActiveDietHome from '../hooks/useActiveDietHome';
 import { getHealthCategories } from '../services/productService';
 import { getDietPlans } from '../services/dietService';
+import { useDietPlansAvailable } from '../diet/dietAvailability';
 import useDietPlans from '../diet/useDietPlans';
 import {
   getDietListStatus,
@@ -193,6 +195,7 @@ const durationLabel = (plan) => {
 
 export default function Diet() {
   const navigate = useNavigate();
+  const dietAvailability = useDietPlansAvailable();
   const [params] = useSearchParams();
   const healthDiseaseId = params.get('disease') || params.get('health_disease_id') || '';
   const categoryName = (params.get('name') || '').trim();
@@ -426,11 +429,27 @@ export default function Diet() {
       </PageBar>
   );
 
+  if (!dietAvailability.ready) {
+    return (
+      <AppShell tab="home">
+        <div className="hm-page svc-page">
+          <div className="hm-body">
+            <SkeletonGrid count={8} className="am-product-grid" label="Loading diet plans" />
+          </div>
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (!dietAvailability.available) {
+    return <Navigate to="/" replace />;
+  }
+
   return (
     <AppShell tab="home">
       <div className="hm-page svc-page">
         <div className="hm-body">
-
+          <InnerSectionBanners screen="diet" serviceKey="diet" />
 
           <section className="st-section st-panel st-page--products dt-shop" aria-labelledby="dt-list-title">
             <SectionHead
@@ -607,11 +626,7 @@ export default function Diet() {
                     image={item.image_url}
                     icon={Salad}
                     label={item.name}
-                    onClick={() =>
-                      navigate(
-                        `/diet?view=all&category=${encodeURIComponent(item.id)}&name=${encodeURIComponent(item.name)}`,
-                      )
-                    }
+                    to={`/diet?view=all&category=${encodeURIComponent(item.id)}&name=${encodeURIComponent(item.name)}`}
                   />
                 ))}
               </ConcernCarousel>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Flower2 } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import InnerSectionBanners from '../components/InnerSectionBanners';
 import YogaCard, { YogaGridSkeleton } from '../components/yoga/YogaCard';
 import { getYogaSession } from '../services/yogaService';
 import { itemMatchesHealthConcern, matchesYogaSearch, normalizeYogaSessionList } from '../yoga/utils';
@@ -118,6 +119,7 @@ export default function Yoga() {
     <AppShell tab="home">
       <div className="hm-page svc-page yg-page">
         <div className="hm-body">
+          <InnerSectionBanners screen="yoga" serviceKey="yoga" />
           <section className="hm-well hm-well--move dlp-list yg-list" aria-labelledby="yg-list-title">
             <SectionHead
               id="yg-list-title"

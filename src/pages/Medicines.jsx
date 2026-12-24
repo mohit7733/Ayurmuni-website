@@ -4,6 +4,7 @@ import { Check, Leaf, Pill, SlidersHorizontal, X } from 'lucide-react';
 import FilterPriceControls from '../components/FilterPriceControls';
 import FilterRatingChoices from '../components/FilterRatingChoices';
 import AppShell from '../components/AppShell';
+import InnerSectionBanners from '../components/InnerSectionBanners';
 import ProductCard from '../components/ProductCard';
 import CartAddButton from '../components/CartAddButton';
 import { DietPlanCard, SectionHead, ViewAllRow } from '../components/ServiceHome';
@@ -271,6 +272,16 @@ export default function Medicines() {
 
   const showAllMedicines = () => selectConcern('', '');
 
+  const concernTileHref = (id, name) => {
+    const next = new URLSearchParams(params);
+    next.delete('concern');
+    next.set('category', id);
+    if (name) next.set('name', name);
+    else next.delete('name');
+    const query = next.toString();
+    return query ? `/medicines?${query}` : '/medicines';
+  };
+
   useEffect(() => {
     if (!concernId) return;
     const next = new URLSearchParams(params);
@@ -308,6 +319,7 @@ export default function Medicines() {
     <AppShell tab="medicines">
       <div className="hm-page svc-page">
         <div className="hm-body">
+          <InnerSectionBanners screen="medicine" serviceKey="medicine" />
 
           {showSkeleton ? (
             <CatalogPageSkeleton count={8} label="Loading medicines" />
@@ -540,7 +552,13 @@ export default function Medicines() {
                         image={item.image_url}
                         icon={Pill}
                         label={item.name}
-                        onClick={() => selectConcern(item.id, item.name)}
+                        to={concernTileHref(item.id, item.name)}
+                        onClick={() =>
+                          document.getElementById('med-all')?.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start',
+                          })
+                        }
                       />
                     ))}
                   </ConcernCarousel>
@@ -565,13 +583,9 @@ export default function Medicines() {
                         image={item.image_url || resolveImageUrl(item)}
                         icon={Pill}
                         label={item.name}
-                        onClick={() =>
-                          navigate(
-                            `/products/category?mode=both&brand=${item.id}&name=${encodeURIComponent(
-                              item.name,
-                            )}`,
-                          )
-                        }
+                        to={`/products/category?mode=both&brand=${item.id}&name=${encodeURIComponent(
+                          item.name,
+                        )}`}
                       />
                     ))}
                   </ConcernCarousel>

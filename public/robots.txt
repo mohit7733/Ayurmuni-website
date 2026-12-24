@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+Allow: /profile/legal-policies
+Allow: /profile/faq
 Disallow: /profile/
 Disallow: /cart
 Disallow: /checkout

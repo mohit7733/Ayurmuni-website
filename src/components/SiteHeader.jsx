@@ -39,6 +39,7 @@ import {
   openComingSoonModal,
 } from '../launch/comingSoonMode';
 import { PRIMARY_NAV } from '../site/nav';
+import { useDietPlansAvailable } from '../diet/dietAvailability';
 import Button from './ui/Button';
 import IconButton from './ui/IconButton';
 import Modal from './ui/Modal';
@@ -71,6 +72,8 @@ export default function SiteHeader({ minimal = false }) {
   const loggedIn = useLoggedIn();
   const { itemCount } = useCart();
   const { unreadCount } = useUnreadNotificationCount();
+  const dietPlans = useDietPlansAvailable();
+  const showDiet = dietPlans.ready && dietPlans.available;
   const {
     currentAddress,
     deliveryLocation,
@@ -415,7 +418,7 @@ export default function SiteHeader({ minimal = false }) {
 
         <div className="site-header-center">
           <nav className="site-nav" aria-label="Primary">
-            {PRIMARY_NAV.map((item) => {
+            {PRIMARY_NAV.filter((item) => item.feature !== 'diet' || showDiet).map((item) => {
               const soon = item.feature && isFeatureComingSoon(item.feature);
               return (
                 <NavLink
@@ -631,7 +634,7 @@ export default function SiteHeader({ minimal = false }) {
                     </Link>
                     <Link
                       className="site-menu-row"
-                      to={prakritiComplete ? '/prakriti-profile' : '/patient-faq'}
+                      to={prakritiComplete ? '/prakriti-profile' : '/assessment-prakriti'}
                       state={prakritiComplete ? undefined : { allowBack: true }}
                       onClick={() => setUserOpen(false)}
                     >
@@ -707,7 +710,7 @@ export default function SiteHeader({ minimal = false }) {
           </button>
         </div>
         <nav className="site-nav-mobile" aria-label="Mobile">
-          {PRIMARY_NAV.map((item) => {
+          {PRIMARY_NAV.filter((item) => item.feature !== 'diet' || showDiet).map((item) => {
             const soon = item.feature && isFeatureComingSoon(item.feature);
             return (
               <NavLink

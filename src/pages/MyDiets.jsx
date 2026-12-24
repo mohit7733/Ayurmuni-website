@@ -8,6 +8,7 @@ import { Badge, Button, EmptyState } from '../components/ui';
 import { dietPlanPriceLabel } from '../payment/dietPurchase';
 import { requireAuth } from '../services/guestAuth';
 import { getMyDietPlans } from '../services/dietService';
+import { useDietPlansAvailable } from '../diet/dietAvailability';
 import {
   getDietListStatus,
   getDietPlanCoverUrl,
@@ -52,6 +53,8 @@ const statusTone = (status) => {
 
 export default function MyDiets() {
   const navigate = useNavigate();
+  const dietPlans = useDietPlansAvailable();
+  const showDiet = dietPlans.ready && dietPlans.available;
   const [status, setStatus] = useState('active');
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -125,7 +128,7 @@ export default function MyDiets() {
             title={EMPTY_COPY[status][0]}
             description={EMPTY_COPY[status][1]}
             action={
-              <Button onClick={() => navigate('/diet')}>Browse diet plans</Button>
+              showDiet ? <Button onClick={() => navigate('/diet')}>Browse diet plans</Button> : null
             }
           />
         ) : (

@@ -158,7 +158,7 @@ export default function About() {
               <Button variant="primary" size="lg" to="/consult/doctors">
                 {T.ctaConsult}
               </Button>
-              <Button variant="secondary" size="lg" to="/patient-faq">
+              <Button variant="secondary" size="lg" to="/assessment-prakriti">
                 {T.ctaPrakriti}
               </Button>
             </div>

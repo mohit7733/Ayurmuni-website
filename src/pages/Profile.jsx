@@ -60,6 +60,7 @@ import { LOGGED_OUT_STATS, buildPhotoOptions, buildProfilePayload } from '../pro
 import { useLocation as useDeliveryLocation } from '../context/LocationContext';
 import { Button, Modal, SectionHold } from '../components/ui';
 import { PROFILE_BOARDS, PROFILE_COPY as T, PROFILE_EXPLORE } from '../content/profile';
+import { useDietPlansAvailable } from '../diet/dietAvailability';
 import '../design/pages/profile.css';
 
 const PROFILE_ICONS = {
@@ -112,6 +113,8 @@ export default function Profile() {
   const fileRef = useRef(null);
   const cameraFileRef = useRef(null);
   const { stats: dashboardStats } = useProfileDashboardStats(level === 'full');
+  const dietPlans = useDietPlansAvailable();
+  const showDiet = dietPlans.ready && dietPlans.available;
 
   useEffect(() => {
     let alive = true;
@@ -441,7 +444,7 @@ export default function Profile() {
             <p>Doctors, medicines, yoga and the plan built around your prakriti.</p>
           </header>
           <div className="pf-explore">
-            {PROFILE_EXPLORE.map((item) => (
+            {PROFILE_EXPLORE.filter((item) => item.to !== '/diet' || showDiet).map((item) => (
               <button
                 key={item.title}
                 type="button"

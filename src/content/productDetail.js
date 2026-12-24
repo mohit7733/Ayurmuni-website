@@ -44,6 +44,7 @@ export const PRODUCT_DETAIL_COPY = {
   inCart: 'in cart',
   youSave: 'You save',
   onThisPack: 'on this pack',
+  /** Fallback when product API omits `delivery_expection` / `delivery_expectation`. */
   deliveryLead:
     'Your order will be delivered in 24 hours between appropriate delivery slots.',
   deliveryStrong: 'Delivery in 24 hours in NCR & nearby cities.',

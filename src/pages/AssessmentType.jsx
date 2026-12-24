@@ -43,7 +43,7 @@ export default function AssessmentType() {
 
   const startPrakriti = () => {
     setPrakritiNoteVisible(false);
-    navigate('/patient-faq', {
+    navigate('/assessment-prakriti', {
       state: { allowBack: true, noteSeen: true, allowIncompleteProfile: true },
     });
   };

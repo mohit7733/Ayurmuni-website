@@ -373,12 +373,12 @@ export default function PrakritiProfile() {
 
   const handleEditAssessment = async () => {
     if (!(await requireAuth('Complete your profile to start prakriti assessment'))) return;
-    navigate('/patient-faq', { state: { allowBack: true } });
+    navigate('/assessment-prakriti', { state: { allowBack: true } });
   };
 
   const handleStartAssessment = async () => {
     if (!(await requireAuth('Complete your profile to start prakriti assessment'))) return;
-    navigate('/patient-faq');
+    navigate('/assessment-prakriti');
   };
 
   const handleVikritiAssessment = () => {

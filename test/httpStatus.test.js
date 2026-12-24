@@ -27,6 +27,18 @@ describe('missing pages and products return 404', () => {
     }
   });
 
+  it('redirects the old Prakriti URL to /assessment-prakriti', async () => {
+    expect(classifySpaPath('/patient-faq').kind).toBe('spa');
+    await expect(resolveDocumentStatus('/patient-faq')).resolves.toMatchObject({
+      status: 301,
+      location: '/assessment-prakriti',
+    });
+    await expect(resolveDocumentStatus('/patient-faq/')).resolves.toMatchObject({
+      status: 301,
+      location: '/assessment-prakriti',
+    });
+  });
+
   it('classifies product and medicine detail URLs for a catalog lookup', () => {
     expect(classifySpaPath('/products/0e2419e7-e8e9-4a4f-bc60-7d8e6447f0fe')).toEqual({
       kind: 'product',
