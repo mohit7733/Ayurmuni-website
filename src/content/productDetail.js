@@ -82,7 +82,7 @@ export const PRODUCT_DETAIL_COPY = {
   policyExpiryMissingText: 'This pack does not list an expiry date.',
   policyPriceTitle: 'Price Info',
   policyPriceText:
-    'Any additional charges, including packaging, handling, shipping or delivery charges, will be clearly disclosed before purchase.',
+    'MRP may vary by batch. Any additional charges, including packaging, handling, shipping or delivery charges, will be clearly disclosed before purchase.',
   compactExpireAt: (when) => (when ? `Expires ${when}` : 'Expiry not listed'),
   compactReturnDays: (days) => `${days}D return`,
 };

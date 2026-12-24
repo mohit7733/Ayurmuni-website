@@ -3,7 +3,9 @@
 import { BaseUrl } from '../config/key';
 import { deliverBanner, detectBannerFormat } from './bannerFormat';
 
-const API = String(BaseUrl.base_url || '').replace(/\/*$/, '/');
+function apiRoot() {
+  return String(BaseUrl.base_url || '').replace(/\/*$/, '/');
+}
 
 function firstImage(json) {
   if (!json || json.success === false) return '';
@@ -34,7 +36,9 @@ function preload(url, format) {
   document.head.appendChild(link);
 }
 
-if (typeof window !== 'undefined' && !window.__AM_HERO_PREFETCH__) {
+export function startHeroPrefetch() {
+  if (typeof window === 'undefined' || window.__AM_HERO_PREFETCH__) return window.__AM_HERO_PREFETCH__;
+  const API = apiRoot();
   const headers = { Accept: 'application/json' };
   const hero = fetch(`${API}banners/events/?mode=production&scope=hero`, { headers })
     .then((response) => response.json())
@@ -47,4 +51,5 @@ if (typeof window !== 'undefined' && !window.__AM_HERO_PREFETCH__) {
     if (image) preload(image, pair[2]);
     return { api: API, hero: pair[0], banners: pair[1], format: pair[2] };
   });
+  return window.__AM_HERO_PREFETCH__;
 }

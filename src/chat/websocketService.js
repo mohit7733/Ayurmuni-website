@@ -1,4 +1,4 @@
-import { WS_BASE } from './api';
+import { getWsBase } from './api';
 
 export class WebSocketService {
   constructor(appointmentId, token, onConnect, onDisconnect, getToken) {
@@ -59,7 +59,7 @@ export class WebSocketService {
       return;
     }
 
-    const url = `${WS_BASE}/ws/communication/appointments/${this.appointmentId}/?token=${encodeURIComponent(this.token)}`;
+    const url = `${getWsBase()}/ws/communication/appointments/${this.appointmentId}/?token=${encodeURIComponent(this.token)}`;
 
     try {
       this.ws = new WebSocket(url);

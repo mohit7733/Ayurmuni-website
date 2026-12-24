@@ -31,7 +31,9 @@ import {
   formatPaymentReason,
   formatPaymentStatusLabel,
   getCompletedRefund,
+  getAppointmentPaymentTimeline,
   getPaymentHistory,
+  getRefundHistory,
   getPaymentStatusTone,
 } from '../src/utils/paymentHistoryUtils';
 import {
@@ -131,6 +133,32 @@ describe('paymentHistoryUtils', () => {
   it('falls through sources and nested raw payloads', () => {
     expect(getPaymentHistory({}, { raw: { payment: { history } } })).toHaveLength(2);
     expect(getPaymentHistory(null, {})).toEqual([]);
+  });
+
+  it('matches app order: payment history then refund history (not time-merged)', () => {
+    const at = '2026-12-24T12:16:00+05:30';
+    const detail = {
+      payment: {
+        history: [
+          { status: 'paid', amount: 1178.82, at: '2026-12-24T12:13:00+05:30' },
+          { status: 'cancelled', label: 'Appointment cancelled by doctor', reason: 'render testing', at },
+        ],
+        refund: {
+          history: [
+            { status: 'refund_pending', amount: 1178.82, at },
+            { status: 'refund_paid', amount: 1178.82, at, gateway_refund_id: '1489516307121006080' },
+          ],
+        },
+      },
+    };
+    expect(getPaymentHistory(detail).map((e) => e.status)).toEqual(['paid', 'cancelled']);
+    expect(getRefundHistory(detail).map((e) => e.status)).toEqual(['refund_pending', 'refund_paid']);
+    expect(getAppointmentPaymentTimeline(detail).map((e) => e.status)).toEqual([
+      'paid',
+      'cancelled',
+      'refund_pending',
+      'refund_paid',
+    ]);
   });
 
   it('reports a refund only for cancelled-like statuses', () => {

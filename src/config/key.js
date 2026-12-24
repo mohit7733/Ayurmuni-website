@@ -1,10 +1,11 @@
-const API_BASE_URL = String(import.meta.env.VITE_API_BASE || 'https://ayurmuni.aimantra.info/').replace(
-  /\/*$/,
-  '/',
-);
+import { getApiBaseUrl } from './apiBase';
+
+export { bootstrapDevEnv, syncDevApiBaseFromServer } from './apiBase';
 
 export const BaseUrl = {
-  base_url: API_BASE_URL,
+  get base_url() {
+    return getApiBaseUrl();
+  },
 };
 
 export const Method = {

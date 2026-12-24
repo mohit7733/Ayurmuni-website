@@ -2,6 +2,39 @@
 
 const REFUND_ELIGIBLE_STATUSES = new Set(['cancelled', 'canceled', 'missed', 'expired', 'no_show', 'noshow']);
 
+const pickPaymentHistory = (source) => {
+  if (!source || typeof source !== 'object') return null;
+  const list =
+    source?.payment?.history ??
+    source?.payment_history ??
+    source?.appointment?.payment?.history ??
+    source?.rawData?.payment?.history ??
+    source?.rawData?.appointment?.payment?.history ??
+    source?.raw?.payment?.history ??
+    source?.raw?.appointment?.payment?.history;
+  return Array.isArray(list) ? list : null;
+};
+
+/** `payment.refund.history` (or nested refund object) — same paths as the mobile app. */
+const pickRefundHistory = (source) => {
+  if (!source || typeof source !== 'object') return null;
+  const candidates = [
+    source?.payment?.refund?.history,
+    source?.payment?.refund_history,
+    source?.refund?.history,
+    source?.appointment?.payment?.refund?.history,
+    source?.appointment?.refund?.history,
+    source?.rawData?.payment?.refund?.history,
+    source?.rawData?.refund?.history,
+    source?.raw?.payment?.refund?.history,
+    source?.raw?.refund?.history,
+  ];
+  for (const list of candidates) {
+    if (Array.isArray(list) && list.length) return list;
+  }
+  return null;
+};
+
 const historyLists = (source) => {
   if (!source || typeof source !== 'object') return [];
   return [
@@ -18,8 +51,12 @@ const historyLists = (source) => {
     source?.raw?.refund?.history,
     source?.raw?.appointment?.payment?.history,
     source?.raw?.appointment?.refund?.history,
+    source?.payment?.refund?.history,
+    source?.payment?.refund_history,
   ].filter(Array.isArray);
 };
+
+const isRefundHistoryStatus = (status) => String(status || '').startsWith('refund');
 
 const normalizeStatus = (status) => {
   const value = String(status || '').trim().toLowerCase();
@@ -70,7 +107,30 @@ const timeOf = (at) => {
   return Number.isNaN(time) ? Number.POSITIVE_INFINITY : time;
 };
 
-const sortHistory = (list) => [...list].sort((a, b) => timeOf(a.at) - timeOf(b.at));
+/** Same `at` as refund rows: cancellation should appear before refund steps (cause → effect). */
+const HISTORY_TIE_RANK = {
+  paid: 10,
+  pending: 20,
+  failed: 25,
+  confirmed: 30,
+  completed: 35,
+  cancelled: 40,
+  canceled: 40,
+  missed: 40,
+  refund_pending: 50,
+  refund_paid: 60,
+  refund_failed: 70,
+  refund_rejected: 80,
+};
+
+const historyTieRank = (status) => HISTORY_TIE_RANK[status] ?? 45;
+
+const sortHistory = (list) =>
+  [...list].sort((a, b) => {
+    const byTime = timeOf(a.at) - timeOf(b.at);
+    if (byTime !== 0) return byTime;
+    return historyTieRank(a.status) - historyTieRank(b.status);
+  });
 
 const dedupeHistory = (list) => {
   const seen = new Set();
@@ -82,15 +142,38 @@ const dedupeHistory = (list) => {
   });
 };
 
+const mapHistoryEntries = (list) =>
+  sortHistory(dedupeHistory(list.map(mapHistoryEntry).filter((entry) => entry.status)));
+
+/** Payment steps only (`payment.history`), first matching source — matches the mobile app. */
 export const getPaymentHistory = (...sources) => {
-  const merged = [];
-  sources.forEach((source) => {
-    historyLists(source).forEach((list) => {
-      list.forEach((entry) => merged.push(mapHistoryEntry(entry)));
-    });
-  });
-  const list = sortHistory(dedupeHistory(merged.filter((entry) => entry.status)));
-  return withConfirmedStep(list, sources);
+  for (const source of sources) {
+    const list = pickPaymentHistory(source);
+    if (!list?.length) continue;
+    return withConfirmedStep(mapHistoryEntries(list), sources);
+  }
+  return withConfirmedStep([], sources);
+};
+
+/** Refund timeline from `payment.refund.history` (or fallback refund_* rows in `payment.history`). */
+export const getRefundHistory = (...sources) => {
+  for (const source of sources) {
+    const list = pickRefundHistory(source);
+    if (!list?.length) continue;
+    return mapHistoryEntries(list);
+  }
+  return mapHistoryEntries(getPaymentHistory(...sources).filter((entry) => isRefundHistoryStatus(entry.status)));
+};
+
+/**
+ * Single timeline for the website card: payment block then refund block (no cross-sort by time).
+ * The app renders two sections in this order; merging by timestamp put refunds above cancellation.
+ */
+export const getAppointmentPaymentTimeline = (...sources) => {
+  const payment = getPaymentHistory(...sources).filter((entry) => !isRefundHistoryStatus(entry.status));
+  const refund = getRefundHistory(...sources);
+  if (!refund.length) return payment;
+  return [...payment, ...refund];
 };
 
 const appointmentStateOf = (source) =>
@@ -203,7 +286,8 @@ export const mergePaymentHistory = (embedded = [], ledger = []) => {
 export const getCompletedRefund = (appointmentStatus, ...sources) => {
   const status = String(appointmentStatus || '').trim().toLowerCase();
   if (!REFUND_ELIGIBLE_STATUSES.has(status)) return null;
-  const refund = [...getPaymentHistory(...sources)].reverse().find((entry) => entry.status === 'refund_paid');
+  const history = [...getRefundHistory(...sources), ...getPaymentHistory(...sources)];
+  const refund = [...history].reverse().find((entry) => entry.status === 'refund_paid');
   if (!refund) return null;
   return { amount: refund.amount, at: refund.at, refundId: refund.gateway_refund_id };
 };
@@ -212,7 +296,7 @@ export const getCompletedRefund = (appointmentStatus, ...sources) => {
 export const getRefundProgress = (appointmentStatus, ...sources) => {
   const status = String(appointmentStatus || '').trim().toLowerCase();
   if (!REFUND_ELIGIBLE_STATUSES.has(status)) return null;
-  const history = getPaymentHistory(...sources);
+  const history = [...getRefundHistory(...sources), ...getPaymentHistory(...sources)];
   const latest = [...history].reverse().find((entry) => REFUND_PROGRESS_STATUSES.has(entry.status));
   if (!latest) return null;
   const title =

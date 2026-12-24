@@ -1,6 +1,6 @@
 import { Utils } from '../common/utils';
 import { extractUploadUrl } from './prescriptionService';
-import { API_BASE } from '../chat/api';
+import { getChatApiBase } from '../chat/api';
 import { parseApiError } from '../chat/apiError';
 import { normalizeChatMessage } from '../chat/messageUtils';
 import { fetchWithTimeout } from './apiClient';
@@ -103,7 +103,7 @@ export const chatService = {
     if (existing) return existing;
 
     const request = (async () => {
-    let url = `${API_BASE}/communication/appointments/${appointmentId}/messages/`;
+    let url = `${getChatApiBase()}/communication/appointments/${appointmentId}/messages/`;
     if (markRead !== undefined) {
       const value = markRead === true ? 'true' : markRead;
       url += `?mark_read=${value}`;
@@ -193,7 +193,7 @@ export const chatService = {
 
     const request = (async () => {
       const response = await fetch(
-        `${API_BASE}/communication/appointments/${appointmentId}/messages/`,
+        `${getChatApiBase()}/communication/appointments/${appointmentId}/messages/`,
         {
           method: 'POST',
           headers: {
@@ -223,7 +223,7 @@ export const chatService = {
     const formData = new FormData();
     formData.append('image', file, fileName || file?.name || 'image.jpg');
     formData.append('dir', dir);
-    const response = await fetch(`${API_BASE}/user/upload/`, {
+    const response = await fetch(`${getChatApiBase()}/user/upload/`, {
       method: 'POST',
       headers: {
         ...(await authHeader()),

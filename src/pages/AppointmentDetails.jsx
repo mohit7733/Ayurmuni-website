@@ -26,7 +26,7 @@ import AppShell from '../components/AppShell';
 import ShareButton from '../components/ShareButton';
 import DietitianBadge from '../components/DietitianBadge';
 import PaymentHistoryTimeline from '../components/PaymentHistoryTimeline';
-import { getPaymentHistory } from '../utils/paymentHistoryUtils';
+import { getAppointmentPaymentTimeline } from '../utils/paymentHistoryUtils';
 import { resolveDocumentAccess } from '../payment/documentAccess';
 import PaymentDocumentActions from '../components/payment/PaymentDocumentActions';
 import { Button, Chip, Modal, SectionHold, Textarea } from '../components/ui';
@@ -241,7 +241,7 @@ export default function AppointmentDetails() {
   const showCancel = canOfferCancel(status, schedule.date, schedule.time);
   const showButtons = showReschedule || showCancel;
   const paymentHistory = useMemo(
-    () => getPaymentHistory(detail, appointment),
+    () => getAppointmentPaymentTimeline(detail, appointment),
     [detail, appointment],
   );
   const isRescheduleRequest = status === 'reschedule';

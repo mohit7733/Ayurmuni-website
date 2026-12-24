@@ -12,7 +12,7 @@ npm run lint
 
 ## Configuration
 
-The API base URL is read at build time from `VITE_API_BASE` (defaults to `https://ayurmuni.aimantra.info/`). The chat WebSocket uses the same host over `wss://`. To point a build at another backend, copy `.env.example` to `.env.production` and edit it before building. Online payments use Cashfree (`VITE_CASHFREE_MODE=sandbox` or `production`).
+The API base URL comes from `VITE_API_BASE` (defaults to `https://ayurmuni.aimantra.info/`). In `npm run dev`, saving `.env` reloads the URL immediately (no dev-server restart); production builds still bake env at `npm run build`. The chat WebSocket uses the same host over `wss://`. To point a build at another backend, copy `.env.example` to `.env.production` and edit it before building. Online payments use Cashfree (`VITE_CASHFREE_MODE=sandbox` or `production`).
 
 ## Production build
 

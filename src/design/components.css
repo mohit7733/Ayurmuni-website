@@ -2127,39 +2127,41 @@
   flex-shrink: 0;
 }
 
-/* Inner-section banners: one fixed frame for every slide, smaller than the home hero. */
+/* Inner-section banners: compact frame; full image inside (contain). */
 .inner-banners {
-  --inner-banner-h: 280px;
-  --inner-banner-controls: 28px;
-  align-self: stretch;
-  width: 100%;
+  --inner-banner-h: clamp(124px, 18vw, 180px);
+  --inner-banner-controls: 22px;
+  align-self: center;
+  width: min(100%, 640px);
   max-width: 100%;
-  margin: 2px 0 6px;
-  padding: 8px;
+  margin: 0 auto var(--am-space-2);
+  padding: 0;
   min-width: 0;
-  border: 1px solid rgba(216, 204, 180, 0.95);
-  border-radius: 22px;
-  background: linear-gradient(180deg, #fffdf8 0%, #f7f1e4 100%);
+  border: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fffdf8;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 1px 2px rgba(19, 35, 30, 0.04),
-    0 18px 40px -26px rgba(11, 65, 54, 0.38);
+    inset 0 0 0 1px rgba(201, 162, 74, 0.2),
+    0 10px 28px -20px rgba(11, 65, 54, 0.28);
 }
-.inner-banners .am-banner {
+.inner-banners .am-banner,
+.inner-banners .am-banner--inner {
   --am-banner-w: 100%;
   --am-banner-tilt: 0deg;
   --am-banner-scale: 1;
-  --am-banner-radius: 14px;
+  --am-banner-radius: 0;
   container-type: normal;
   position: relative;
   width: 100%;
   max-width: 100%;
   margin: 0;
   padding: 0 0 var(--inner-banner-controls);
-  overflow: visible;
+  overflow: hidden;
   background: transparent;
 }
 .inner-banners .am-banner__stage {
+  position: relative;
   width: 100%;
   height: var(--inner-banner-h);
   max-width: 100%;
@@ -2170,17 +2172,17 @@
 .inner-banners .am-banner__slide.is-on {
   container-type: normal;
   position: relative;
-  aspect-ratio: auto;
   width: 100%;
   max-width: 100%;
   height: 100%;
   margin: 0;
   overflow: hidden;
   border: 0;
-  border-radius: 14px;
-  background: #f3ecdf;
+  border-radius: 0;
+  background: #fffdf8;
   box-shadow: none;
   transform: none;
+  cursor: default;
 }
 .inner-banners .am-banner__slide.is-on {
   -webkit-box-reflect: unset;
@@ -2195,53 +2197,55 @@
   pointer-events: none;
 }
 .inner-banners .am-banner__hit {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   width: 100%;
   height: 100%;
+  overflow: hidden;
 }
 .inner-banners .am-banner__hit img {
   display: block;
   width: 100%;
   height: 100%;
-  max-width: none;
-  object-fit: cover;
-  object-position: center;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center center;
   transform: none;
   filter: none;
 }
 .inner-banners .am-banner__nav {
   top: calc(var(--inner-banner-h) / 2);
-  width: 40px;
-  height: 40px;
-  border-color: rgba(201, 165, 90, 0.75);
-  background: #fffdf8;
+  width: 34px;
+  height: 34px;
+  border-color: rgba(255, 253, 247, 0.85);
+  background: rgba(255, 253, 247, 0.94);
   color: #0d614e;
-  box-shadow: 0 8px 18px -12px rgba(11, 65, 54, 0.45);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.35);
 }
-.inner-banners .am-banner__nav--prev { left: 12px; transform: translateY(-50%); }
-.inner-banners .am-banner__nav--next { right: 12px; transform: translateY(-50%); }
+.inner-banners .am-banner__nav--prev { left: 6px; transform: translateY(-50%); }
+.inner-banners .am-banner__nav--next { right: 6px; transform: translateY(-50%); }
+.inner-banners .am-banner__nav svg {
+  width: 18px;
+  height: 18px;
+}
 .inner-banners .am-banner__stage::after {
   display: none;
 }
 .inner-banners .am-banner__controls {
-  bottom: 2px;
+  bottom: 0;
+  padding: 0 8px 4px;
+  background: linear-gradient(180deg, transparent, rgba(19, 35, 30, 0.12));
+  border-radius: 0 0 var(--hm-panel-radius, 18px) var(--hm-panel-radius, 18px);
 }
 @media (max-width: 639px) {
   .inner-banners {
-    --inner-banner-h: 200px;
-    --inner-banner-controls: 26px;
+    --inner-banner-h: clamp(108px, 32vw, 148px);
+    --inner-banner-controls: 20px;
     width: 100%;
-    padding: 8px;
-    border-radius: 18px;
-  }
-  .inner-banners .am-banner__slide,
-  .inner-banners .am-banner__slide.is-on {
     border-radius: 12px;
   }
   .inner-banners .am-banner__nav {
-    top: calc(var(--inner-banner-h) / 2);
+    display: none;
   }
 }
 

@@ -56,6 +56,7 @@ export default function BannerCarousel({
   copy,
   className,
 }) {
+  const isInnerBanner = typeof className === 'string' && className.includes('am-banner--inner');
   const T = { ...DEFAULT_COPY, ...copy };
   const [index, setIndex] = useState(initialIndex);
   const [sidesReady, setSidesReady] = useState(false);
@@ -187,6 +188,23 @@ export default function BannerCarousel({
     };
   }, [count, frameKey, items]);
 
+  useEffect(() => {
+    if (!isInnerBanner || !items?.length) return;
+    const fromMeta = items
+      .map((item) => {
+        const w = Number(item?.imageWidth);
+        const h = Number(item?.imageHeight);
+        return w > 0 && h > 0 ? w / h : null;
+      })
+      .filter((value) => value != null);
+    if (!fromMeta.length) return;
+    const sorted = [...fromMeta].sort((a, b) => a - b);
+    const mid = sorted.length >> 1;
+    const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    const next = Math.round(median * 100) / 100;
+    setRatio((prev) => (prev === next ? prev : next));
+  }, [isInnerBanner, items]);
+
   const waiting = loading || (count > 0 && !frameReady);
   if (!count && !waiting) return null;
   if (waiting) {
@@ -255,7 +273,9 @@ export default function BannerCarousel({
     const list = Object.values(ratios.current).sort((a, b) => a - b);
     const mid = list.length >> 1;
     const median = list.length % 2 ? list[mid] : (list[mid - 1] + list[mid]) / 2;
-    const next = Math.round(Math.min(2.35, Math.max(1.9, median)) * 100) / 100;
+    const next = Math.round(
+      (isInnerBanner ? median : Math.min(2.35, Math.max(1.9, median))) * 100,
+    ) / 100;
     if (next !== ratio) setRatio(next);
   };
 
@@ -300,7 +320,14 @@ export default function BannerCarousel({
   return (
     <section
       className={cx('am-banner', count > 1 && 'am-banner--multi', paused && 'is-paused', !auto && 'is-static', className)}
-      style={{ '--am-banner-interval': `${interval}ms`, ...(ratio ? { '--am-banner-ratio': ratio } : null) }}
+      style={{
+        '--am-banner-interval': `${interval}ms`,
+        ...(isInnerBanner
+          ? { '--am-banner-ratio': ratio || 2.5 }
+          : ratio
+            ? { '--am-banner-ratio': ratio }
+            : null),
+      }}
       aria-roledescription="carousel"
       aria-label={T.label}
       onMouseEnter={() => {

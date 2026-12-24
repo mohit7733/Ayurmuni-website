@@ -18,6 +18,7 @@ import {
   isCatalogSlugsPath,
   loadCatalogIndex,
 } from './src/site/catalogIndex.js';
+import { liveEnvPlugin, resolveApiTarget } from './vite/liveEnvPlugin.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -235,12 +236,16 @@ function spaRouteHtml(routes) {
 }
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, __dirname, '');
-  const apiTarget = String(env.VITE_API_BASE || 'https://ayurmuni.aimantra.info/')
-    .replace(/\/+$/, '');
+  const apiTarget = resolveApiTarget(__dirname, mode);
 
   return {
-    plugins: [react(), spaHttpStatus(apiTarget), sitemapFile(apiTarget), spaRouteHtml(PLAY_LEGAL_SPA_ROUTES)],
+    plugins: [
+      react(),
+      liveEnvPlugin(__dirname),
+      spaHttpStatus(apiTarget),
+      sitemapFile(apiTarget),
+      spaRouteHtml(PLAY_LEGAL_SPA_ROUTES),
+    ],
     esbuild: mode === 'production' ? { pure: ['console.log', 'console.debug', 'console.info'] } : undefined,
     build: {
       rollupOptions: {
@@ -258,18 +263,24 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port: 5173,
+      // We reload VITE_API_BASE ourselves — avoid ~1s full server restart on every .env save.
+      watch: {
+        ignored: ['**/.env', '**/.env.*'],
+      },
       proxy: {
         '/api': {
           target: apiTarget,
           changeOrigin: true,
           secure: true,
           rewrite: (p) => p.replace(/^\/api/, ''),
+          router: () => resolveApiTarget(__dirname, mode),
         },
         '/ws': {
           target: apiTarget,
           changeOrigin: true,
           secure: true,
           ws: true,
+          router: () => resolveApiTarget(__dirname, mode),
         },
       },
     },

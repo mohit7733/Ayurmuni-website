@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Smartphone, Sparkles, X } from 'lucide-react';
+import { Smartphone, Sparkles } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import useSiteFooterInView from '../hooks/useSiteFooterInView';
 import {
@@ -124,14 +124,6 @@ export default function AppDownloadLauncher() {
               <p className="ad-pop__title">Care in your pocket</p>
               <p className="ad-pop__subtitle">Consult, shop, and track orders in one place.</p>
             </div>
-            <button
-              type="button"
-              className="ad-pop__close"
-              aria-label="Close download options"
-              onClick={() => setOpen(false)}
-            >
-              <X size={18} aria-hidden />
-            </button>
           </header>
           <div className="ad-pop__body">
             <p className="ad-pop__stores-label">Choose your store</p>
@@ -157,16 +149,16 @@ export default function AppDownloadLauncher() {
         type="button"
         className={`ad-launch__btn${open ? ' is-open' : ''}`}
         aria-expanded={open}
-        aria-label={open ? 'Close app download' : 'Download Ayurmuni app'}
+        aria-label={open ? 'Hide app download options' : 'Download Ayurmuni app'}
         onClick={() => {
           if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
           setOpen((value) => !value);
         }}
         onFocus={showPanel}
       >
-        {open ? <X size={22} aria-hidden /> : <Smartphone size={22} aria-hidden />}
+        <Smartphone size={22} aria-hidden />
         <span className="ad-launch__label" aria-hidden>
-          {open ? 'Close' : 'Get app'}
+          Get app
         </span>
       </button>
     </div>

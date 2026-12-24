@@ -46,7 +46,13 @@ export default function InnerSectionBanners({ screen, serviceKey }) {
 
   return (
     <section className="inner-banners" aria-label={BANNER_COPY.label}>
-      <BannerCarousel items={items} onSelect={openBanner} copy={BANNER_COPY} />
+      <BannerCarousel
+        className="am-banner--inner"
+        items={items}
+        onSelect={openBanner}
+        copy={BANNER_COPY}
+        interval={5500}
+      />
     </section>
   );
 }
