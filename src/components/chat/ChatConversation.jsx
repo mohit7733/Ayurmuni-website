@@ -80,6 +80,7 @@ export default function ChatConversation({
     meta.appointmentDate,
     meta.chatContext,
     meta.relatedAppointmentIds,
+    meta.doctorId,
   );
 
   const listRef = useRef(null);

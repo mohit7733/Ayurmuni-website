@@ -537,6 +537,12 @@
   min-width: 0;
 }
 .am-head-tools > .am-page-bar--slot { margin: 0 0 0 auto; }
+@media (min-width: 1024px) {
+  .am-head-tools > .am-page-bar--slot {
+    flex: 0 1 clamp(320px, 28vw, 380px);
+    width: clamp(320px, 28vw, 380px);
+  }
+}
 .am-head-tools > .am-btn { flex: none; min-height: 36px; }
 .am-head-tools--top { margin-bottom: 12px; }
 .hm-doctor-head__row:has(> .am-head-tools) .hm-doctor-head__title { flex: none; }

@@ -31,6 +31,9 @@ const findMessagesInPayload = (value, depth = 0) => {
 const findChatAccessInPayload = (value, depth = 0) => {
   if (!value || typeof value !== 'object' || depth > 5) return null;
   if (value.chat_access && typeof value.chat_access === 'object') return value.chat_access;
+  if (value.conversation?.chat_access && typeof value.conversation.chat_access === 'object') {
+    return value.conversation.chat_access;
+  }
   if (value.data) return findChatAccessInPayload(value.data, depth + 1);
   return null;
 };
@@ -97,6 +100,45 @@ const authHeader = async () => {
 };
 
 export const chatService = {
+  getConversationMessages: async (doctorId, { limit = 200, offset = 0 } = {}) => {
+    if (!doctorId) return { messages: [], chat_access: null, sendBlocked: false };
+    const key = `conv|${String(doctorId)}|${limit}|${offset}`;
+    const existing = getMessagesInFlight.get(key);
+    if (existing) return existing;
+
+    const request = (async () => {
+      const url = `${getChatApiBase()}/communication/conversation/messages/?doctor_id=${encodeURIComponent(
+        doctorId,
+      )}&limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`;
+      const response = await fetchWithTimeout(url, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(await authHeader()),
+        },
+      });
+      let body = {};
+      try {
+        body = await response.json();
+      } catch {
+        body = {};
+      }
+      if (response.ok) return normalizeMessagesResponse(body, false);
+      const error = new Error(
+        (typeof body.message === 'string' && body.message) ||
+          `Request failed with status ${response.status}`,
+      );
+      error.httpStatus = response.status;
+      error.code = typeof body.code === 'string' ? body.code : undefined;
+      throw error;
+    })().finally(() => {
+      if (getMessagesInFlight.get(key) === request) getMessagesInFlight.delete(key);
+    });
+
+    getMessagesInFlight.set(key, request);
+    return request;
+  },
+
   getMessages: async (appointmentId, markRead) => {
     const key = messagesRequestKey(appointmentId, markRead);
     const existing = getMessagesInFlight.get(key);

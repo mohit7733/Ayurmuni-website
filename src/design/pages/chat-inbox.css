@@ -30,6 +30,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
 }
 
@@ -79,9 +80,15 @@
   list-style: none;
   margin: 0;
   padding: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   flex: 1;
+  min-width: 0;
   min-height: 0;
+}
+
+.ci-list > li {
+  min-width: 0;
 }
 
 .ci-list > li + li .ci-row {
@@ -90,6 +97,9 @@
 
 .ci-row {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -146,11 +156,13 @@
   flex: 1;
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 3px;
 }
 
 .ci-row__top,
 .ci-row__bottom {
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -158,6 +170,8 @@
 }
 
 .ci-row__top strong {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: var(--am-text-base);
   color: var(--am-text);
   overflow: hidden;
@@ -172,6 +186,8 @@
 }
 
 .ci-row__meta {
+  display: block;
+  min-width: 0;
   font-size: var(--am-text-xs);
   color: var(--am-text-muted);
   overflow: hidden;
@@ -181,6 +197,7 @@
 
 .ci-row__bottom p {
   margin: 0;
+  flex: 1 1 auto;
   min-width: 0;
   font-size: var(--am-text-sm);
   color: var(--am-text-soft);

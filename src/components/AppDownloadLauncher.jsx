@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Smartphone, Sparkles } from 'lucide-react';
+import { Download, Sparkles } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import useSiteFooterInView from '../hooks/useSiteFooterInView';
 import {
@@ -122,9 +122,9 @@ export default function AppDownloadLauncher() {
         aria-label={open ? 'Hide app download options' : 'Download Ayurmuni app'}
         onClick={() => setOpen((value) => !value)}
       >
-        <Smartphone size={22} aria-hidden />
+        <Download size={22} aria-hidden />
         <span className="ad-launch__label" aria-hidden>
-          Get app
+          Download app
         </span>
       </button>
     </div>

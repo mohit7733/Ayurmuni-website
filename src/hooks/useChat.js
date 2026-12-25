@@ -12,7 +12,7 @@ import { dedupeMessages, normalizeChatMessage, normalizeChatRole, unwrapChatSock
 import { resolvePeerOnline } from '../chat/presenceUtils';
 import { Utils } from '../common/utils';
 
-const POLL_INTERVAL_MS = 12_000;
+const POLL_INTERVAL_MS = 5_000;
 const SEND_DEDUPE_MS = 5000;
 
 let recentOutboundSend = null;
@@ -24,6 +24,7 @@ export function useChat(
   appointmentDate,
   appointmentContext,
   relatedAppointmentIds = [],
+  doctorId = '',
 ) {
   const [state, setState] = useState({
     appointmentId,
@@ -86,8 +87,8 @@ export function useChat(
     return dedupeMessages(next);
   }, []);
 
-  const loadRelatedMessages = useCallback(async () => {
-    if (relatedKeyRef.current === relatedKey) return;
+  const loadRelatedMessages = useCallback(async ({ force = false } = {}) => {
+    if (!force && relatedKeyRef.current === relatedKey) return;
     if (relatedFlightRef.current?.key === relatedKey) {
       await relatedFlightRef.current.promise;
       return;
@@ -124,16 +125,30 @@ export function useChat(
     async (markRead) => {
       if (!mountedRef.current || !appointmentId) return;
       lastFocusLoadRef.current = Date.now();
-      await loadRelatedMessages();
-      if (!mountedRef.current) return;
       const isFirstLoad = !hasLoadedOnceRef.current;
       if (isFirstLoad) setState((prev) => ({ ...prev, isLoading: true }));
       try {
-        const data = await chatService.getMessages(appointmentId, markRead);
+        const convPromise =
+          doctorId && normalizeChatRole(role) !== 'doctor'
+            ? chatService.getConversationMessages(doctorId).catch(() => null)
+            : Promise.resolve(null);
+        const [data, convData] = await Promise.all([
+          chatService.getMessages(appointmentId, markRead),
+          convPromise,
+        ]);
+        if (convData?.messages?.length) {
+          relatedMessagesRef.current = convData.messages;
+          relatedKeyRef.current = relatedKey;
+        } else {
+          await loadRelatedMessages({ force: true });
+        }
         if (!mountedRef.current) return;
         hasLoadedOnceRef.current = true;
         setState((prev) => {
-          const incoming = data.messages ?? [];
+          const incoming = dedupeMessages([
+            ...(convData?.messages ?? []),
+            ...(data.messages ?? []),
+          ]);
           const keepExisting =
             incoming.length === 0 && !!data.sendBlocked && prev.messages.length > 0;
           let nextMessages = keepExisting ? prev.messages : incoming;
@@ -185,7 +200,7 @@ export function useChat(
         }));
       }
     },
-    [appointmentId, loadRelatedMessages],
+    [appointmentId, doctorId, role, relatedKey, loadRelatedMessages],
   );
 
   useEffect(() => {
@@ -453,11 +468,12 @@ export function useChat(
         }));
       });
       ws.on('read', (data) => {
-        if (!data.message_ids || !mountedRef.current) return;
+        const ids = data?.message_ids || data?.data?.message_ids;
+        if (!Array.isArray(ids) || !ids.length || !mountedRef.current) return;
         setState((prev) => ({
           ...prev,
           messages: prev.messages.map((msg) =>
-            data.message_ids.includes(msg.id)
+            ids.includes(msg.id)
               ? { ...msg, is_seen: true, seen_at: new Date().toISOString() }
               : msg,
           ),

@@ -35,7 +35,6 @@ export default function AddressForm() {
     is_default: existing?.is_default ?? true,
   });
   const [saving, setSaving] = useState(false);
-  const [pincodeLoading, setPincodeLoading] = useState(false);
   const lastPincodeLookupRef = useRef('');
   const [cityStateLocked, setCityStateLocked] = useState(
     Boolean((selectedLocation?.city || existing?.city) && (selectedLocation?.state || existing?.state)),
@@ -81,23 +80,18 @@ export default function AddressForm() {
     const cleaned = String(form.zipcode || '').replace(/[^0-9]/g, '');
     if (cleaned.length !== 6 || cleaned === lastPincodeLookupRef.current) return undefined;
     const timer = setTimeout(async () => {
-      setPincodeLoading(true);
-      try {
-        const result = await geocodePincode(cleaned);
-        if (result) {
-          lastPincodeLookupRef.current = cleaned;
-          setForm((prev) => ({
-            ...prev,
-            city: result.city || prev.city,
-            state: result.state || prev.state,
-            address_line_1: prev.address_line_1.trim()
-              ? prev.address_line_1
-              : result.address_line_1 || prev.address_line_1,
-          }));
-          if (result.city || result.state) setCityStateLocked(true);
-        }
-      } finally {
-        setPincodeLoading(false);
+      const result = await geocodePincode(cleaned);
+      if (result) {
+        lastPincodeLookupRef.current = cleaned;
+        setForm((prev) => ({
+          ...prev,
+          city: result.city || prev.city,
+          state: result.state || prev.state,
+          address_line_1: prev.address_line_1.trim()
+            ? prev.address_line_1
+            : result.address_line_1 || prev.address_line_1,
+        }));
+        if (result.city || result.state) setCityStateLocked(true);
       }
     }, 500);
     return () => clearTimeout(timer);
@@ -126,8 +120,13 @@ export default function AddressForm() {
   };
 
   const save = async () => {
-    if (!form.address_line_1.trim() || !form.city.trim() || !form.zipcode.trim()) {
-      showSuccessToast('Please fill address, city and pincode', 'error');
+    if (
+      !form.address_line_1.trim() ||
+      !form.city.trim() ||
+      !form.state.trim() ||
+      !form.zipcode.trim()
+    ) {
+      showSuccessToast('Please fill address, city, state and pincode', 'error');
       return;
     }
     setSaving(true);
@@ -251,6 +250,7 @@ export default function AddressForm() {
             />
             <Input
               label={T.state}
+              required
               value={form.state}
               disabled={cityStateLocked}
               onChange={(e) => setField('state', e.target.value)}
@@ -259,7 +259,7 @@ export default function AddressForm() {
               className="is-pin"
               label={T.pincode}
               required
-              hint={pincodeLoading ? T.pincodeLookingUp : cityStateLocked ? T.cityStateLockedHint : undefined}
+              hint={cityStateLocked ? T.cityStateLockedHint : undefined}
               inputMode="numeric"
               value={form.zipcode}
               onChange={(e) => setZipcode(e.target.value)}

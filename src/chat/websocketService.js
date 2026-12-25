@@ -87,9 +87,9 @@ export class WebSocketService {
       if (!event.data) return;
       const data = JSON.parse(event.data);
       if (data.type === 'chat.connected') this.emit('connected', data);
-      else if (data.type === 'chat.receive') this.emit('message', data);
+      else if (data.type === 'chat.receive' || data.type === 'chat.message') this.emit('message', data);
       else if (data.type === 'chat.error') this.emit('error', data);
-      else if (data.type === 'chat.read') this.emit('read', data);
+      else if (data.type === 'chat.read' || data.type === 'chat.seen') this.emit('read', data);
       else if (
         data.type === 'chat.presence' ||
         data.type === 'presence' ||
