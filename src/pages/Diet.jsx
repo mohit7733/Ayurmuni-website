@@ -417,7 +417,7 @@ export default function Diet() {
   const listText = categoryName ? D.listTextFor(categoryName) : D.listText;
 
   const searchBar = (
-      <PageBar className="am-page-bar--slot" id="dt-title" title={`${categoryName || 'Diet'} plans`}>
+      <PageBar className="am-page-bar--slot" id="dt-title" title={listTitle}>
         <SearchField
           value={search}
           onChange={setSearch}

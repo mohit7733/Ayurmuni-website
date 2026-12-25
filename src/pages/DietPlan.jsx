@@ -379,7 +379,7 @@ export default function DietPlan() {
   return (
     <AppShell tab="home">
       <DetailPage className="dt-plan">
-        <DetailTop backTo="/diet" backLabel="Diet plans" />
+        <DetailTop backTo="/diet" backLabel="Diet Plans" />
 
         {loadingDetail && !plan ? (
           <DetailSkeleton label="Loading plan" />

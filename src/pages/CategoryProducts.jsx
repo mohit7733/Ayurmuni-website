@@ -76,7 +76,7 @@ export default function CategoryProducts() {
   const initialCategory = params.get('category') || 'all';
   const title =
     params.get('name') ||
-    (brandId ? 'Brand' : mode === 'health' ? 'Shop by concern' : 'Shop by category');
+    (brandId ? 'Brand' : mode === 'health' ? 'Shop by Concern' : 'Shop by Category');
 
   const brandTitleKey = brandId ? normalizeBrand(params.get('name')) : '';
   const { categories: dashboardCategories, loading: dashboardLoading } =

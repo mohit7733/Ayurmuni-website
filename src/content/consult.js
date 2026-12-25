@@ -1,3 +1,5 @@
+import { SECTION_TITLES } from './sectionTitles';
+
 export const CONSULT_COPY = {
   // Consult landing
   eyebrow: 'Online consultation',
@@ -42,10 +44,10 @@ export const CONSULT_COPY = {
       text: 'We provide medical assistance through video consultations with qualified Ayurveda doctors, treating the root cause with care personalised to your body and lifestyle.',
     },
   ],
-  recentTitle: 'Recent Consultation',
+  recentTitle: SECTION_TITLES.recentConsultations,
   viewHistory: 'View history',
   concernsEyebrow: 'Find care',
-  concernsTitle: 'Consult by Concern',
+  concernsTitle: SECTION_TITLES.consultByConcern,
   concernsText: 'Start with what’s bothering you and we’ll show the right specialists.',
   doctorsEyebrow: 'Verified',
   doctorsTitle: 'Our doctors',
@@ -53,9 +55,9 @@ export const CONSULT_COPY = {
   suggestedDoctorsTitle: 'Suggested doctors',
   suggestedDoctorsText: 'Hand-picked practitioners we recommend for your first consult.',
   topDoctorsEyebrow: 'Top rated',
-  topDoctorsTitle: 'Top Doctors',
+  topDoctorsTitle: SECTION_TITLES.topDoctors,
   viewAll: 'View all',
-  productsTitle: 'Suggested products',
+  productsTitle: SECTION_TITLES.suggestedProducts,
   labTitle: 'Health Lab',
   labText: 'At-home lab tests with doctor-ready reports.',
   loadMore: 'Load more',
@@ -106,8 +108,8 @@ export const CONSULT_COPY = {
   doctorsFor: (name) => `${name} specialists`,
   dietTitle: 'Diet Plans',
   yogaTitle: 'Yoga',
-  productsFor: (name) => `${name} products`,
-  generalProducts: 'General products',
+  productsFor: (name) => `${name} Products`,
+  generalProducts: SECTION_TITLES.generalProducts,
   generalProductsNote: 'No products are tagged for this concern yet, so we’re showing general items.',
   related: 'Related',
   concernEmpty: 'Nothing here yet',

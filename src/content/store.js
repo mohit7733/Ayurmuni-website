@@ -1,14 +1,16 @@
+import { SECTION_TITLES } from './sectionTitles';
+
 export const STORE_COPY = {
   // Products
   productsTitle: 'Products',
   productsLede: 'Authentic Ayurvedic products for daily care — from oils to wellness essentials.',
   productsSearch: 'Search products',
-  shopByCategory: 'Shop by category',
+  shopByCategory: SECTION_TITLES.shopByCategory,
   shopByCategoryText: 'Browse curated collections for every need.',
-  recentOrders: 'Buy again',
+  recentOrders: SECTION_TITLES.recentOrders,
   recentOrdersText: 'Quick reorder from your past purchases.',
   viewHistory: 'Order history',
-  allProducts: 'All products',
+  allProducts: SECTION_TITLES.allProducts,
   allProductsText: 'The full range — sort and filter to find what suits you.',
   noProducts: 'No products available',
   noProductsText: 'Check back soon, or try searching for something specific.',
@@ -26,10 +28,10 @@ export const STORE_COPY = {
   rxText: 'Upload your Rx and get it verified online.',
   browseTitle: 'Search & buy online',
   browseText: 'Find medicines by name or concern.',
-  shopByConcern: 'Shop by concern',
+  shopByConcern: SECTION_TITLES.shopByConcern,
   shopByConcernText: 'Start with what’s bothering you.',
-  trustedBrands: 'Trusted brands',
-  allMedicines: 'All medicines',
+  trustedBrands: SECTION_TITLES.trustedBrands,
+  allMedicines: SECTION_TITLES.allMedicines,
   allMedicinesText: 'The full Ayurvedic medicine range we stock.',
   noMedicines: 'No medicines available',
   noMedicinesText: 'Try another concern, or search by medicine name.',

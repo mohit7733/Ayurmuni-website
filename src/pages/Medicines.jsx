@@ -454,7 +454,7 @@ export default function Medicines() {
                               </Button>
                             ) : categoryId ? (
                               <Button variant="secondary" onClick={showAllMedicines}>
-                                All medicines
+                                {T.allMedicines}
                               </Button>
                             ) : null
                           }
@@ -485,13 +485,13 @@ export default function Medicines() {
                   <Reveal as="section" className="hm-section st-page--products" aria-labelledby="med-recent">
                     <SectionHead
                       id="med-recent"
-                      title="Recent orders"
+                      title={T.recentOrders}
                       description="Medicines you ordered recently."
                     />
                     {ordersLoading && recent.length === 0 ? (
                       <RailSkeleton count={4} size="product" />
                     ) : (
-                      <Rail label="Recent orders" className="st-recent-rail">
+                      <Rail label={T.recentOrders} className="st-recent-rail">
                         {recent.map((item) => (
                           <RailItem key={`${item.id}-${item.variantId}`} size="product">
                             <div className="st-recent">
@@ -529,7 +529,7 @@ export default function Medicines() {
                         ))}
                       </Rail>
                     )}
-                    <ViewAllRow label="Recent orders" onClick={() => navigate('/profile/orders')} />
+                    <ViewAllRow label={T.recentOrders} onClick={() => navigate('/profile/orders')} />
                   </Reveal>
                 </div>
               ) : null}
@@ -538,10 +538,10 @@ export default function Medicines() {
                 <Reveal as="section" className="hm-section hm-panel hm-concerns-panel" aria-labelledby="med-concerns">
                   <SectionHead
                     id="med-concerns"
-                    title={H.concernsTitle}
+                    title={T.shopByConcern}
                     description="Shop remedies for the concern you want to improve."
                   />
-                  <ConcernCarousel label={H.concernsTitle}>
+                  <ConcernCarousel label={T.shopByConcern}>
                     {concerns.map((item) => (
                       <Tile
                         cutout
@@ -563,7 +563,7 @@ export default function Medicines() {
                     ))}
                   </ConcernCarousel>
                   {concerns.length > 1 ? (
-                    <ViewAllRow label={H.concernsTitle} onClick={showAllMedicines} />
+                    <ViewAllRow label={T.shopByConcern} onClick={showAllMedicines} />
                   ) : null}
                 </Reveal>
               ) : null}

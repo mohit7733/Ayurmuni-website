@@ -14,7 +14,7 @@ export const FOOTER_COLUMNS = [
       { to: '/medicines', label: 'Ayurvedic Medicines', feature: 'medicines' },
       { to: '/products', label: 'Products', feature: 'products' },
       { to: '/consult', label: 'Shop by Health Concern' },
-      { to: '/products/category?mode=both&name=Brands', label: 'Featured Brands', feature: 'brands' },
+      { to: '/products/category?mode=both&name=Brands', label: 'Trusted Brands', feature: 'brands' },
       { to: '/cart', label: 'My Cart', feature: 'cart' },
       // { to: '/search', label: 'Search', feature: 'search' },
       // { to: '/panchakarma', label: 'Panchakarma', feature: 'panchakarma' },
@@ -27,7 +27,7 @@ export const FOOTER_COLUMNS = [
       { to: '/consult', label: 'Consult a doctor' },
       { to: '/consult/doctors', label: 'Meet Our Doctors' },
       { to: '/assessment-prakriti', label: 'Know Your Prakriti' },
-      { to: '/diet', label: 'Diet plans', feature: 'diet' },
+      { to: '/diet', label: 'Diet Plans', feature: 'diet' },
       { to: '/packages', label: 'Care Plans & Packages', feature: 'packages' },
       { to: '/yoga', label: 'Yoga', feature: 'yoga' },
       // { to: '/labs', label: 'Lab tests', feature: 'labs' }, // Health Lab disabled per Rohit

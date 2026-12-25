@@ -1,7 +1,7 @@
 /** Warm, customer-facing copy for the diet tab. */
 export const DIET_COPY = {
-  listTitle: 'Eat for your body',
-  listTitleFor: (name) => `Diet plans for ${name}`,
+  listTitle: 'Diet Plans',
+  listTitleFor: (name) => `${name} Diet Plans`,
   listText:
     'Seasonal, dosha-balanced meal plans from Ayurvedic experts - simple to follow and kind to your body.',
   listTextFor: (name) => `Gentle, expert-made meal plans to support you with ${name}.`,

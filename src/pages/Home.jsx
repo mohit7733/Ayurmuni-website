@@ -77,6 +77,7 @@ import {
   ConcernCarousel,
 } from '../components/ui';
 import { HOME_COPY as T } from '../content/home';
+import { hasSelectedHealthDiseases, homeSectionTitles } from '../content/sectionTitles';
 // TEMP hidden per Rohit — DUMMY_LAB_TESTS, DUMMY_PANCHAKARMA unused while Lab/Panchakarma are hidden
 import { loadConsultPackages } from '../services/packageService';
 import '../design/pages/home.css';
@@ -650,12 +651,7 @@ export default function Home() {
     if (loadingCustomer || !customerData) return;
     if (activeHomeModal !== 'none') return;
 
-    const hasDiseases =
-      customerData?.has_health_diseases === true ||
-      (Array.isArray(customerData?.health_diseases) &&
-        customerData.health_diseases.length > 0) ||
-      (Array.isArray(customerData?.health_disease_ids) &&
-        customerData.health_disease_ids.length > 0);
+    const hasDiseases = hasSelectedHealthDiseases(customerData);
 
     if (!hasDiseases && !diseaseModalShownThisSession) {
       diseaseModalShownThisSession = true;
@@ -764,6 +760,7 @@ export default function Home() {
     navigate(target.path);
   };
 
+  const sectionTitles = useMemo(() => homeSectionTitles(customerData), [customerData]);
   const prakritiProgress = Math.round(Number(customerData?.prakriti_progress) || 0);
   const prakritiComplete = prakritiProgress >= 100;
 
@@ -820,8 +817,8 @@ export default function Home() {
 
   // Product-type panels pack two per row; an odd last panel spans the row.
   const productPanels = [
-    { key: 'medicines', title: T.medicinesTitle, items: medicineProducts, to: '/medicines', feature: 'medicines' },
-    { key: 'products', title: T.productsTitle, items: storeProducts, to: '/products', feature: 'products' },
+    { key: 'medicines', title: sectionTitles.medicines, items: medicineProducts, to: '/medicines', feature: 'medicines' },
+    { key: 'products', title: sectionTitles.products, items: storeProducts, to: '/products', feature: 'products' },
     // { key: 'recently_viewed', title: sectionLabels.recently_viewed, items: recentProducts, to: '/products' },
     { key: 'trending', title: sectionLabels.trending, description: T.trendingText, items: sections.trending || [], to: '/products', feature: 'products' },
     { key: 'featured', title: sectionLabels.featured, description: T.featuredText, items: featuredProducts, to: '/products', feature: 'products' },
@@ -1011,16 +1008,16 @@ export default function Home() {
           </LazyBlock>
 
           {/* Our doctors only when Suggested doctors is empty (null/0). */}
-          <LazyBlock done={ourDoctorsDone || showSuggestedDoctors} minHeight={120} skeleton={showSuggestedDoctors ? null : <HomeDoctorsSkeleton label="Loading our doctors" />}>
+          <LazyBlock done={ourDoctorsDone || showSuggestedDoctors} minHeight={120} skeleton={showSuggestedDoctors ? null : <HomeDoctorsSkeleton label={`Loading ${sectionTitles.doctors}`} />}>
             {!showSuggestedDoctors && ourDoctors.length > 0 ? (
               <Reveal as="section" className="hm-section hm-panel hm-odocs" aria-labelledby="hm-odocs-title">
                 <SectionHeader
                   className="hm-head-inline"
                   id="hm-odocs-title"
-                  title="Our doctors"
+                  title={sectionTitles.doctors}
                   description="Certified Ayurvedic experts, ready to consult."
                 />
-                <Rail label="Our doctors" auto interval={3200} controls>
+                <Rail label={sectionTitles.doctors} auto interval={3200} controls>
                   {ourDoctors.map((item, index) => {
                     const id = getDoctorId(item);
                     return (
@@ -1034,7 +1031,7 @@ export default function Home() {
                     );
                   })}
                 </Rail>
-                <ViewAllRow label="Our doctors" onClick={() => navigate('/consult/doctors')} />
+                <ViewAllRow label={sectionTitles.doctors} onClick={() => navigate('/consult/doctors')} />
               </Reveal>
             ) : null}
           </LazyBlock>
@@ -1106,11 +1103,11 @@ export default function Home() {
                 {!isSectionDone('doctors') && !doctors.length ? (
                   <section className="hm-section" aria-busy="true">
                     <DoctorRailHeader
-                      title="Our Doctors"
+                      title={sectionTitles.doctors}
                       description={T.doctorsText}
                     />
-                    <SectionHold label="Our Doctors" minHeight={120} variant="list" count={3} />
-                    <ViewAllRow label="Our Doctors" onClick={() => navigate('/consult/doctors')} />
+                    <SectionHold label={sectionTitles.doctors} minHeight={120} variant="list" count={3} />
+                    <ViewAllRow label={sectionTitles.doctors} onClick={() => navigate('/consult/doctors')} />
                   </section>
                 ) : null}
 
@@ -1118,11 +1115,11 @@ export default function Home() {
                   <Reveal as="section" className="hm-section" delay={120} aria-labelledby="hm-doctors-title">
                     <DoctorRailHeader
                       id="hm-doctors-title"
-                      title="Our Doctors"
+                      title={sectionTitles.doctors}
                       description={T.doctorsText}
                     />
-                    <DoctorTable items={suggestedDoctors} label="Our Doctors" />
-                    <ViewAllRow label="Our Doctors" onClick={() => navigate('/consult/doctors')} />
+                    <DoctorTable items={suggestedDoctors} label={sectionTitles.doctors} />
+                    <ViewAllRow label={sectionTitles.doctors} onClick={() => navigate('/consult/doctors')} />
                   </Reveal>
                 ) : null}
               </div>
@@ -1160,7 +1157,7 @@ export default function Home() {
             </ComingSoonLayer>
           ) : null}
 
-          <LazyBlock done={isSectionDone('products') || productPanels.length > 0} minHeight={140} skeleton={<HomeProductsSkeleton label={T.productsTitle} />}>
+          <LazyBlock done={isSectionDone('products') || productPanels.length > 0} minHeight={140} skeleton={<HomeProductsSkeleton label={sectionTitles.products} />}>
             {productPanels.length ? (
               <div className="hm-product-row hm-product-grid">
                 {productPanels.map((panel) => (
@@ -1190,7 +1187,7 @@ export default function Home() {
               (showDiet && dietProducts.length > 0)
             }
             minHeight={140}
-            skeleton={<YogaPoseRailSkeleton label={T.yogaTitle} count={4} />}
+            skeleton={<YogaPoseRailSkeleton label={sectionTitles.yoga} count={4} />}
           >
             {yogaSessions.length > 0 || (showDiet && dietProducts.length > 0) ? (
               <div
@@ -1202,12 +1199,12 @@ export default function Home() {
                       <div className="hm-well__head">
                         <div className="hm-well__lead">
                           <h2 id="hm-diet-title" className="hm-well__title">
-                            {T.dietTitle}
+                            {sectionTitles.diet}
                           </h2>
                           <p className="hm-well__text">{T.dietText}</p>
                         </div>
                       </div>
-                      <Rail label={T.dietTitle} auto controls className="hm-diet-rail">
+                      <Rail label={sectionTitles.diet} auto controls className="hm-diet-rail">
                         {dietProducts.filter((d, i, all) => all.findIndex((x) => x.id === d.id) === i).map((item) => (
                           <RailItem key={item.id}>
                             <DietPlanCard
@@ -1217,7 +1214,7 @@ export default function Home() {
                           </RailItem>
                         ))}
                       </Rail>
-                      <ViewAllRow label={T.dietTitle} onClick={() => navigate('/diet?view=all')} />
+                      <ViewAllRow label={sectionTitles.diet} onClick={() => navigate('/diet?view=all')} />
                     </Reveal>
                   </ComingSoonLayer>
                 ) : null}
@@ -1227,12 +1224,12 @@ export default function Home() {
                       <div className="hm-well__head">
                         <div className="hm-well__lead">
                           <h2 id="hm-yoga-title" className="hm-well__title">
-                            {T.yogaTitle}
+                            {sectionTitles.yoga}
                           </h2>
                           <p className="hm-well__text">{T.yogaText}</p>
                         </div>
                       </div>
-                      <Rail label={T.yogaTitle} auto interval={3000} motionOverride controls className="hm-yoga-rail">
+                      <Rail label={sectionTitles.yoga} auto interval={3000} motionOverride controls className="hm-yoga-rail">
                         {yogaSessions.map((item) => (
                           <RailItem key={item.id}>
                             <YogaSessionCard
@@ -1243,7 +1240,7 @@ export default function Home() {
                         ))}
                       </Rail>
                       {yogaSessions.length > 1 ? (
-                        <ViewAllRow label={T.yogaTitle} onClick={() => navigate('/yoga')} />
+                        <ViewAllRow label={sectionTitles.yoga} onClick={() => navigate('/yoga')} />
                       ) : null}
                     </Reveal>
                   </ComingSoonLayer>

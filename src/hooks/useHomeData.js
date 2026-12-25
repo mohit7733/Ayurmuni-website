@@ -26,11 +26,12 @@ import {
   once,
   resetHomeRequestMemo,
 } from '../home/homeLoaders';
+import { SECTION_TITLES } from '../content/sectionTitles';
 
 const SECTION_LABELS = {
-  featured: 'Featured Products',
-  trending: 'Trending Now',
-  recently_viewed: 'Recently Viewed',
+  featured: SECTION_TITLES.featuredProducts,
+  trending: SECTION_TITLES.trendingNow,
+  recently_viewed: SECTION_TITLES.recentlyViewed,
 };
 
 const LAZY_SECTIONS = ['banners', 'concerns', 'doctors', 'products', 'yoga', 'diet'];

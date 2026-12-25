@@ -506,13 +506,13 @@ export default function Consult() {
                   <section className="hm-section hm-products svc-rail-section" aria-labelledby="cs-products-title">
                     <SectionHead
                       id="cs-products-title"
-                      title={H.productsTitle}
+                      title={T.productsTitle}
                       description={H.featuredText}
                     />
                     {productsLoading && !products.length ? (
                       <SkeletonGrid count={4} className="svc-catalog" />
                     ) : (
-                      <Rail label={H.productsTitle} auto>
+                      <Rail label={T.productsTitle} auto>
                         {products.map((item) => (
                           <RailItem key={item.variant_id || item.id} size="product">
                             <ProductCard item={item} />
@@ -521,7 +521,7 @@ export default function Consult() {
                       </Rail>
                     )}
                     {products.length > 0 ? (
-                      <ViewAllRow label={H.productsTitle} onClick={() => navigate('/products')} />
+                      <ViewAllRow label={T.productsTitle} onClick={() => navigate('/products')} />
                     ) : null}
                   </section>
                 </div>

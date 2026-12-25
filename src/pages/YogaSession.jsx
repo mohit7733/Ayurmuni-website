@@ -218,6 +218,7 @@ export default function YogaSession() {
                 videoUri ? (
                   <video
                     ref={videoRef}
+                    className={playing ? 'is-playing' : undefined}
                     src={videoUri}
                     poster={posterUri}
                     controls

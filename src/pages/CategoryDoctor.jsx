@@ -53,6 +53,7 @@ import {
 } from '../components/ui';
 import { CONCERN_COPY as C } from '../content/concern';
 import { CONSULT_COPY as T } from '../content/consult';
+import { concernSectionTitles } from '../content/sectionTitles';
 import '../design/pages/consult.css';
 import '../design/pages/concern.css';
 import '../design/product-card-home.css';
@@ -416,6 +417,14 @@ export default function CategoryDoctor() {
     .join('&');
 
   const scopeName = selectedDiseaseName || categoryName || T.related;
+  const concernTitles = useMemo(
+    () =>
+      concernSectionTitles({
+        categoryName,
+        diseaseName: selectedDiseaseName,
+      }),
+    [categoryName, selectedDiseaseName],
+  );
   const emptyText = (linked) => (debounced ? C.noMatches : linked);
   const emptyTitle = (linked) => (debounced ? C.noMatchesTitle : linked);
   const openDoctor = (id) => navigate(id ? `/consult/doctors/${id}` : '/consult/doctors');
@@ -444,7 +453,7 @@ export default function CategoryDoctor() {
             <ConcernPanel
               id="cn-suggested-doctors"
               eyebrow={services.consult.name}
-              title={C.suggestedDoctors}
+              title={concernTitles.doctors}
               description={C.suggestedDoctorsText(scopeName)}
               loading={doctorsLoading}
               loadingVariant="doctors"
@@ -463,14 +472,14 @@ export default function CategoryDoctor() {
                 )
               }
             >
-              <DoctorRail items={doctors} label={C.suggestedDoctors} onOpen={openDoctor} />
+              <DoctorRail items={doctors} label={concernTitles.doctors} onOpen={openDoctor} />
             </ConcernPanel>
     ),
     products: (
       <ConcernPanel
         id="cn-suggested-products"
         eyebrow={services.products.name}
-        title={C.suggestedProducts}
+        title={concernTitles.products}
         description={C.suggestedProductsText(scopeName)}
         loading={suggestedProductsLoading}
         empty={suggestedProducts.length === 0}
@@ -482,14 +491,14 @@ export default function CategoryDoctor() {
           navigate(concernCatalogPath({ concernId, serviceId: productsServiceId, name: categoryName }))
         }
       >
-        <ProductRail items={suggestedProducts} label={C.suggestedProducts} />
+        <ProductRail items={suggestedProducts} label={concernTitles.products} />
       </ConcernPanel>
     ),
     medicines: (
       <ConcernPanel
         id="cn-suggested-medicines"
         eyebrow={services.medicine.name}
-        title={C.suggestedMedicines}
+        title={concernTitles.medicines}
         description={C.suggestedMedicinesText(scopeName)}
         loading={suggestedMedicinesLoading}
         empty={suggestedMedicines.length === 0}
@@ -501,7 +510,7 @@ export default function CategoryDoctor() {
           navigate(concernCatalogPath({ concernId, serviceId: medicineServiceId, name: categoryName }))
         }
       >
-        <ProductRail items={suggestedMedicines} label={C.suggestedMedicines} />
+        <ProductRail items={suggestedMedicines} label={concernTitles.medicines} />
       </ConcernPanel>
     ),  };
   const groupSuggested = (wantEmpty) => {
@@ -602,11 +611,11 @@ export default function CategoryDoctor() {
           <div className="hm-page cn-home">
             {!hasTopDoctors ? (
               <>
-                {ourDoctorsLoading ? <HomeDoctorsSkeleton label={`Loading ${C.ourDoctors}`} /> : null}
+                {ourDoctorsLoading ? <HomeDoctorsSkeleton label={`Loading ${concernTitles.doctors}`} /> : null}
                 <HomeOurDoctors
                   id="cn-our-doctors"
                   items={ourDoctors}
-                  title={C.ourDoctors}
+                  title={concernTitles.doctors}
                   description={C.ourDoctorsText}
                   onViewAll={() => navigate('/consult/doctors')}
                   onOpen={openDoctor}
@@ -617,7 +626,7 @@ export default function CategoryDoctor() {
               <>
                 {(suggestedEmpty.medicines && ourMedicinesLoading) ||
                 (suggestedEmpty.products && ourProductsLoading) ? (
-                  <HomeProductsSkeleton label={`Loading ${C.ourProducts}`} />
+                  <HomeProductsSkeleton label={`Loading ${concernTitles.products}`} />
                 ) : null}
                 <HomeProductPanels
                   idPrefix="cn-our"
@@ -625,7 +634,7 @@ export default function CategoryDoctor() {
                     suggestedEmpty.medicines
                       ? {
                           key: 'medicines',
-                          title: C.ourMedicines,
+                          title: concernTitles.medicines,
                           description: C.ourMedicinesText,
                           items: ourMedicines,
                           onViewAll: () => navigate('/medicines'),
@@ -634,7 +643,7 @@ export default function CategoryDoctor() {
                     suggestedEmpty.products
                       ? {
                           key: 'products',
-                          title: C.ourProducts,
+                          title: concernTitles.products,
                           description: C.ourProductsText,
                           items: ourProducts,
                           onViewAll: () => navigate('/products'),
@@ -649,11 +658,11 @@ export default function CategoryDoctor() {
           {dietPlans.length > 0 ? (
             <ConcernPanel
               id="cs-cd-diet"
-              title={T.dietTitle}
+              title={concernTitles.diet}
               loading={false}
               onViewAll={() => navigate(`/diet?view=all&${catalogQuery}`)}
             >
-              <Rail label={T.dietTitle}>
+              <Rail label={concernTitles.diet}>
                 {dietPlans.map((item) => (
                   <RailItem key={item.id} size="wide">
                     <MediaCard
@@ -671,11 +680,11 @@ export default function CategoryDoctor() {
           {yogaLoading || yogaSessions.length > 0 ? (
             <ConcernPanel
               id="cs-cd-yoga"
-              title={T.yogaTitle}
+              title={concernTitles.yoga}
               loading={yogaLoading && yogaSessions.length === 0}
               onViewAll={() => navigate(`/yoga?${catalogQuery}`)}
             >
-              <Rail label={T.yogaTitle} controls className="yc-rail">
+              <Rail label={concernTitles.yoga} controls className="yc-rail">
                 {yogaSessions.map((item) => (
                   <RailItem key={item.id}>
                     <YogaCard

@@ -274,7 +274,7 @@ export default function Products() {
                           All
                         </span>
                         <span className="st-cat-filter__copy">
-                          <strong>All products</strong>
+                          <strong>{T.allProducts}</strong>
                           <em>Full catalogue</em>
                         </span>
                       </button>

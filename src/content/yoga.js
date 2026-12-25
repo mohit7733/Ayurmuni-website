@@ -1,10 +1,12 @@
+import { SECTION_TITLES } from './sectionTitles';
+
 /** Copy for every yoga surface (home rail, listing, detail, concern page). */
 export const YOGA_COPY = {
-  homeTitle: 'Yoga for Mind & Body',
+  homeTitle: SECTION_TITLES.home.yoga.default,
   homeText: 'Gentle, guided practices from Ayurvedic experts - find your calm in just a few minutes a day.',
   kicker: 'Ayurvedic yoga studio',
-  listTitle: 'Breathe. Move. Heal.',
-  listTitleFor: (scope) => `Yoga for ${scope}`,
+  listTitle: 'Yoga Sessions',
+  listTitleFor: (scope) => `${scope} Yoga`,
   listText:
     'Guided sessions crafted by Ayurvedic experts to build strength, ease stress and restore balance - at your own pace, from home.',
   listTextSlides: [
