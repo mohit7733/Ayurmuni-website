@@ -5,10 +5,12 @@ import { formatDoctorDisplayName } from '../consult/appointmentUtils';
 import {
   doctorDisplayName,
   doctorFeeLabel,
+  doctorHasOpenSlots,
   doctorImage,
   doctorQualification,
   doctorRating,
   doctorSpeciality,
+  getDoctorAvailabilityLabel,
   getDoctorId,
   isDietitian,
 } from '../consult/doctors';
@@ -67,6 +69,8 @@ export default function SuggestedDoctorCard({ item, fallbackSpeciality = 'Ayurve
   const reviewCount = Number(item?.total_reviews || item?.review_count || 0);
   const verified = Boolean(item?.is_verified);
   const dietitian = isDietitian(item);
+  const available = doctorHasOpenSlots(item);
+  const availability = getDoctorAvailabilityLabel(item, available);
   const bios = Array.isArray(item?.specialized_bio)
     ? item.specialized_bio.map((bio) => String(bio || '').trim()).filter(Boolean).slice(0, 8)
     : [];
@@ -118,24 +122,30 @@ export default function SuggestedDoctorCard({ item, fallbackSpeciality = 'Ayurve
       </div>
 
       <div className="am-flip-doc__body">
-        {(rating || verified || dietitian) ? (
-          <div className="am-flip-doc__chips">
-            {rating ? (
-              <span className="am-flip-doc__chip">
-                <Star size={12} aria-hidden fill="currentColor" />
-                {rating}
-                {reviewCount ? <span>({reviewCount})</span> : null}
-              </span>
-            ) : null}
-            {verified ? (
-              <span className="am-flip-doc__chip am-flip-doc__chip--verified">
-                <BadgeCheck size={13} aria-hidden />
-                Verified
-              </span>
-            ) : null}
-            {dietitian ? <DietitianBadge doctor={item} visible /> : null}
-          </div>
-        ) : null}
+        <div className="am-flip-doc__chips">
+          <span
+            className={`am-flip-doc__chip ${
+              available ? 'am-flip-doc__chip--available' : 'am-flip-doc__chip--unavailable'
+            }`}
+          >
+            <i className="am-flip-doc__avail-dot" aria-hidden />
+            {availability}
+          </span>
+          {rating ? (
+            <span className="am-flip-doc__chip">
+              <Star size={12} aria-hidden fill="currentColor" />
+              {rating}
+              {reviewCount ? <span>({reviewCount})</span> : null}
+            </span>
+          ) : null}
+          {verified ? (
+            <span className="am-flip-doc__chip am-flip-doc__chip--verified">
+              <BadgeCheck size={13} aria-hidden />
+              Verified
+            </span>
+          ) : null}
+          {dietitian ? <DietitianBadge doctor={item} visible /> : null}
+        </div>
         <h3 className="am-flip-doc__name">
           {profileHref ? (
             <Link className="am-stretched" to={profileHref}>

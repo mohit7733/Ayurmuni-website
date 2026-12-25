@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Loader2, Minus, Plus, ShoppingBag } from "lucide-react";
+import { Bell, BellRing, Check, Loader2, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useCart } from "../hooks/useCart";
 import {
   getAddQtyBlockMessage,
@@ -11,6 +11,7 @@ import { PENDING_ACTION } from "../services/pendingAction";
 import useResumePendingCartAction from "../hooks/useResumePendingCartAction";
 import { showPrescriptionRequired } from "../services/prescriptionGate";
 import { showSuccessToast } from "../config/key";
+import { toggleNotifyItem, useNotifyFlag } from "../product/notifySync";
 import "../design/cart-button.css";
 
 /**
@@ -31,6 +32,8 @@ export default function CartAddButton({ item, className = "", compact = false })
   const [justAdded, setJustAdded] = useState(false);
   const timer = useRef(0);
   const [firstAdd, setFirstAdd] = useState(false);
+  const notified = useNotifyFlag(item);
+  const [notifyBusy, setNotifyBusy] = useState(false);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -97,10 +100,38 @@ export default function CartAddButton({ item, className = "", compact = false })
 
   const base = `am-cart-btn ${className}`.trim();
 
+  const onNotify = async (event) => {
+    stop(event);
+    if (notifyBusy || !variantId) return;
+    if (!(await requireAuth("Please login to request restock notifications"))) return;
+    setNotifyBusy(true);
+    try {
+      const result = await toggleNotifyItem(item);
+      showSuccessToast(result.message, result.ok ? "success" : "error");
+    } finally {
+      setNotifyBusy(false);
+    }
+  };
+
   if (out) {
     return (
-      <button type="button" className={`${base} is-out`} disabled onClick={stop}>
-        Out of stock
+      <button
+        type="button"
+        className={`${base} is-notify${notified ? " is-notified" : ""}${notifyBusy ? " is-loading" : ""}`}
+        disabled={notifyBusy}
+        aria-busy={notifyBusy || undefined}
+        aria-pressed={notified}
+        aria-label={notified ? `Cancel restock notification for ${name}` : `Notify me when ${name} is back in stock`}
+        onClick={onNotify}
+      >
+        {notifyBusy ? (
+          <Loader2 size={14} aria-hidden className="am-cart-btn__spin" />
+        ) : notified ? (
+          <BellRing size={14} aria-hidden />
+        ) : (
+          <Bell size={14} aria-hidden />
+        )}
+        {notified ? "Notified" : "Notify Me"}
       </button>
     );
   }

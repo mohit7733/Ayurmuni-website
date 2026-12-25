@@ -261,3 +261,11 @@ export const toggleWishlistProduct = async (variantId) =>
   apiClient(`favorites/products/?variant_id=${encodeURIComponent(String(variantId))}`, {
     method: 'POST',
   });
+
+export const getStockNotifyRequests = async () =>
+  apiClient('favorites/notify-me/', { method: 'GET' });
+
+export const toggleStockNotify = async (variantId) =>
+  apiClient(`favorites/notify-me/?variant_id=${encodeURIComponent(String(variantId))}`, {
+    method: 'POST',
+  });

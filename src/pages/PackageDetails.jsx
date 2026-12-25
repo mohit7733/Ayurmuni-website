@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Calendar, Check, CreditCard, Leaf, ShieldCheck, Star, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calendar, Check, CreditCard, Leaf, ShieldCheck, Star, Stethoscope, Users } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import AppShell from "../components/AppShell";
 import { Button, EmptyState, ErrorState, SectionHold } from "../components/ui";
@@ -161,23 +161,32 @@ export default function PackageDetails() {
                     <Calendar size={15} aria-hidden />
                     <span>
                       <small>Validity</small>
-                      <strong>{item.validityDays ? `${item.validityDays} days` : planDuration(item)}</strong>
+                      <strong>{planDuration(item)}</strong>
                     </span>
                   </li>
-                  {/* <li>
+                  <li>
                     <CreditCard size={15} aria-hidden />
                     <span>
                       <small>Billing</small>
                       <strong>{planBilling(item)}</strong>
                     </span>
-                  </li> */}
-                  {/* <li>
+                  </li>
+                  <li>
                     <Users size={15} aria-hidden />
                     <span>
                       <small>Available for</small>
                       <strong>{item.availableToAll ? "All users" : "Selected users"}</strong>
                     </span>
-                  </li> */}
+                  </li>
+                  {item.sessions > 0 ? (
+                    <li>
+                      <Stethoscope size={15} aria-hidden />
+                      <span>
+                        <small>Consultations</small>
+                        <strong>{item.sessions} included</strong>
+                      </span>
+                    </li>
+                  ) : null}
                 </ul>
               </section>
 
@@ -223,17 +232,7 @@ export default function PackageDetails() {
                 <h3>Price details</h3>
                 <div className="pp-detail__bill">
                   <div>
-                    <span>Plan price</span>
-                    <span>{formatPlanMoney(item.mrp || item.price)}</span>
-                  </div>
-                  {saving > 0 ? (
-                    <div className="is-save">
-                      <span>Discount ({discount}%)</span>
-                      <span>- {formatPlanMoney(saving)}</span>
-                    </div>
-                  ) : null}
-                  <div>
-                    <span>Package price</span>
+                    <span>Selling price</span>
                     <span>{formatPlanMoney(item.price)}</span>
                   </div>
                   {gst > 0 ? (
@@ -249,9 +248,21 @@ export default function PackageDetails() {
                     </div>
                   ) : null}
                   <div className="is-total">
-                    <span>Total payable</span>
+                    <span>You pay</span>
                     <strong>{formatPlanMoney(payable)}</strong>
                   </div>
+                  {item.mrp > item.price ? (
+                    <div>
+                      <span>Original price</span>
+                      <s>{formatPlanMoney(item.mrp)}</s>
+                    </div>
+                  ) : null}
+                  {saving > 0 ? (
+                    <div className="is-save">
+                      <span>You save ({discount}%)</span>
+                      <span>{formatPlanMoney(saving)}</span>
+                    </div>
+                  ) : null}
                 </div>
               </section>
             </div>

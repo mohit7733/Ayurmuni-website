@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { FileText, Leaf, Minus, Plus, Star } from "lucide-react";
+import { Bell, BellRing, FileText, Leaf, Minus, Plus, Star } from "lucide-react";
 import { formatRupee, resolveImageUrl } from "../home/catalog";
 import { useCart } from "../hooks/useCart";
 import { isCatalogItemComingSoon } from "../launch/comingSoonMode";
@@ -16,6 +16,7 @@ import useResumePendingCartAction from "../hooks/useResumePendingCartAction";
 import { showPrescriptionRequired } from "../services/prescriptionGate";
 import { showSuccessToast } from "../config/key";
 import { toggleWishlistItem, useWishlistFlag } from "../product/wishlistSync";
+import { toggleNotifyItem, useNotifyFlag } from "../product/notifySync";
 import { catalogHref } from "../site/catalogLinks";
 import ComingSoonLayer from "./ComingSoonSection";
 import Badge from "./ui/Badge";
@@ -60,6 +61,8 @@ export default function ProductCard({
   const rating = item?.avg_rating || item?.average_rating || item?.rating || "0";
   const wish = useWishlistFlag(item);
   const [wishBusy, setWishBusy] = useState(false);
+  const notified = useNotifyFlag(item);
+  const [notifyBusy, setNotifyBusy] = useState(false);
 
   const updateQty = async (nextQty) => {
     if (
@@ -120,6 +123,19 @@ export default function ProductCard({
       onWishlistChange?.(item, !prev);
     } finally {
       setWishBusy(false);
+    }
+  };
+
+  const handleNotify = async (e) => {
+    stopCardNav(e);
+    if (notifyBusy || !variantId) return;
+    if (!(await requireAuth("Please login to request restock notifications"))) return;
+    setNotifyBusy(true);
+    try {
+      const result = await toggleNotifyItem(item);
+      showSuccessToast(result.message, result.ok ? "success" : "error");
+    } finally {
+      setNotifyBusy(false);
     }
   };
 
@@ -227,13 +243,19 @@ export default function ProductCard({
           )}
         </div>
 
-        {app && out ? null : (
         <div className={`am-product-card__action ${app ? "is-overlay" : ""}`}>
           {cartButton || app ? (
             <CartAddButton item={item} compact={app} className={app ? "am-cart-btn--sm" : ""} />
           ) : out ? (
-            <button type="button" className="am-product-card__add" disabled>
-              Out of stock
+            <button
+              type="button"
+              className={`am-product-card__add am-product-card__notify${notified ? " is-notified" : ""}`}
+              disabled={notifyBusy}
+              aria-pressed={notified}
+              onClick={handleNotify}
+            >
+              {notified ? <BellRing size={15} aria-hidden /> : <Bell size={15} aria-hidden />}
+              {notifyBusy ? "Saving…" : notified ? "Notified" : "Notify Me"}
             </button>
           ) : cartQty > 0 ? (
             <div
@@ -280,7 +302,6 @@ export default function ProductCard({
             </button>
           )}
         </div>
-        )}
       </article>
     </ComingSoonLayer>
   );

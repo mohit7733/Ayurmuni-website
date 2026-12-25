@@ -3895,7 +3895,7 @@
 .am-flip-doc__chips {
   position: static;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   max-width: 100%;
@@ -3936,6 +3936,27 @@
 
 .am-flip-doc__chip--verified svg {
   color: #1f6b4a;
+}
+
+.am-flip-doc__chip--available {
+  border-color: color-mix(in srgb, var(--am-success, #2e7d4f) 32%, var(--am-line));
+  background: var(--am-success-soft, #e8f5ee);
+  color: #1c7c4f;
+}
+
+.am-flip-doc__chip--unavailable {
+  border-color: color-mix(in srgb, #94a3b8 40%, var(--am-line));
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.am-flip-doc__avail-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 22%, transparent);
 }
 
 .am-flip-doc__chips > .am-dietitian-badge {
@@ -4575,6 +4596,19 @@
   z-index: 2;
   padding: var(--am-space-3);
 }
+.am-product-card__notify {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.am-product-card__notify.is-notified {
+  border-color: #d9b86c;
+  background: #f8ecd0;
+  color: #0b3b30;
+}
+
 .am-product-card__add {
   position: relative;
   overflow: hidden;
