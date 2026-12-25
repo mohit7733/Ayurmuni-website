@@ -18,7 +18,7 @@ export const SECTION_TITLES = {
   trendingNow: 'Trending Now',
   featuredProducts: 'Featured Products',
   recentlyViewed: 'Recently Viewed',
-  carePlanPackages: 'Care Plan Packages',
+  carePlanPackages: 'Care Plans',
   suggestedProducts: 'Suggested Products',
   generalProducts: 'General Products',
   related: 'Related',
