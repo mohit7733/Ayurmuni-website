@@ -32,7 +32,7 @@ export default function OurDoctorCard({ item, index }) {
   const qualification = doctorQualification(item);
   const specs = resolveDoctorSpecializations(item).slice(0, 2).join(', ');
   const experience = doctorExperience(item);
-  const rating = doctorRating(item);
+  const rating = doctorRating(item) || '0.0';
   const fee = doctorFeeLabel(item);
   const verified = hasApprovalFlag(item);
   const line = [qualification, specs && specs !== qualification ? specs : ''].filter(Boolean);
@@ -62,29 +62,25 @@ export default function OurDoctorCard({ item, index }) {
         ) : null}
       </div>
       <div className="hm-odoc__foot">
-        {experience || rating || fee ? (
-          <ul className="hm-odoc__meta">
-            {experience ? <li>{experience}</li> : null}
-            {rating ? (
-              <li>
-                <Star size={11} aria-hidden /> {rating}
-              </li>
-            ) : null}
-            {fee ? (
-              <li className="hm-odoc__fee">
-                <strong>{fee}</strong>
-              </li>
-            ) : null}
-          </ul>
-        ) : null}
+        <ul className="hm-odoc__meta">
+          {experience ? <li>{experience}</li> : null}
+          <li>
+            <Star size={11} aria-hidden /> {rating}
+          </li>
+          {fee ? (
+            <li className="hm-odoc__fee">
+              <strong>{fee}</strong>
+            </li>
+          ) : null}
+        </ul>
         {profileHref ? (
           <Link className="hm-odoc__cta am-stretched" to={profileHref}>
-            Consult
+            Consult Now
             <ArrowRight size={13} aria-hidden />
           </Link>
         ) : (
           <span className="hm-odoc__cta">
-            Consult
+            Consult Now
             <ArrowRight size={13} aria-hidden />
           </span>
         )}

@@ -1,6 +1,6 @@
 import { resolveImageUrl } from '../home/catalog';
 import { isCartLineRemoved } from './availability';
-import { isPrescriptionRequired } from '../product/stock';
+import { getCartWarningStockQty, isPrescriptionRequired } from '../product/stock';
 
 const toPositive = (value) => {
   const n = Number(value);
@@ -66,7 +66,9 @@ export const isCartLineOutOfStock = (item) => {
   const inv = Number(
     item.available_quantity ??
       item.variant?.quantity ??
-      item.stock_quantity,
+      item.stock_quantity ??
+      getCartWarningStockQty(item) ??
+      undefined,
   );
   return Number.isFinite(inv) && inv <= 0;
 };
@@ -103,7 +105,11 @@ export const mapCartProduct = (item, extras = {}) => {
     prescription_required: isPrescriptionRequired(item),
     variant: item?.variant,
     available_quantity:
-      item?.available_quantity ?? item?.variant?.quantity ?? item?.stock_quantity,
+      item?.available_quantity ??
+      item?.variant?.quantity ??
+      item?.stock_quantity ??
+      getCartWarningStockQty(item) ??
+      undefined,
     prescribed_quantity:
       item?.prescribed_quantity ?? item?.doctor_quantity ?? item?.prescription_quantity,
     _isRemoved: isCartLineRemoved(item),

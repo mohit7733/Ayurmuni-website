@@ -61,11 +61,9 @@
 }
 
 .vd-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  align-items: center;
-  gap: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   min-width: 0;
   padding: 10px;
   border-radius: 16px;
@@ -267,14 +265,82 @@
   flex: 0 0 auto;
 }
 
+.vd-card__meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin-top: 3px;
+  font-size: 12px;
+  color: #4d625b;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vd-card__rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #105343;
+}
+
+.vd-card__rating svg {
+  color: #f59e0b;
+  flex: 0 0 auto;
+}
+
+.vd-card__rating b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.vd-card__reviews {
+  font-style: normal;
+  color: #6b7d76;
+}
+
+.vd-card__sep {
+  color: #9aa8a2;
+}
+
+.vd-card__exp {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  color: #4d625b;
+}
+
+.vd-card__fee {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.vd-card__fee small {
+  font-size: 11px;
+  font-weight: 600;
+  color: #6b7d76;
+  line-height: 1.2;
+}
+
+.vd-card__fee strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: #105343;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
 .vd-card__foot {
-  grid-column: 1;
-  grid-row: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 2px;
+  margin-top: auto;
   padding-top: 8px;
   border-top: 1px dashed rgba(201, 162, 78, 0.45);
 }

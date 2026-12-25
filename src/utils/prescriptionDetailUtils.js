@@ -483,6 +483,56 @@ export const getRecommendedDietPlans = (payload) => {
   return [];
 };
 
+const toCarePlanList = (value) => {
+  if (Array.isArray(value)) return value;
+  if (value && typeof value === 'object') return [value];
+  if (typeof value === 'string' && value.trim()) return [value.trim()];
+  return [];
+};
+
+const normalizeCarePlan = (entry) => {
+  if (typeof entry === 'string' || typeof entry === 'number') {
+    const id = String(entry).trim();
+    return id ? { id, package_id: id } : null;
+  }
+  if (!entry || typeof entry !== 'object') return null;
+  const nested = entry.package && typeof entry.package === 'object' ? entry.package : null;
+  const merged = nested ? { ...nested, ...entry } : { ...entry };
+  const id = String(
+    entry.package_id || nested?.id || entry.id || (typeof entry.package === 'string' ? entry.package : '') || '',
+  ).trim();
+  if (!id && !merged.name && !merged.title) return null;
+  return { ...merged, id: id || merged.id || null, package_id: id || null };
+};
+
+/**
+ * Care plans / packages recommended by the doctor on the prescription
+ * (backend key `prescribe_package`: array of package objects; tolerates a single object or id).
+ */
+export const getRecommendedCarePlans = (payload) => {
+  if (!payload || typeof payload !== 'object') return [];
+  const lists = [
+    payload.prescription?.prescribe_package,
+    payload.prescribe_package,
+    payload.appointment?.prescription?.prescribe_package,
+    payload.appointment?.prescribe_package,
+    payload.data?.prescription?.prescribe_package,
+    payload.data?.prescribe_package,
+    payload.prescription?.prescribed_packages,
+    payload.prescribed_packages,
+  ];
+  for (const list of lists) {
+    const rows = toCarePlanList(list).map(normalizeCarePlan).filter(Boolean);
+    if (rows.length) return rows;
+  }
+  return [];
+};
+
+const carePlanPriceLabel = (plan) => {
+  const price = Number(plan?.selling_price ?? plan?.price);
+  return Number.isFinite(price) && price > 0 ? 'Rs ' + price.toFixed(2) : '';
+};
+
 export const getPaymentAmount = (payload) => {
   const payment =
     payload?.payment || payload?.appointment?.payment || payload?.consultation?.payment || null;
@@ -691,6 +741,7 @@ export const consultationHasPrescription = (payload) => {
   const normalized = normalizePrescriptionPayload(payload);
   if (hasPrescribedData({ prescription: normalized.prescription })) return true;
   if (getRecommendedDietPlans(payload).length > 0) return true;
+  if (getRecommendedCarePlans(payload).length > 0) return true;
   return (
     getDietAdvice(normalized.prescription).length > 0 ||
     getDoList(normalized.prescription).length > 0 ||
@@ -811,6 +862,16 @@ export const buildPrescriptionDownloadText = (data) => {
     ...diets,
   ];
   sections.push(...lineList('Recommended Diet', dietLines));
+  sections.push(
+    ...lineList(
+      'Recommended Care Plans',
+      getRecommendedCarePlans(root).map((plan) =>
+        [String(plan?.name || plan?.title || 'Care Plan').trim(), carePlanPriceLabel(plan)]
+          .filter(Boolean)
+          .join(' - '),
+      ),
+    ),
+  );
   const lifestyle = [...dos.map((item) => `Do's: ${item}`), ...donts.map((item) => `Don'ts: ${item}`)];
   sections.push(...lineList('Lifestyle Guidelines', lifestyle));
   sections.push(...lineList('Additional Instructions', suggestions));

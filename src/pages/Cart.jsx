@@ -209,6 +209,13 @@ export default function Cart() {
   useEffect(() => {
     if (!cartItemIds.length) {
       setFees(null);
+      setFeeLoading(false);
+      return undefined;
+    }
+    // Wait for an in-flight cart quantity update to land on the server before quoting fees,
+    // otherwise order/fee-quote returns the previous quantity and never re-runs after sync.
+    if (addingVariantId) {
+      setFeeLoading(true);
       return undefined;
     }
     let alive = true;
@@ -228,7 +235,7 @@ export default function Cart() {
     return () => {
       alive = false;
     };
-  }, [cartItemIds.join(","), subtotal]);
+  }, [cartItemIds.join(","), subtotal, addingVariantId]);
 
   const feeBreakdown = calculateOrderFees({
     quote: fees,
@@ -294,8 +301,14 @@ export default function Cart() {
       return;
     }
 
-    const nextQty =
+    let nextQty =
       action === "remove" ? 0 : action === "minus" ? Math.max(0, oldQty - 1) : oldQty + 1;
+    // Backend rejects any quantity above stock, even a decrease (70 -> 69 when 22 are
+    // available). Step straight down to the available stock instead.
+    if (action === "minus" && nextQty > 0) {
+      const stockNow = getCartInventoryQty(item);
+      if (stockNow != null && stockNow > 0 && nextQty > stockNow) nextQty = stockNow;
+    }
     // Stock caps how many can be added. It must not block a lower quantity.
     if (nextQty > oldQty) {
       const stockMsg = getAddQtyBlockMessage(item, nextQty, {
@@ -550,6 +563,12 @@ export default function Cart() {
   const checkoutBlocked = selectedProducts.some((item) => cartLineExceedsStock(item));
   const busy = refreshing || loading;
   const totalLabel = feeLoading ? "…" : quoteMoney(payable);
+  const liveShipAmount =
+    addingVariantId || feeLoading ? subtotal : feeBreakdown.itemsAfterDiscount;
+  const liveFreeDelivery =
+    addingVariantId || feeLoading
+      ? feeBreakdown.freeDeliveryMinimum > 0 && liveShipAmount >= feeBreakdown.freeDeliveryMinimum
+      : feeBreakdown.freeDelivery;
 
   return (
     <AppShell tab="cart">
@@ -634,13 +653,13 @@ export default function Cart() {
               {feeBreakdown.freeDeliveryMinimum > 0 && !isEmpty ? (
                 <div className="cp-ship">
                   <p className="cp-ship__title">
-                    {feeBreakdown.freeDelivery
+                    {liveFreeDelivery
                       ? T.youHave
                       : T.addMoreFree(
                           quoteMoney(
                             Math.max(
                               0,
-                              feeBreakdown.freeDeliveryMinimum - feeBreakdown.itemsAfterDiscount,
+                              feeBreakdown.freeDeliveryMinimum - liveShipAmount,
                             ),
                           ),
                         )}
@@ -653,7 +672,7 @@ export default function Cart() {
                           100,
                           Math.max(
                             0,
-                            (feeBreakdown.itemsAfterDiscount / feeBreakdown.freeDeliveryMinimum) * 100,
+                            (liveShipAmount / feeBreakdown.freeDeliveryMinimum) * 100,
                           ),
                         )}%`,
                       }}

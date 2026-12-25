@@ -1,20 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BadgeCheck, Briefcase, Repeat, Sparkles, Star } from 'lucide-react';
-import { formatDoctorDisplayName } from '../consult/appointmentUtils';
+import { ArrowRight, Calendar, Star } from 'lucide-react';
 import {
+  formatAppointmentDateFull,
+  formatAppointmentTimeLabel,
+  formatDoctorDisplayName,
+} from '../consult/appointmentUtils';
+import {
+  doctorConsultFee,
   doctorDisplayName,
   doctorExperience,
   doctorImage,
   doctorQualification,
   doctorRating,
   doctorSpeciality,
+  formatRupee,
   getDoctorId,
 } from '../consult/doctors';
-import { toggleDoctorFavourite, useDoctorFavFlag } from '../consult/doctorFavSync';
-import { showSuccessToast } from '../config/key';
-import { requireAuth } from '../services/guestAuth';
-import FavButton from './ui/FavButton';
 import DietitianBadge from './DietitianBadge';
 import { nameInitial } from '../utils/initials';
 import Rail, { RailItem } from './ui/Rail';
@@ -65,41 +67,25 @@ function VisitedDoctorCard({ item, fallbackSpeciality }) {
   const profileHref = id ? `/consult/doctors/${id}` : '';
   const name = formatDoctorDisplayName(doctorDisplayName(item));
   const image = doctorImage(item);
-  const rating = doctorRating(item);
+  const rawRating = Number(item?.average_rating);
+  const hasRating = item?.average_rating != null && item?.average_rating !== '' && Number.isFinite(rawRating);
+  const ratingLabel = hasRating ? rawRating.toFixed(1) : doctorRating(item);
   const credential =
     doctorQualification(item) || item?.doctor_designation || doctorSpeciality(item) || fallbackSpeciality;
   const experience = doctorExperience(item);
-  const reviewCount = Number(item?.total_reviews || item?.review_count || item?.reviews_count || 0);
-  const verified = Boolean(item?.is_verified);
+  const rawReviews = item?.review_count ?? item?.reviews_count ?? item?.total_reviews ?? null;
+  const hasReviews = rawReviews != null && rawReviews !== '' && Number.isFinite(Number(rawReviews));
   const available = item?.has_availability === true;
-  const visits = Number(item?.consultation_count || 0);
-  const fav = useDoctorFavFlag(item);
 
-  const toggleFav = async (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    if (!(await requireAuth('Please login to save favourite doctors'))) return;
-    if (!id) return;
-    const result = await toggleDoctorFavourite(item);
-    if (!result.ok) {
-      showSuccessToast(result.message || 'Failed to update favourite', 'error');
-      return;
-    }
-    showSuccessToast(
-      result.message || (result.saved ? 'Added to favourites' : 'Removed from favourites'),
-      'success',
-    );
-  };
+  const lastDate = formatAppointmentDateFull(item?.last_consulted_date || '');
+  const lastTime = formatAppointmentTimeLabel(item?.last_start_time || '');
+  const lastVisit = [lastDate, lastTime].filter(Boolean).join(' · ');
+
+  const feeValue = doctorConsultFee(item);
 
   const identity = (
     <>
       <span className="vd-card__avatar">
-        {!rating ? (
-          <span className="vd-chip vd-chip--new">
-            <Sparkles size={12} aria-hidden />
-            New
-          </span>
-        ) : null}
         <span className="vd-card__ring">
           {image ? (
             <img src={image} alt="" loading="lazy" decoding="async" />
@@ -115,24 +101,21 @@ function VisitedDoctorCard({ item, fallbackSpeciality }) {
         <span className="vd-card__name-row">
           <span className="vd-card__name">
             <MarqueeName>{name}</MarqueeName>
-            {verified ? <BadgeCheck size={15} aria-label="Verified" /> : null}
           </span>
-          {experience ? (
-            <span className="vd-chip vd-chip--exp">
-              <Briefcase size={12} aria-hidden />
-              {experience}
-            </span>
-          ) : null}
         </span>
-        <DietitianBadge doctor={item} />
         {credential ? <span className="vd-card__cred">{credential}</span> : null}
-        {rating ? (
-          <span className="vd-card__chips">
-            <span className="vd-chip vd-chip--rating">
-              <Star size={12} fill="currentColor" aria-hidden />
-              <b>{rating}</b>
-              {reviewCount ? <em>({reviewCount})</em> : null}
-            </span>
+        <DietitianBadge doctor={item} />
+        {(ratingLabel || hasReviews || experience) ? (
+          <span className="vd-card__meta">
+            {ratingLabel ? (
+              <span className="vd-card__rating">
+                <Star size={12} fill="currentColor" aria-hidden />
+                <b>{ratingLabel}</b>
+              </span>
+            ) : null}
+            {hasReviews ? <em className="vd-card__reviews">({Number(rawReviews)})</em> : null}
+            {ratingLabel && experience ? <span className="vd-card__sep" aria-hidden>·</span> : null}
+            {experience ? <span className="vd-card__exp">{experience}</span> : null}
           </span>
         ) : null}
       </span>
@@ -148,30 +131,25 @@ function VisitedDoctorCard({ item, fallbackSpeciality }) {
       ) : (
         <div className="vd-card__main">{identity}</div>
       )}
-      <div className="vd-card__foot">
-        {visits > 0 ? (
-          <span className="vd-chip vd-chip--visits">
-            <Repeat size={12} aria-hidden />
-            <b>{visits}</b>
-            {visits === 1 ? ' visit' : ' visits'}
-          </span>
-        ) : (
-          <span />
-        )}
-        <div className="vd-card__actions">
-          <FavButton
-            on={fav}
-            className="vd-card__fav"
-            label={fav ? `Remove ${name} from favourites` : `Save ${name}`}
-            onClick={toggleFav}
-          />
-          {profileHref ? (
-            <Link className="vd-card__book" to={profileHref} aria-label={`Book ${name} again`}>
-              Book again
-              <ArrowRight size={14} aria-hidden />
-            </Link>
-          ) : null}
+
+      {lastVisit ? (
+        <div className="vd-card__visit">
+          <Calendar size={13} aria-hidden />
+          <span className="vd-card__visit-text">Last visit · {lastVisit}</span>
         </div>
+      ) : null}
+
+      <div className="vd-card__foot">
+        <div className="vd-card__fee">
+          <small>Consultation</small>
+          {feeValue != null ? <strong>{formatRupee(feeValue)}</strong> : null}
+        </div>
+        {profileHref ? (
+          <Link className="vd-card__book" to={profileHref} aria-label={`Book ${name} again`}>
+            Book Again
+            <ArrowRight size={14} aria-hidden />
+          </Link>
+        ) : null}
       </div>
     </article>
   );

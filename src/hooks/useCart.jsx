@@ -110,6 +110,9 @@ export function CartProvider({ children }) {
     const requestId = ++cartRequestRef.current;
     if (!(await isAuthenticated())) {
       if (requestId !== cartRequestRef.current) return null;
+      qtySyncRef.current = {};
+      quantitiesRef.current = {};
+      cartDataRef.current = null;
       setVariantQuantities({});
       setItemCount(0);
       setCartData(null);
@@ -142,20 +145,18 @@ export function CartProvider({ children }) {
       const variantId = String(item?.variant_id || item?.id || '').trim();
       if (!variantId) return false;
       const previousQty = Number(quantitiesRef.current[variantId]) || 0;
-      const lineQty = Math.max(0, Number(item?.quantity) || 0);
       const nextQty = Math.max(0, Number(newQty) || 0);
-      // First add: POST cart/?variant_id=…&quantity=…
-      // Update:     POST cart/?variant_id=…&quantity=…&cart_item_id=…
-      // A decrease must update the existing line. Without the line id the server treats the
-      // absolute quantity as a new add and rejects it when that number is above stock.
+      const isPrescribed = item?.source === 'prescribed';
+      // My-cart updates go by variant_id alone (backend adds, updates, removes, or restores the
+      // soft-deleted MyCartItem). Only prescribed cart lines need cart_item_id so the backend
+      // updates that specific prescription line instead of my_cart.
       let cartItemId = '';
-      const existingLine = previousQty > 0 || lineQty > 0 || item?.source === 'cart' || item?.source === 'prescribed';
-      if (existingLine) {
+      if (isPrescribed) {
         const fromItem = String(item?.cart_item_id ?? '').trim();
         cartItemId =
           (fromItem && fromItem !== variantId ? fromItem : '') ||
           findCartItemIdByVariant(cartDataRef.current, variantId);
-        if (!cartItemId && (item?.source === 'cart' || item?.source === 'prescribed')) {
+        if (!cartItemId) {
           const lineId = String(item?.id ?? '').trim();
           if (lineId && lineId !== variantId) cartItemId = lineId;
         }
@@ -165,14 +166,18 @@ export function CartProvider({ children }) {
         target: nextQty,
         running: false,
         cartItemId,
-        prescribed: item?.source === 'prescribed',
+        prescribed: isPrescribed,
         item,
         promise: null,
       };
       state.target = nextQty;
       state.item = item;
-      state.prescribed = item?.source === 'prescribed';
-      if (cartItemId) state.cartItemId = cartItemId;
+      state.prescribed = isPrescribed;
+      if (isPrescribed) {
+        if (cartItemId) state.cartItemId = cartItemId;
+      } else {
+        state.cartItemId = '';
+      }
       qtySyncRef.current[variantId] = state;
       writeLocalQty(variantId, nextQty, state.cartItemId);
 
@@ -185,13 +190,18 @@ export function CartProvider({ children }) {
           try {
             while (state.target !== state.confirmed) {
               const sendQty = state.target;
-              let lineId = state.cartItemId || findCartItemIdByVariant(cartDataRef.current, variantId);
-              if (!lineId && state.confirmed > 0) {
-                const fresh = await apiFreshCart();
-                if (fresh?.success !== false) applyMetrics(fresh);
-                lineId = findCartItemIdByVariant(cartDataRef.current, variantId);
+              let lineId = '';
+              if (state.prescribed) {
+                lineId =
+                  (state.confirmed > 0 || sendQty === 0 ? state.cartItemId : '') ||
+                  findCartItemIdByVariant(cartDataRef.current, variantId);
+                if (!lineId && state.confirmed > 0) {
+                  const fresh = await apiFreshCart();
+                  if (fresh?.success !== false) applyMetrics(fresh);
+                  lineId = findCartItemIdByVariant(cartDataRef.current, variantId);
+                }
+                if (lineId) state.cartItemId = lineId;
               }
-              if (lineId) state.cartItemId = lineId;
               const response = await addUpdateCart({
                 variant_id: variantId,
                 quantity: sendQty,
@@ -205,6 +215,7 @@ export function CartProvider({ children }) {
               }
               const confirmedBefore = state.confirmed;
               state.confirmed = sendQty;
+              if (sendQty === 0) state.cartItemId = '';
               if (sendQty > confirmedBefore) {
                 const added = sendQty - confirmedBefore;
                 const unit = Number(state.item?.selling_price ?? state.item?.price) || 0;
@@ -237,7 +248,11 @@ export function CartProvider({ children }) {
           } finally {
             state.running = false;
             setAddingVariantId((current) => (current === variantId ? '' : current));
-            if (state.target !== state.confirmed) flushVariant();
+            if (state.target !== state.confirmed) {
+              flushVariant();
+            } else if (qtySyncRef.current[variantId] === state) {
+              delete qtySyncRef.current[variantId];
+            }
           }
         })();
         return state.promise;

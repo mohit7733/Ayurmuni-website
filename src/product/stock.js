@@ -36,6 +36,27 @@ export const getProductStockQty = (item) => {
   return null;
 };
 
+/**
+ * Stock implied by the backend cart-line warning (GET /cart/).
+ * Doctor-prescribed lines are created with the full prescribed quantity even when
+ * stock is lower, and the backend then attaches a warning such as
+ * "Only 22 items of <name> are available." or "<name> is currently out of stock."
+ * Returns the available units, 0 when out of stock, or null when there is no stock warning.
+ */
+export const getCartWarningStockQty = (item) => {
+  const warning = item?.warning;
+  if (!warning || typeof warning !== 'object') return null;
+  const explicit = toNumber(
+    Array.isArray(warning.available_quantity) ? warning.available_quantity[0] : warning.available_quantity,
+  );
+  if (explicit !== null) return Math.max(0, explicit);
+  const message = String(warning.message || '');
+  const only = message.match(/only\s+(\d+)\s+items?\b/i);
+  if (only) return Number(only[1]);
+  if (/out of stock/i.test(message)) return 0;
+  return null;
+};
+
 export const getCartInventoryQty = (item) => {
   if (!item || typeof item !== 'object') return null;
   const flagged =
@@ -56,6 +77,8 @@ export const getCartInventoryQty = (item) => {
     toNumber(item.product?.stock_quantity) ??
     toNumber(item.product?.available_quantity);
   if (fromFields !== null) return fromFields;
+  const fromWarning = getCartWarningStockQty(item);
+  if (fromWarning !== null) return fromWarning;
   if (item.variant && (item.cart_item_id || item.id)) {
     return toNumber(item.variant.quantity);
   }

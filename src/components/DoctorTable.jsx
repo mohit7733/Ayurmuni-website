@@ -52,7 +52,7 @@ function DoctorCard({ item, fallbackSpeciality, index }) {
   const credential = doctorQualification(item) || doctorSpeciality(item) || fallbackSpeciality;
   const experience = doctorExperience(item);
   const location = doctorLocation(item);
-  const rating = doctorRating(item);
+  const rating = doctorRating(item) || '0.0';
   const fee = doctorFeeLabel(item);
   const reviewCount = Number(item?.total_reviews || item?.review_count || 0);
   const verified = Boolean(item?.is_verified);
@@ -112,13 +112,11 @@ function DoctorCard({ item, fallbackSpeciality, index }) {
               {availability}
             </span>
           )}
-          {rating ? (
-            <span className="hm-doc-card__chip">
-              <Star size={11} aria-hidden fill="currentColor" />
-              {rating}
-              {reviewCount ? <em>({reviewCount})</em> : null}
-            </span>
-          ) : null}
+          <span className="hm-doc-card__chip">
+            <Star size={11} aria-hidden fill="currentColor" />
+            {rating}
+            {reviewCount ? <em>({reviewCount})</em> : null}
+          </span>
           {verified ? (
             <span className="hm-doc-card__chip hm-doc-card__chip--verified">
               <BadgeCheck size={12} aria-hidden />
@@ -183,7 +181,7 @@ function DoctorCard({ item, fallbackSpeciality, index }) {
           )}
           {profileHref ? (
             <Link className="hm-doc-card__cta" to={profileHref}>
-              View profile
+              Consult Now
               <ArrowRight size={13} aria-hidden />
             </Link>
           ) : null}

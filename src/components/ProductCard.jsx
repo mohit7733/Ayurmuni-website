@@ -43,10 +43,13 @@ export default function ProductCard({
     item.mrp && Number(item.mrp) > Number(item.selling_price || 0)
       ? formatRupee(item.mrp)
       : "";
-  const discount =
-    item?.mrp > item?.selling_price
-      ? Math.round(((item.mrp - item.selling_price) / item.mrp) * 100)
+  const sellingNumber = Number(item?.selling_price ?? item?.price) || 0;
+  const mrpNumber = Number(item?.mrp) || 0;
+  const rawDiscount =
+    mrpNumber > sellingNumber
+      ? Math.round(((mrpNumber - sellingNumber) / mrpNumber) * 100)
       : 0;
+  const discount = sellingNumber > 0 ? Math.min(99, rawDiscount) : rawDiscount;
   const out = isProductOutOfStock(item);
   const rx = isPrescriptionRequired(item);
   const stockQty = getProductStockQty(item);

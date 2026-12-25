@@ -30,6 +30,7 @@ import {
   getPastIllnessText,
   getPaymentAmount,
   getPersonalHistoryLines,
+  getRecommendedCarePlans,
   getRecommendedDietPlans,
   getSuggestionList,
   getSymptomDescription,
@@ -509,6 +510,21 @@ export const buildPrescriptionDocument = (data) => {
     ...getDietAdvice(prescription),
   ];
   pushSection(sections, 'Recommended Diet', dietLines, true);
+  pushSection(
+    sections,
+    'Recommended Care Plans',
+    getRecommendedCarePlans(data).map((plan) => {
+      const price = Number(plan?.selling_price ?? plan?.price);
+      return [
+        pick(plan?.name, plan?.title) || 'Care Plan',
+        plan?.category_name || '',
+        Number.isFinite(price) && price > 0 ? 'Rs ' + price.toFixed(2) : '',
+      ]
+        .filter(Boolean)
+        .join(' - ');
+    }),
+    true,
+  );
   pushSection(
     sections,
     'Lifestyle Guidelines',

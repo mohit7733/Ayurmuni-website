@@ -51,7 +51,7 @@ export default function DummyOfferCard({ item, kind = 'lab', onClick, cta, tone 
   const showImage = Boolean(image) && !imageFailed;
   const off =
     item.mrp && item.mrp > item.price
-      ? Math.round(((item.mrp - item.price) / item.mrp) * 100)
+      ? Math.min(item.price > 0 ? 99 : 100, Math.round(((item.mrp - item.price) / item.mrp) * 100))
       : 0;
   const badge = item.badge || item.tag;
   const extra =

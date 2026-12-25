@@ -15,6 +15,7 @@ import {
   Heart,
   History,
   Leaf,
+  Package,
   Phone,
   Pill,
   Share2,
@@ -64,6 +65,7 @@ import {
   getPastIllnessText,
   getPaymentAmount,
   getPersonalHistoryLines,
+  getRecommendedCarePlans,
   getRecommendedDietPlans,
   getSuggestionList,
   getSymptomDescription,
@@ -270,6 +272,7 @@ export default function PrescriptionDetail() {
     return unit != null ? sum + unit * getMedicineQuantity(medicine) : sum;
   }, 0);
   const dietPlans = getRecommendedDietPlans(payload);
+  const carePlans = getRecommendedCarePlans(payload);
   const doItems = getDoList(prescription);
   const dontItems = getDontList(prescription);
   const suggestions = getSuggestionList(prescription);
@@ -369,6 +372,15 @@ export default function PrescriptionDetail() {
     });
   };
 
+  const openCarePlan = (plan) => {
+    const planId = String(plan?.package_id || plan?.id || '').trim();
+    if (!planId) {
+      showSuccessToast('Care plan unavailable', 'error');
+      return;
+    }
+    navigate('/packages/' + encodeURIComponent(planId));
+  };
+
   const onShare = async () => {
     const message = [
       `Prescription ${prescriptionCode || ''}`.trim(),
@@ -442,6 +454,11 @@ export default function PrescriptionDetail() {
           },
           diets:
             response.prescriptionData.diets ?? payload?.diets ?? payload?.appointment?.diets,
+          prescribe_package:
+            response.prescriptionData.prescribe_package ??
+            response.prescriptionData.prescription?.prescribe_package ??
+            payload?.prescription?.prescribe_package ??
+            payload?.prescribe_package,
         };
         // Designed prescription (same for Download PDF + Print PDF): print dialog -> "Save as PDF".
         const html = renderDocumentHtml(buildPrescriptionDocument(mergedPayload), `Prescription ${code}`);
@@ -750,6 +767,57 @@ export default function PrescriptionDetail() {
                       );
                     })}
                   </ul>
+                </section>
+              ) : null}
+
+              {carePlans.length ? (
+                <section className="rx-screen__card">
+                  <SectionLabel icon={Package} title="Recommended Care Plans" />
+                  <ul className="rx-screen__diets rx-screen__care-plans">
+                    {carePlans.map((plan, index) => {
+                      const planId = plan?.package_id || plan?.id || '';
+                      const cover = plan?.image_url || plan?.image || '';
+                      const selling = Number(plan?.selling_price ?? plan?.price);
+                      const original = Number(plan?.original_price ?? plan?.mrp);
+                      const validity = Number(plan?.validity_days);
+                      const meta =
+                        [
+                          plan?.category_name || '',
+                          Number.isFinite(validity) && validity > 0
+                            ? validity + (validity === 1 ? ' day' : ' days') + ' validity'
+                            : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ') || 'Tap to view details';
+                      return (
+                        <li key={String(planId || index)}>
+                          <button type="button" onClick={() => openCarePlan(plan)}>
+                            <span aria-hidden>
+                              {cover ? <img src={cover} alt="" /> : <Package size={18} />}
+                            </span>
+                            <span>
+                              <strong>{plan?.name || plan?.title || 'Care Plan'}</strong>
+                              <small>{meta}</small>
+                              {Number.isFinite(selling) && selling > 0 ? (
+                                <span className="rx-screen__price">
+                                  <b>{rxAmount(selling)}</b>
+                                  {Number.isFinite(original) && original > selling ? (
+                                    <s>MRP {rxAmount(original)}</s>
+                                  ) : null}
+                                </span>
+                              ) : null}
+                            </span>
+                            <em>
+                              Open <ChevronRight size={16} aria-hidden />
+                            </em>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p className="rx-screen__note rx-screen__care-note">
+                    Recommended by your doctor. Buying a care plan is optional.
+                  </p>
                 </section>
               ) : null}
 

@@ -353,8 +353,9 @@ export default function ProductDetails({ medicine = false } = {}) {
   const mrpNumber = Number(active?.mrp) || 0;
   const mrp = mrpNumber > selling ? formatRupee(active?.mrp) : '';
   const saveAmount = Math.max(0, mrpNumber - selling);
-  const discount =
+  const rawDiscount =
     mrpNumber > selling ? Math.round(((mrpNumber - selling) / mrpNumber) * 100) : 0;
+  const discount = selling > 0 ? Math.min(99, rawDiscount) : rawDiscount;
   const totalPrice = selling * Math.max(1, Number(qty) || 1);
   const textOf = (value) => (typeof value === 'string' ? value.trim() : '');
   const shortDescription = textOf(product?.short_description);

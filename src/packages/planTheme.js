@@ -141,7 +141,8 @@ export const planDiscount = (plan) => {
   const original = Number(plan?.mrp);
   const selling = Number(plan?.price);
   if (!Number.isFinite(original) || !Number.isFinite(selling) || original <= 0 || selling >= original) return 0;
-  return Math.round(((original - selling) / original) * 100);
+  const pct = Math.round(((original - selling) / original) * 100);
+  return selling > 0 ? Math.min(99, pct) : pct;
 };
 
 export const planDuration = (plan) => {
