@@ -249,19 +249,18 @@ export default function ProductCard({
                   if (rx) return;
                   updateQty(Math.max(0, cartQty - 1));
                 }}
-                disabled={adding || rx}
+                disabled={rx}
                 aria-label="Decrease quantity"
               >
                 <Minus size={16} aria-hidden />
               </button>
-              <span aria-live="polite">{adding ? "…" : cartQty}</span>
+              <span aria-live="polite">{cartQty}</span>
               <button
                 type="button"
                 onClick={(e) => {
                   stopCardNav(e);
                   updateQty(cartQty + 1);
                 }}
-                disabled={adding}
                 aria-label="Increase quantity"
               >
                 <Plus size={16} aria-hidden />

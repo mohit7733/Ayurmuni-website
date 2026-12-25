@@ -315,6 +315,15 @@ button.co-card:active {
   color: var(--am-text-muted);
   font-size: var(--am-text-sm);
 }
+.co-verify__spinner {
+  align-self: center;
+  color: var(--am-primary);
+  animation: am-spin 0.9s linear infinite;
+  padding: var(--am-space-3);
+  border-radius: 50%;
+  background: var(--am-primary-soft);
+  box-shadow: 0 0 0 8px rgba(13, 97, 78, 0.06);
+}
 
 @media (min-width: 768px) {
   .co-sticky {
@@ -342,6 +351,7 @@ button.co-card:active {
   .co-sticky,
   .co-verify,
   .co-verify__panel,
+  .co-verify__spinner,
   .co-pay__option.is-on::after {
     animation: none !important;
   }

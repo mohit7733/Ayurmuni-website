@@ -124,7 +124,7 @@ export default function CartAddButton({ item, className = "", compact = false })
       >
         <button
           type="button"
-          disabled={adding || rx}
+          disabled={rx}
           aria-label={`Decrease quantity of ${name}`}
           onClick={(e) => {
             stop(e);
@@ -134,12 +134,9 @@ export default function CartAddButton({ item, className = "", compact = false })
         >
           <Minus size={15} aria-hidden />
         </button>
-        <span aria-live="polite">
-          {adding ? <Loader2 size={14} className="am-cart-btn__spin" aria-label="Updating" /> : cartQty}
-        </span>
+        <span aria-live="polite">{cartQty}</span>
         <button
           type="button"
-          disabled={adding}
           aria-label={`Increase quantity of ${name}`}
           onClick={(e) => {
             stop(e);

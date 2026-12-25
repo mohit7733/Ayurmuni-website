@@ -16,6 +16,9 @@ export const CART_COPY = {
   shopProducts: 'Browse more products',
   outOfStock: 'Out of stock',
   notAvailable: 'Unavailable',
+  onlyAvailable: (n) => (n === 1 ? 'Only 1 available' : `Only ${n} available`),
+  useAvailable: (n) => (n === 1 ? 'Use 1 available' : `Use ${n} available`),
+  overStockBanner: 'Some quantities are higher than available stock. Update them to continue.',
   unavailableBanner: (unavailable, outOfStock) => {
     const phrase = (count, label) =>
       count === 1 ? `1 product is ${label}` : `${count} products are ${label}`;

@@ -1040,7 +1040,7 @@ export default function ProductDetails({ medicine = false } = {}) {
                 <button
                   type="button"
                   aria-label={T.decreaseQty}
-                  disabled={out || ctaBusy || needsRx || (cartQty === 0 && qty <= 1)}
+                  disabled={out || needsRx || (cartQty === 0 && (ctaBusy || qty <= 1))}
                   onClick={() => {
                     if (needsRx) return;
                     if (cartQty > 0) {
@@ -1052,11 +1052,11 @@ export default function ProductDetails({ medicine = false } = {}) {
                 >
                   <Minus size={14} aria-hidden />
                 </button>
-                <span aria-live="polite">{ctaBusy ? '…' : cartQty > 0 ? cartQty : qty}</span>
+                <span aria-live="polite">{cartQty > 0 ? cartQty : qty}</span>
                 <button
                   type="button"
                   aria-label={T.increaseQty}
-                  disabled={out || ctaBusy || atMax}
+                  disabled={out || atMax || (cartQty === 0 && ctaBusy)}
                   onClick={() => {
                     if (cartQty > 0) {
                       changeCartQty(cartQty + 1);

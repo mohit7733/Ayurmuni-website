@@ -39,13 +39,9 @@ const matchesPrefix = (pathname, prefixes) => prefixes.some((p) => pathname.star
 export default function AppDownloadLauncher() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
   const panelRef = useRef(null);
-  const hideTimerRef = useRef(null);
   const footerInView = useSiteFooterInView();
-
-  const prefersHoverOpen = () =>
-    typeof window !== 'undefined' &&
-    window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   const hidden =
     HIDDEN_EXACT.includes(pathname) ||
@@ -60,52 +56,27 @@ export default function AppDownloadLauncher() {
     if (footerInView) setOpen(false);
   }, [footerInView]);
 
-  useEffect(
-    () => () => {
-      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-    },
-    [],
-  );
-
-  const showPanel = () => {
-    if (hideTimerRef.current) {
-      clearTimeout(hideTimerRef.current);
-      hideTimerRef.current = null;
-    }
-    setOpen(true);
-  };
-
-  const scheduleHidePanel = () => {
-    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-    hideTimerRef.current = setTimeout(() => setOpen(false), 260);
-  };
-
-  const onLauncherEnter = () => {
-    if (prefersHoverOpen()) showPanel();
-  };
-
-  const onLauncherLeave = () => {
-    if (prefersHoverOpen()) scheduleHidePanel();
-  };
-
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event) => {
       if (event.key === 'Escape') setOpen(false);
     };
+    const onPointer = (event) => {
+      if (!rootRef.current?.contains(event.target)) setOpen(false);
+    };
     document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
     panelRef.current?.focus();
-    return () => document.removeEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
   }, [open]);
 
   if (hidden) return null;
 
   return (
-    <div
-      className={`ad-launch${open ? ' is-open' : ''}`}
-      onMouseEnter={onLauncherEnter}
-      onMouseLeave={onLauncherLeave}
-    >
+    <div ref={rootRef} className={`ad-launch${open ? ' is-open' : ''}`}>
       {open ? (
         <section
           ref={panelRef}
@@ -113,7 +84,6 @@ export default function AppDownloadLauncher() {
           role="dialog"
           aria-label="Download Ayurmuni app"
           tabIndex={-1}
-          onMouseEnter={onLauncherEnter}
         >
           <header className="ad-pop__head">
             <div className="ad-pop__head-copy">
@@ -150,11 +120,7 @@ export default function AppDownloadLauncher() {
         className={`ad-launch__btn${open ? ' is-open' : ''}`}
         aria-expanded={open}
         aria-label={open ? 'Hide app download options' : 'Download Ayurmuni app'}
-        onClick={() => {
-          if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-          setOpen((value) => !value);
-        }}
-        onFocus={showPanel}
+        onClick={() => setOpen((value) => !value)}
       >
         <Smartphone size={22} aria-hidden />
         <span className="ad-launch__label" aria-hidden>

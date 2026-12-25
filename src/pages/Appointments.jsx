@@ -75,19 +75,20 @@ const followUpDetails = (item) => {
 const STATUS_FILTERS = [
   { key: "pending", label: "Pending" },
   { key: "confirmed", label: "Confirmed" },
-  { key: "reschedule", label: "Reschedule" },
+  { key: "reschedule", label: "Rescheduled" },
   { key: "completed", label: "Completed" },
   { key: "cancelled", label: "Cancelled" },
   { key: "missed", label: "Missed" },
 ];
 
-/** Upcoming list and its status chips: confirmed visits and reschedule requests only. */
+/** Upcoming list: confirmed visits, reschedule requests, and pending cancellation requests. */
 const UPCOMING_LIST_STATUSES = new Set([
   "confirmed",
   "reschedule",
   "rescheduled",
   "re-scheduled",
   "re_scheduled",
+  "cancellation_requested",
 ]);
 
 export const matchesAppointmentScope = (status, scope) => {
@@ -128,10 +129,10 @@ const STATUS_STYLE = {
   noshow: { background: "#f3f4f6", color: "#6b7280" },
   reschedule: { background: "#f8ecc9", color: "#8a6b2e" },
   rescheduled: { background: "#f8ecc9", color: "#8a6b2e" },
+  cancellation_requested: { background: "#fff4dc", color: "#a8650c" },
 };
 
-const formatStatusLabel = (status) => {
-  if (status === "cancellation_requested") return "Confirmed";
+export const formatStatusLabel = (status) => {
   // Patient-facing label for internal statuses (same as the app).
   if (["testing", "test"].includes(String(status || "").toLowerCase())) return "Processing";
   const raw = String(status || "")

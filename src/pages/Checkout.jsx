@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronRight, Leaf, MapPin, Plus } from 'lucide-react';
+import { ChevronRight, Leaf, Loader2, MapPin, Plus } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import CouponApplyCard from '../components/CouponApplyCard';
 import PageHeader from '../components/PageHeader';
@@ -10,7 +10,7 @@ import { useCart } from '../hooks/useCart';
 import { useCheckoutCoupons } from '../hooks/useCheckoutCoupons';
 import usePaymentGateways from '../hooks/usePaymentGateways';
 import PaymentGatewaySelector from '../components/PaymentGatewaySelector';
-import { findRemovedVariantIds, withoutBlockedCheckoutItems } from '../cart/availability';
+import { findRemovedVariantIds, inspectCartVariants, withoutBlockedCheckoutItems } from '../cart/availability';
 import {
   CHECKOUT_KEY,
   ORDER_RESULT_KEY,
@@ -27,7 +27,7 @@ import {
   verifyOrderPayment,
 } from '../services/orderService';
 import { getAddresses, listAddresses, user_profile } from '../services/profileService';
-import { formatOrderStockError } from '../product/stock';
+import { cartLineExceedsStock, formatOrderStockError, getAddQtyBlockMessage } from '../product/stock';
 import { showSuccessToast } from '../config/key';
 import { requireAuth } from '../services/guestAuth';
 import { Badge, Button, EmptyState } from '../components/ui';
@@ -131,9 +131,22 @@ export default function Checkout() {
     const ids = items.map((item) => item.variant_id).filter(Boolean);
     if (!ids.length) return undefined;
     let alive = true;
-    findRemovedVariantIds(ids).then((gone) => {
-      if (!alive || !gone.length) return;
-      const next = withoutBlockedCheckoutItems(items, gone);
+    inspectCartVariants(ids).then(({ removedIds: gone, stockById }) => {
+      if (!alive) return;
+      const stocked = items.map((item) => {
+        const stock = stockById[String(item.variant_id)];
+        return stock == null ? item : { ...item, available_quantity: stock, stock };
+      });
+      const over = stocked.find((item) => cartLineExceedsStock(item));
+      if (over) {
+        showSuccessToast(
+          getAddQtyBlockMessage(over, Number(over.quantity) || 0, { cartLine: true }) || T.overStock,
+          'error',
+        );
+        navigate('/cart', { state: { tab: over.source === 'prescribed' ? 'prescribed' : 'cart' } });
+        return;
+      }
+      const next = withoutBlockedCheckoutItems(stocked, gone);
       if (next.length === items.length) return;
       saveCheckoutItems(next);
       showSuccessToast(next.length ? T.removedMany : T.removedOne, 'error');
@@ -643,7 +656,22 @@ export default function Checkout() {
     }
   };
 
-  const place = () => {
+  const place = async () => {
+    const { stockById } = await inspectCartVariants(items.map((item) => item.variant_id));
+    const over = items
+      .map((item) => {
+        const stock = stockById[String(item.variant_id)];
+        return stock == null ? item : { ...item, available_quantity: stock, stock };
+      })
+      .find((item) => cartLineExceedsStock(item));
+    if (over) {
+      showSuccessToast(
+        getAddQtyBlockMessage(over, Number(over.quantity) || 0, { cartLine: true }) || T.overStock,
+        'error',
+      );
+      navigate('/cart', { state: { tab: over.source === 'prescribed' ? 'prescribed' : 'cart' } });
+      return;
+    }
     if (!feeConfig) {
       showSuccessToast(feeError || 'Unable to load order fees. Please try again.', 'error');
       return;
@@ -923,6 +951,7 @@ export default function Checkout() {
       {verifying ? (
         <div className="co-verify" role="alertdialog" aria-live="assertive" aria-busy="true">
           <div className="co-verify__panel">
+            <Loader2 className="co-verify__spinner" size={32} aria-hidden />
             <p>{T.verifyingLabel}</p>
             <h2>{T.verifyingTitle}</h2>
             <p>{T.verifyingText}</p>

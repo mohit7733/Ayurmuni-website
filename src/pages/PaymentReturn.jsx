@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import { Button, EmptyState } from '../components/ui';
 import '../design/pages/checkout.css';
@@ -297,6 +298,7 @@ export default function PaymentReturn() {
     <AppShell tab="cart">
       <div className="co-verify" role="alertdialog" aria-live="assertive" aria-busy="true">
         <div className="co-verify__panel">
+          <Loader2 className="co-verify__spinner" size={32} aria-hidden />
           <p>Verifying payment</p>
           <h2>Please do not close this page</h2>
           <p>

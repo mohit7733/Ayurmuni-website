@@ -4,6 +4,8 @@ import {
   cartMetrics,
   findCartItemIdByVariant,
   getAllCart,
+  getCartLineId,
+  getVariantIdFromItem,
 } from '../services/cartService';
 import { isAuthenticated, requireAuth } from '../services/guestAuth';
 import { showSuccessToast } from '../config/key';
@@ -13,6 +15,46 @@ import { trackMetaAddToCart } from '../services/metaPixel';
 
 const CartContext = createContext(null);
 const apiFreshCart = () => getAllCart({ cache: false });
+
+const countQuantities = (quantities) =>
+  Object.values(quantities || {}).reduce((sum, qty) => sum + (Number(qty) || 0), 0);
+
+const patchLineList = (items, matches, nextQty) => {
+  if (!Array.isArray(items)) return items;
+  return items.flatMap((line) => {
+    if (!matches(line)) return [line];
+    if (nextQty <= 0) return [];
+    return [{ ...line, quantity: nextQty }];
+  });
+};
+
+/** Keep cart lines in step with the quantity shown before the server answers. */
+const patchCartLineQty = (cartData, variantId, cartItemId, nextQty) => {
+  if (!cartData || typeof cartData !== 'object') return cartData;
+  const matches = (line) => {
+    const lineId = getCartLineId(line);
+    if (cartItemId) return lineId === cartItemId;
+    return getVariantIdFromItem(line) === variantId;
+  };
+  const next = { ...cartData };
+  if (next.my_cart) {
+    next.my_cart = { ...next.my_cart, items: patchLineList(next.my_cart.items, matches, nextQty) };
+  }
+  if (Array.isArray(next.prescription_cart?.items)) {
+    next.prescription_cart = {
+      ...next.prescription_cart,
+      items: next.prescription_cart.items.map((group) => {
+        if (Array.isArray(group?.items)) {
+          return { ...group, items: patchLineList(group.items, matches, nextQty) };
+        }
+        if (!matches(group)) return group;
+        return nextQty <= 0 ? null : { ...group, quantity: nextQty };
+      }).filter(Boolean),
+    };
+  }
+  if (Array.isArray(next.items)) next.items = patchLineList(next.items, matches, nextQty);
+  return next;
+};
 
 export function CartProvider({ children }) {
   const [variantQuantities, setVariantQuantities] = useState({});
@@ -24,6 +66,7 @@ export function CartProvider({ children }) {
   const cartRequestRef = useRef(0);
   const quantitiesRef = useRef({});
   const cartDataRef = useRef(null);
+  const qtySyncRef = useRef({});
 
   useEffect(() => {
     quantitiesRef.current = variantQuantities;
@@ -35,10 +78,32 @@ export function CartProvider({ children }) {
 
   const applyMetrics = useCallback((response) => {
     const metrics = cartMetrics(response);
-    setVariantQuantities(metrics.variantQuantities);
-    setItemCount(metrics.itemCount);
-    setCartData(metrics.cartData);
-    return metrics;
+    const quantities = { ...metrics.variantQuantities };
+    let cartData = metrics.cartData;
+    Object.entries(qtySyncRef.current).forEach(([variantId, state]) => {
+      if (!state?.running) return;
+      if (state.target <= 0) delete quantities[variantId];
+      else quantities[variantId] = state.target;
+      cartData = patchCartLineQty(cartData, variantId, state.cartItemId, state.target);
+    });
+    quantitiesRef.current = quantities;
+    cartDataRef.current = cartData;
+    setVariantQuantities(quantities);
+    setItemCount(countQuantities(quantities));
+    setCartData(cartData);
+    return { ...metrics, variantQuantities: quantities, itemCount: countQuantities(quantities), cartData };
+  }, []);
+
+  const writeLocalQty = useCallback((variantId, nextQty, cartItemId) => {
+    const quantities = { ...quantitiesRef.current };
+    if (nextQty <= 0) delete quantities[variantId];
+    else quantities[variantId] = nextQty;
+    quantitiesRef.current = quantities;
+    const cartData = patchCartLineQty(cartDataRef.current, variantId, cartItemId, nextQty);
+    cartDataRef.current = cartData;
+    setVariantQuantities(quantities);
+    setItemCount(countQuantities(quantities));
+    setCartData(cartData);
   }, []);
 
   const fetchCart = useCallback(async () => {
@@ -95,46 +160,92 @@ export function CartProvider({ children }) {
           if (lineId && lineId !== variantId) cartItemId = lineId;
         }
       }
-      setAddingVariantId(variantId);
-      try {
-        const response = await addUpdateCart({
-          variant_id: variantId,
-          quantity: nextQty,
-          ...(cartItemId ? { cart_item_id: cartItemId } : {}),
-          ...(item?.source === 'prescribed' ? { source: 'prescribed' } : {}),
-        });
-        if (response?.success === false) {
-          showSuccessToast(response?.message || 'Failed to update cart', 'error');
-          return false;
-        }
-        setVariantQuantities((prev) => {
-          const next = { ...prev };
-          if (nextQty <= 0) delete next[variantId];
-          else next[variantId] = nextQty;
-          return next;
-        });
-        await fetchCart();
-        if (nextQty > previousQty) {
-          const added = nextQty - previousQty;
-          const unit = Number(item?.selling_price ?? item?.price) || 0;
-          trackMetaAddToCart({
-            contentIds: [variantId],
-            contentType: 'product',
-            contentName: item?.name || item?.title || undefined,
-            value: unit > 0 ? unit * added : undefined,
-            currency: 'INR',
-            numItems: added,
-          });
-        }
-        return true;
-      } catch (error) {
-        showSuccessToast(error?.message || 'Failed to update cart', 'error');
-        return false;
-      } finally {
-        setAddingVariantId('');
-      }
+      const state = qtySyncRef.current[variantId] || {
+        confirmed: previousQty,
+        target: nextQty,
+        running: false,
+        cartItemId,
+        prescribed: item?.source === 'prescribed',
+        item,
+        promise: null,
+      };
+      state.target = nextQty;
+      state.item = item;
+      state.prescribed = item?.source === 'prescribed';
+      if (cartItemId) state.cartItemId = cartItemId;
+      qtySyncRef.current[variantId] = state;
+      writeLocalQty(variantId, nextQty, state.cartItemId);
+
+      const flushVariant = () => {
+        if (state.running) return state.promise;
+        state.running = true;
+        setAddingVariantId(variantId);
+        state.promise = (async () => {
+          let ok = true;
+          try {
+            while (state.target !== state.confirmed) {
+              const sendQty = state.target;
+              let lineId = state.cartItemId || findCartItemIdByVariant(cartDataRef.current, variantId);
+              if (!lineId && state.confirmed > 0) {
+                const fresh = await apiFreshCart();
+                if (fresh?.success !== false) applyMetrics(fresh);
+                lineId = findCartItemIdByVariant(cartDataRef.current, variantId);
+              }
+              if (lineId) state.cartItemId = lineId;
+              const response = await addUpdateCart({
+                variant_id: variantId,
+                quantity: sendQty,
+                ...(lineId ? { cart_item_id: lineId } : {}),
+                ...(state.prescribed ? { source: 'prescribed' } : {}),
+              });
+              if (response?.success === false) {
+                showSuccessToast(response?.message || 'Failed to update cart', 'error');
+                ok = false;
+                break;
+              }
+              const confirmedBefore = state.confirmed;
+              state.confirmed = sendQty;
+              if (sendQty > confirmedBefore) {
+                const added = sendQty - confirmedBefore;
+                const unit = Number(state.item?.selling_price ?? state.item?.price) || 0;
+                trackMetaAddToCart({
+                  contentIds: [variantId],
+                  contentType: 'product',
+                  contentName: state.item?.name || state.item?.title || undefined,
+                  value: unit > 0 ? unit * added : undefined,
+                  currency: 'INR',
+                  numItems: added,
+                });
+              }
+            }
+            if (!ok) {
+              state.target = state.confirmed;
+              writeLocalQty(variantId, state.confirmed, state.cartItemId);
+            }
+            await fetchCart();
+            return ok;
+          } catch (error) {
+            state.target = state.confirmed;
+            writeLocalQty(variantId, state.confirmed, state.cartItemId);
+            showSuccessToast(error?.message || 'Failed to update cart', 'error');
+            try {
+              await fetchCart();
+            } catch {
+              /* local quantity already restored */
+            }
+            return false;
+          } finally {
+            state.running = false;
+            setAddingVariantId((current) => (current === variantId ? '' : current));
+            if (state.target !== state.confirmed) flushVariant();
+          }
+        })();
+        return state.promise;
+      };
+
+      return flushVariant();
     },
-    [fetchCart],
+    [applyMetrics, fetchCart, writeLocalQty],
   );
 
   /**

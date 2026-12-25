@@ -20,7 +20,7 @@ import AppShell from "../components/AppShell";
 import { formatRupee } from "../home/catalog";
 import { catalogHref } from "../site/catalogLinks";
 import { useCart } from "../hooks/useCart";
-import { findRemovedVariantIds } from "../cart/availability";
+import { inspectCartVariants } from "../cart/availability";
 import { buildCartSections, CHECKOUT_KEY } from "../cart/mapCart";
 import {
   buildDoctorDetailRoute,
@@ -32,7 +32,9 @@ import {
   toggleGroupSelection,
 } from "../cart/rxGroups";
 import {
+  cartLineExceedsStock,
   getAddQtyBlockMessage,
+  getCartInventoryQty,
   isPrescriptionRequired,
 } from "../product/stock";
 import { showPrescriptionRequired } from "../services/prescriptionGate";
@@ -89,6 +91,7 @@ export default function Cart() {
   const [qtyConfirm, setQtyConfirm] = useState(null);
   const [collapsedRx, setCollapsedRx] = useState({});
   const [removedIds, setRemovedIds] = useState(() => new Set());
+  const [stockByVariant, setStockByVariant] = useState({});
   const doctorQtyRef = useRef({});
 
   useEffect(() => {
@@ -107,17 +110,25 @@ export default function Cart() {
     (tab === "prescribed" ? prescribedSection : cartSection)?.items || [];
   const visible = useMemo(
     () =>
-      rawVisible.map((item) =>
-        removedIds.has(String(item.variant_id))
-          ? { ...item, _isRemoved: true, _isOutOfStock: true }
-          : item,
-      ),
-    [rawVisible, removedIds],
+      rawVisible.map((item) => {
+        const catalogStock = stockByVariant[String(item.variant_id)];
+        const withStock =
+          catalogStock == null
+            ? item
+            : { ...item, available_quantity: catalogStock, stock: catalogStock };
+        if (removedIds.has(String(item.variant_id))) {
+          return { ...withStock, _isRemoved: true, _isOutOfStock: true };
+        }
+        if (catalogStock === 0) return { ...withStock, _isOutOfStock: true };
+        return withStock;
+      }),
+    [rawVisible, removedIds, stockByVariant],
   );
   const removedCount = visible.filter((item) => item._isRemoved).length;
   const outOfStockCount = visible.filter(
     (item) => item._isOutOfStock && !item._isRemoved,
   ).length;
+  const overStockCount = visible.filter((item) => cartLineExceedsStock(item)).length;
 
   const variantKey = sections
     .flatMap((section) => section.items.map((item) => item.variant_id))
@@ -128,11 +139,14 @@ export default function Cart() {
     const ids = variantKey ? variantKey.split(",") : [];
     if (!ids.length) {
       setRemovedIds(new Set());
+      setStockByVariant({});
       return undefined;
     }
     let alive = true;
-    findRemovedVariantIds(ids).then((gone) => {
-      if (alive) setRemovedIds(new Set(gone));
+    inspectCartVariants(ids).then(({ removedIds: gone, stockById }) => {
+      if (!alive) return;
+      setRemovedIds(new Set(gone));
+      setStockByVariant(stockById);
     });
     return () => {
       alive = false;
@@ -336,9 +350,10 @@ export default function Cart() {
       );
       return;
     }
-    const gone = await findRemovedVariantIds(
+    const { removedIds: gone, stockById } = await inspectCartVariants(
       checkoutProducts.map((item) => item.variant_id),
     );
+    setStockByVariant((prev) => ({ ...prev, ...stockById }));
     if (gone.length) {
       setRemovedIds((prev) => new Set([...prev, ...gone]));
       showSuccessToast(
@@ -349,12 +364,18 @@ export default function Cart() {
       );
       return;
     }
-    const overStock = checkoutProducts.find((item) =>
-      Boolean(
-        getAddQtyBlockMessage(item, Number(item.quantity) || 0, {
-          cartLine: true,
-        }),
-      ),
+    const stocked = checkoutProducts.map((item) => {
+      const stock = stockById[String(item.variant_id)];
+      return stock == null ? item : { ...item, available_quantity: stock, stock };
+    });
+    const overStock = stocked.find(
+      (item) =>
+        cartLineExceedsStock(item) ||
+        Boolean(
+          getAddQtyBlockMessage(item, Number(item.quantity) || 0, {
+            cartLine: true,
+          }),
+        ),
     );
     if (overStock) {
       showSuccessToast(
@@ -381,6 +402,8 @@ export default function Cart() {
     const lockedQty = isCartQtyLocked(item);
     const mrp = mrpOf(item);
     const qty = Number(item.quantity) || 0;
+    const stockQty = getCartInventoryQty(item);
+    const overStock = cartLineExceedsStock(item);
     const lineTotal = Number(item.price) * qty;
     const mrpTotal = mrp ? mrp * qty : 0;
     return (
@@ -410,13 +433,15 @@ export default function Cart() {
         </button>
         <div className="cp-line__body">
           <p className="cp-line__name">{item.name}</p>
-          {item.size || item._isOutOfStock ? (
+          {item.size || item._isOutOfStock || overStock ? (
             <p className="cp-line__meta">
               {item.size ? <span>{item.size}</span> : null}
               {item._isOutOfStock ? (
                 <span className="cp-line__oos">
                   {item._isRemoved ? T.notAvailable : T.outOfStock}
                 </span>
+              ) : overStock ? (
+                <span className="cp-line__oos">{T.onlyAvailable(stockQty)}</span>
               ) : null}
             </p>
           ) : null}
@@ -464,21 +489,30 @@ export default function Cart() {
             <button
               type="button"
               aria-label={T.decreaseQty}
-              disabled={adding}
               onClick={() => changeQty(item, "minus")}
             >
               <Minus size={14} aria-hidden />
             </button>
-            <span aria-live="polite">{adding ? "…" : item.quantity}</span>
+            <span aria-live="polite">{item.quantity}</span>
             <button
               type="button"
               aria-label={T.increaseQty}
-              disabled={adding || item._isOutOfStock}
+              disabled={item._isOutOfStock || overStock}
               onClick={() => changeQty(item, "plus")}
             >
               <Plus size={14} aria-hidden />
             </button>
           </div>
+          {overStock && stockQty > 0 ? (
+            <button
+              type="button"
+              className="cp-stockfix"
+              disabled={adding}
+              onClick={() => syncCartQuantity(item, stockQty)}
+            >
+              {T.useAvailable(stockQty)}
+            </button>
+          ) : null}
           {!isPrescribed ? (
             <button
               type="button"
@@ -513,6 +547,7 @@ export default function Cart() {
   const allSelected =
     visible.filter((i) => !i._isOutOfStock).every((i) => selected.includes(i.id)) &&
     visible.some((i) => !i._isOutOfStock);
+  const checkoutBlocked = selectedProducts.some((item) => cartLineExceedsStock(item));
   const busy = refreshing || loading;
   const totalLabel = feeLoading ? "…" : quoteMoney(payable);
 
@@ -635,9 +670,14 @@ export default function Cart() {
                 </div>
               ) : null}
 
-              {removedCount > 0 || outOfStockCount > 0 ? (
+              {removedCount > 0 || outOfStockCount > 0 || overStockCount > 0 ? (
                 <p className="cp-notice" role="status">
-                  {T.unavailableBanner(removedCount, outOfStockCount)}
+                  {[
+                    T.unavailableBanner(removedCount, outOfStockCount),
+                    overStockCount > 0 ? T.overStockBanner : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
                 </p>
               ) : null}
 
@@ -811,7 +851,7 @@ export default function Cart() {
                 <button
                   type="button"
                   className="cp-btn cp-btn--checkout"
-                  disabled={!selectedProducts.length}
+                  disabled={!selectedProducts.length || checkoutBlocked}
                   onClick={goCheckout}
                 >
                   {T.checkout}
@@ -831,7 +871,7 @@ export default function Cart() {
             <button
               type="button"
               className="cp-btn cp-btn--checkout"
-              disabled={!selectedProducts.length}
+              disabled={!selectedProducts.length || checkoutBlocked}
               onClick={goCheckout}
             >
               {T.checkout}

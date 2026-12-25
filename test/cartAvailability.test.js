@@ -7,8 +7,10 @@ vi.mock('../src/services/productService', () => ({
 import { getProductByVariant } from '../src/services/productService';
 import {
   findRemovedVariantIds,
+  inspectCartVariants,
   isCartLineRemoved,
   isVariantListed,
+  readVariantStockQty,
   withoutBlockedCheckoutItems,
 } from '../src/cart/availability';
 import { mapCartProduct } from '../src/cart/mapCart';
@@ -66,6 +68,21 @@ describe('removed cart products', () => {
     expect(kept.map((line) => line.id)).toEqual(['ok']);
   });
 
+  it('reads live stock from the catalog variant, not the cart quantity', () => {
+    const response = {
+      success: true,
+      data: {
+        id: 'p1',
+        variants: [
+          { id: 'v200', quantity: 22, selling_price: '949.00' },
+          { id: 'v100', quantity: 49 },
+        ],
+      },
+    };
+    expect(readVariantStockQty(response, 'v200')).toBe(22);
+    expect(readVariantStockQty(response, 'v100')).toBe(49);
+  });
+
   it('collects variant ids the store no longer lists', async () => {
     getProductByVariant.mockImplementation(async (id) =>
       id === 'gone'
@@ -73,5 +90,17 @@ describe('removed cart products', () => {
         : { success: true, data: { id: 'p1', variants: [{ id, is_active: true }] } },
     );
     await expect(findRemovedVariantIds(['gone', 'live', 'gone'])).resolves.toEqual(['gone']);
+  });
+
+  it('returns stock for listed variants and zero for removed ones', async () => {
+    getProductByVariant.mockImplementation(async (id) =>
+      id === 'gone'
+        ? { success: true, data: { results: [] } }
+        : { success: true, data: { id: 'p1', variants: [{ id, quantity: 22, is_active: true }] } },
+    );
+    await expect(inspectCartVariants(['v200', 'gone'])).resolves.toEqual({
+      removedIds: ['gone'],
+      stockById: { v200: 22, gone: 0 },
+    });
   });
 });

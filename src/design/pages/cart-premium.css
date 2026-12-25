@@ -69,10 +69,13 @@
 .cp-line + .cp-line, .cp-rx + .cp-rx { border-top: 1px solid rgba(216, 204, 180, 0.55); }
 .cp-line.is-oos .cp-line__thumb, .cp-line.is-oos .cp-line__name, .cp-line.is-oos .cp-line__price { opacity: 0.55; }
 .cp-line__thumb {
-  display: grid; place-items: center; width: 64px; height: 64px; padding: 4px; overflow: hidden; cursor: pointer;
+  position: relative; display: grid; place-items: center; width: 64px; height: 64px; padding: 0; overflow: hidden; cursor: pointer;
   border: 1px solid rgba(228, 196, 122, 0.55); border-radius: 14px; background: #fff; color: var(--cp-green);
 }
-.cp-line__thumb img { width: 100%; height: 100%; object-fit: contain; }
+.cp-line__thumb img {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  object-fit: cover; object-position: center;
+}
 .cp-line__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .cp-line__name {
   margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.3; color: var(--cp-ink);
@@ -89,6 +92,12 @@
   border: 0; background: transparent; color: #b91c1c; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
 }
 .cp-remove:disabled { opacity: 0.45; cursor: default; }
+.cp-stockfix {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 0 8px;
+  border: 1px solid rgba(162, 65, 42, 0.28); border-radius: 999px; background: #fff;
+  color: #a2412a; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.cp-stockfix:disabled { opacity: 0.45; cursor: default; }
 .cp-ship { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 12px 14px; border-bottom: 1px solid rgba(201, 165, 90, 0.35); }
 .cp-ship__title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 600; color: var(--cp-ink); }
 .cp-ship__title span {

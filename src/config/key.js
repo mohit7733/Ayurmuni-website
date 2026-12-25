@@ -1,7 +1,5 @@
 import { getApiBaseUrl } from './apiBase';
 
-export { bootstrapDevEnv, syncDevApiBaseFromServer } from './apiBase';
-
 export const BaseUrl = {
   get base_url() {
     return getApiBaseUrl();

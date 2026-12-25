@@ -5,6 +5,7 @@ export const CHECKOUT_COPY = {
   backToCart: 'Back to cart',
   removedOne: 'This product is no longer available. Go back to the cart and remove it before paying.',
   removedMany: 'Some products are no longer available. Go back to the cart and remove them before paying.',
+  overStock: 'Some quantities are higher than available stock. Go back to the cart and update them before paying.',
   notAvailable: 'Not available',
   itemsInOrder: (n) => (n === 1 ? '1 item in order' : `${n} items in order`),
   deliverTo: 'Deliver to',

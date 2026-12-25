@@ -98,6 +98,14 @@ export const isProductOutOfStock = (item) => {
   return stockQty <= 0;
 };
 
+/** Cart quantity is higher than the units the store can sell. */
+export const cartLineExceedsStock = (item) => {
+  const qty = Math.max(0, Number(item?.quantity) || 0);
+  if (qty <= 0) return false;
+  const stock = getCartInventoryQty(item);
+  return stock != null && qty > stock;
+};
+
 export const getAddQtyBlockMessage = (item, nextQty, options = {}) => {
   if (nextQty <= 0) return null;
   // A lower quantity, including removing the line, is always allowed.

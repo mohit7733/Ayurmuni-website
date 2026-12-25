@@ -1,4 +1,5 @@
 import { getProductByVariant } from '../services/productService';
+import { getProductStockQty } from '../product/stock';
 
 const INACTIVE_STATUS = new Set([
   'deleted',
@@ -86,6 +87,58 @@ export const isVariantListed = (response, variantId) => {
   return true;
 };
 
+const catalogVariantNode = (product, variantId) => {
+  const id = String(variantId ?? '').trim();
+  const variants = Array.isArray(product?.variants) ? product.variants : null;
+  if (!variants) return product;
+  return (
+    variants.find(
+      (variant) => String(variant?.id ?? '') === id || String(variant?.variant_id ?? '') === id,
+    ) || null
+  );
+};
+
+/** Stock from a catalog product/variant payload. Cart-line quantity is ignored. */
+export const readVariantStockQty = (response, variantId) => {
+  if (!isVariantListed(response, variantId)) return 0;
+  if (!response || response.aborted || response.timeout || response.success === false) return null;
+  const product = readCatalogProduct(response);
+  if (!product) return null;
+  const node = catalogVariantNode(product, variantId) || product;
+  return getProductStockQty({
+    stock: node?.stock,
+    stock_quantity: node?.stock_quantity,
+    available_quantity: node?.available_quantity,
+    quantity: node?.quantity,
+    in_stock: node?.in_stock,
+    variant: node?.variant,
+  });
+};
+
+/** Removed flags and live stock for cart variants. Network failures leave stock unknown. */
+export const inspectCartVariants = async (variantIds) => {
+  const ids = [...new Set((variantIds || []).map((id) => String(id ?? '').trim()).filter(Boolean))];
+  const removedIds = [];
+  const stockById = {};
+  await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const response = await getProductByVariant(id);
+        if (!isVariantListed(response, id)) {
+          removedIds.push(id);
+          stockById[id] = 0;
+          return;
+        }
+        const stock = readVariantStockQty(response, id);
+        if (stock != null) stockById[id] = stock;
+      } catch {
+        /* keep the cart line; stock stays unknown */
+      }
+    }),
+  );
+  return { removedIds, stockById };
+};
+
 /** Out of stock, removed, or unpublished lines cannot be checked out. */
 export const withoutBlockedCheckoutItems = (items, removedVariantIds = []) => {
   const gone = new Set((removedVariantIds || []).map((id) => String(id)));
@@ -98,17 +151,6 @@ export const withoutBlockedCheckoutItems = (items, removedVariantIds = []) => {
 
 /** Variant ids the catalog no longer sells. Network failures are left alone. */
 export const findRemovedVariantIds = async (variantIds) => {
-  const ids = [...new Set((variantIds || []).map((id) => String(id ?? '').trim()).filter(Boolean))];
-  if (!ids.length) return [];
-  const checks = await Promise.all(
-    ids.map(async (id) => {
-      try {
-        const response = await getProductByVariant(id);
-        return isVariantListed(response, id) ? null : id;
-      } catch {
-        return null;
-      }
-    }),
-  );
-  return checks.filter(Boolean);
+  const { removedIds } = await inspectCartVariants(variantIds);
+  return removedIds;
 };
