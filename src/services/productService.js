@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { normalizeApiList } from '../home/catalog';
 
 const appendQueryParam = (query, key, value) => {
   if (value !== undefined && value !== null && String(value).trim() !== '') {
@@ -99,15 +100,115 @@ export const hasMoreProductPages = (response, resultsLength, pageSize = PRODUCT_
   return resultsLength >= pageSize;
 };
 
+const PUBLIC_CATEGORY_PAGE_SIZE = 50;
+const PUBLIC_CATEGORY_MAX_PAGES = 20;
+const PUBLIC_CATEGORY_DETAIL_BATCH = 6;
+
+const readProductDetail = (response) => {
+  const raw = response?.data ?? response;
+  if (Array.isArray(raw)) return raw[0] || null;
+  if (Array.isArray(raw?.results)) return raw.results[0] || null;
+  return raw && typeof raw === 'object' ? raw : null;
+};
+
+/** Build shop filters from public product details when the categories API needs a login. */
+export const categoriesFromProductDetails = (details, parentId, serviceCategoryId) => {
+  const parent = String(parentId || '').trim();
+  const service = String(serviceCategoryId || '').trim();
+  const seen = new Map();
+
+  for (const item of details || []) {
+    if (!item || typeof item !== 'object') continue;
+    if (service && String(item.service_category_id || '').trim() && String(item.service_category_id) !== service) {
+      continue;
+    }
+
+    if (parent) {
+      if (String(item.product_category_id || '').trim() !== parent) continue;
+      const id = String(item.product_subcategory_id || '').trim();
+      const name = String(item.product_subcategory || item.product_subcategory_name || '').trim();
+      if (!id || !name || seen.has(id)) continue;
+      seen.set(id, {
+        id,
+        name,
+        parent_id: parent,
+        image_url: item.product_subcategory_image_url || '',
+      });
+      continue;
+    }
+
+    const id = String(item.product_category_id || '').trim();
+    const name = String(item.product_category_name || '').trim();
+    if (!id || !name || seen.has(id)) continue;
+    seen.set(id, { id, name });
+  }
+
+  return [...seen.values()];
+};
+
+const listPublicCatalogProducts = async (serviceCategoryId) => {
+  const items = [];
+  for (let page = 1; page <= PUBLIC_CATEGORY_MAX_PAGES; page += 1) {
+    const response = await getProducts({
+      page,
+      page_size: PUBLIC_CATEGORY_PAGE_SIZE,
+      ...(serviceCategoryId ? { service_category_id: serviceCategoryId } : {}),
+    });
+    if (response?.success === false) break;
+    const batch = normalizeApiList(response);
+    items.push(...batch);
+    if (!hasMoreProductPages(response, batch.length, PUBLIC_CATEGORY_PAGE_SIZE)) break;
+  }
+  return items;
+};
+
+const loadPublicProductCategories = async (parentId, serviceCategoryId) => {
+  const products = await listPublicCatalogProducts(serviceCategoryId);
+  const firstVariantByProduct = new Map();
+  for (const product of products) {
+    const variantId = String(product?.variant_id || '').trim();
+    if (!variantId) continue;
+    const productId = String(product?.product_id || variantId).trim();
+    if (!firstVariantByProduct.has(productId)) firstVariantByProduct.set(productId, variantId);
+  }
+
+  const variantIds = [...firstVariantByProduct.values()];
+  const details = [];
+  for (let i = 0; i < variantIds.length; i += PUBLIC_CATEGORY_DETAIL_BATCH) {
+    const chunk = variantIds.slice(i, i + PUBLIC_CATEGORY_DETAIL_BATCH);
+    const rows = await Promise.all(
+      chunk.map(async (variantId) => {
+        try {
+          return readProductDetail(await getProductByVariant(variantId));
+        } catch {
+          return null;
+        }
+      }),
+    );
+    details.push(...rows);
+  }
+
+  return categoriesFromProductDetails(details, parentId, serviceCategoryId);
+};
+
 export const getProductCategories = async (parentId, serviceCategoryId) => {
   const query = new URLSearchParams();
   if (parentId) query.set('id', String(parentId));
   if (serviceCategoryId) query.set('service_category_id', String(serviceCategoryId));
   const qs = query.toString();
-  return apiClient(
+  const response = await apiClient(
     qs ? `customers/product-categories/?${qs}` : 'customers/product-categories/',
     { method: 'GET' },
   );
+  if (response?.success !== false) return response;
+
+  try {
+    const data = await loadPublicProductCategories(parentId, serviceCategoryId);
+    if (data.length) return { success: true, data };
+  } catch {
+    /* keep the original categories failure */
+  }
+  return response;
 };
 
 export const getProductByVariant = async (variantId) =>
