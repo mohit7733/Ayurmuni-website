@@ -15,6 +15,8 @@ const PAGE_LABELS = {
   '/assessment-prakriti': 'Prakriti test',
   '/consult': 'Consult',
   '/consult/doctors': 'Doctors',
+  '/consult/general-consultation': 'General Consultation',
+  '/consult/general': 'General Consultation',
   '/products': 'Products',
   '/medicines': 'Medicines',
   '/packages': 'Packages',

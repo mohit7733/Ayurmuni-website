@@ -7,6 +7,7 @@ export const PAGE_DESCRIPTIONS = {
   '/products': 'Shop Ayurvedic face washes, creams, shampoos and hair oils from trusted brands. Delivered across Delhi NCR.',
   '/medicines': 'Certified Ayurvedic medicines from brands like Baidyanath, Himalaya and Zandu. Delivered across Delhi NCR.',
   '/consult': 'Talk to an Ayurveda doctor on video from anywhere in India. Consultations at ₹999.',
+  '/consult/general-consultation': 'Find Ayurveda doctors for a general consultation and book a video consultation.',
   '/consult/doctors': "See each doctor's qualifications, experience and availability, then book a video consultation.",
   '/assessment-prakriti': 'Find out your Vata, Pitta and Kapha balance in 3–5 minutes.',
   '/packages': 'Care plans with doctor consultations, diet guidance and follow-ups, personalised to you.',

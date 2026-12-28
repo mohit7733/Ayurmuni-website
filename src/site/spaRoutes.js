@@ -37,6 +37,8 @@ export const STATIC_SPA_PATHS = [
   '/share-review',
   '/consult',
   '/consult/doctors',
+  '/consult/general-consultation',
+  '/consult/general',
   '/products',
   '/products/top',
   '/products/category',

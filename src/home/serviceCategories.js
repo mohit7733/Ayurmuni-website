@@ -197,6 +197,7 @@ const WEB_ROUTES = {
   PanchakarmaScreen: '/panchakarma',
   PrakritiProfile: '/prakriti-profile',
   ConsultScreen: '/consult',
+  generalconsultationScreen: '/consult/general-consultation',
 };
 
 export const mapAppScreenToPath = (screen) => WEB_ROUTES[screen] || '/home';
@@ -228,8 +229,9 @@ const ROUTE_ALIASES = {
   panchkarma: 'Panchakarma',
   panchakarmascreen: 'Panchakarma',
   consultscreen: 'consult',
-  generalconsultation: 'ConsultScreen',
-  generalconsultationscreen: 'ConsultScreen',
+  generalconsultation: 'generalconsultationScreen',
+  generalconsultationscreen: 'generalconsultationScreen',
+  generalconsult: 'generalconsultationScreen',
   packagesscreen: 'PackagesScreen',
   prakritiprofile: 'PrakritiProfile',
   careplan: 'PackagesScreen',
@@ -293,6 +295,12 @@ export const resolveBannerNavigation = (bannerItem) => {
     .replace(/[\s_-]+/g, '');
   const screen = ROUTE_ALIASES[key] || routeRaw;
   const id = String(idRaw || '').trim();
+  if (
+    key === 'consult' &&
+    ['general', 'general-consultation'].includes(id.toLowerCase())
+  ) {
+    return { path: '/consult/general-consultation', external: false };
+  }
   const detailPath =
     id && (screen === 'ProductDetails' && isMedicineBanner(bannerItem)
       ? DETAIL_ROUTES.MedicineDetails

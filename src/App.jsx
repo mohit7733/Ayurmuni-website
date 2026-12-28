@@ -65,6 +65,7 @@ const Consult = loadPage(() => import("./pages/Consult"));
 const ConsultHistory = loadPage(() => import("./pages/ConsultHistory"));
 const CategoryDoctor = loadPage(() => import("./pages/CategoryDoctor"));
 const Doctors = loadPage(() => import("./pages/Doctors"));
+const GeneralConsultation = loadPage(() => import("./pages/GeneralConsultation"));
 const DoctorProfile = loadPage(() => import("./pages/DoctorProfile"));
 const DoctorSlot = loadPage(() => import("./pages/DoctorSlot"));
 const ConsultPay = loadPage(() => import("./pages/ConsultPay"));
@@ -450,6 +451,8 @@ export default function App() {
                       element={<CategoryDoctor />}
                     />
                     <Route path="/consult/doctors" element={<Doctors />} />
+                    <Route path="/consult/general-consultation" element={<GeneralConsultation />} />
+                    <Route path="/consult/general" element={<GeneralConsultation />} />
                     <Route
                       path="/consult/doctors/:doctorId"
                       element={<DoctorProfile />}

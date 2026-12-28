@@ -8,6 +8,7 @@ import SuggestedDoctorCard from '../components/SuggestedDoctorCard';
 // import LabHomeBanner from '../components/LabHomeBanner'; // Health Lab disabled per Rohit
 import ProductCard from '../components/ProductCard';
 import ConsultationCard from '../components/consult/ConsultationCard';
+import GeneralConsultationSection from '../components/consult/GeneralConsultationSection';
 import { SectionHead, ViewAllRow } from '../components/ServiceHome';
 import { mapProductCategory, normalizeApiList } from '../home/catalog';
 import { getServiceCategoryId } from '../home/serviceCategories';
@@ -500,6 +501,8 @@ export default function Consult() {
               ) : null}
 
 
+
+              <GeneralConsultationSection search={debounced} />
 
               {products.length > 0 || productsLoading ? (
                 <div className="hm-product-row">

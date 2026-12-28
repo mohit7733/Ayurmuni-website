@@ -46,8 +46,11 @@ describe('inner section banners', () => {
     expect(getServiceCategoryId(categories, 'yoga')).toBe('yoga-id');
   });
 
-  it('opens the consult page from a general consultation banner', () => {
-    expect(resolveBannerNavigation(banners[1])).toEqual({ path: '/consult', external: false });
+  it('opens the general consultation page from a general consultation banner', () => {
+    expect(resolveBannerNavigation(banners[1])).toEqual({
+      path: '/consult/general-consultation',
+      external: false,
+    });
     expect(resolveBannerNavigation(banners[0])).toEqual({ path: '/packages', external: false });
   });
 });

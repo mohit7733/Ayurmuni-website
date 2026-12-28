@@ -10,6 +10,7 @@ export const SECTION_TITLES = {
   recentOrders: 'Recent Orders',
   recentConsultations: 'Recent Consultations',
   consultByConcern: 'Consult by Concern',
+  generalConsultation: 'General Consultation',
   topDoctors: 'Top Doctors',
   shopByCategory: 'Shop by Category',
   shopByConcern: 'Shop by Concern',

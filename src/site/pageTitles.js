@@ -9,6 +9,8 @@ export const PAGE_TITLES = {
   '/medicines': 'Buy Ayurvedic Medicines Online | Ayurmuni',
   '/consult': 'Online Ayurvedic Doctor Consultation | Ayurmuni',
   '/consult/doctors': 'Our Ayurveda Doctors | Ayurmuni',
+  '/consult/general-consultation': 'General Consultation | Ayurmuni',
+  '/consult/general': 'General Consultation | Ayurmuni',
   '/assessment-prakriti': 'Prakriti Test Online | Ayurmuni',
   '/packages': 'Ayurvedic Care Plans & Packages | Ayurmuni',
   '/diet': 'Personalised Ayurvedic Diet Plans | Ayurmuni',

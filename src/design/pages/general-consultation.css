@@ -1,0 +1,40 @@
+.cs-page.dl-page.gc-page {
+  gap: 16px;
+}
+
+.gc-search {
+  width: 100%;
+  max-width: 480px;
+}
+
+.app-shell .gc-page.cs-doctors-page .gc-grid,
+.gc-grid.am-doctor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.gc-grid > li {
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .app-shell .gc-page.cs-doctors-page .gc-grid,
+  .gc-grid.am-doctor-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-shell .gc-page.cs-doctors-page .gc-grid,
+  .gc-grid.am-doctor-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (max-width: 639px) {
+  .gc-search {
+    max-width: none;
+  }
+}

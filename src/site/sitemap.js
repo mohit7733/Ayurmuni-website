@@ -17,6 +17,7 @@ export const SITEMAP_STATIC_PATHS = [
   '/assessment-prakriti',
   '/consult',
   '/consult/doctors',
+  '/consult/general-consultation',
   '/products',
   '/medicines',
   '/packages',
