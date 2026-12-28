@@ -5,6 +5,7 @@ import {
   normalizeYogaSessionList,
 } from './catalog';
 import { normalizeDietPlanList } from '../diet/utils';
+import { isProductOutOfStock } from '../product/stock';
 
 const flights = new Map();
 
@@ -60,7 +61,8 @@ export const loadCatalogFallback = async (kind, categories, diseaseIds, api) => 
   attempts.push(serviceCategoryId ? { service_category_id: serviceCategoryId } : {});
   for (const attempt of attempts) {
     try {
-      const list = await fetchHomeProducts(api, attempt);
+      const items = await fetchHomeProducts(api, attempt);
+      const list = kind === 'products' ? items.filter((item) => !isProductOutOfStock(item)) : items;
       if (list.length > 0) return list;
     } catch {
       // try the next attempt
@@ -82,7 +84,9 @@ export const loadSuggestedCatalogWhenReady = async (kind, diseaseIds, categories
           ? await api.getSuggestedMedicines({ health_disease_id: firstId })
           : await api.getSuggestedProducts({ health_disease_id: firstId }),
       );
-      if (suggested.length > 0) return suggested;
+      const available =
+        kind === 'products' ? suggested.filter((item) => !isProductOutOfStock(item)) : suggested;
+      if (available.length > 0) return available;
     } catch {
       // suggested endpoint failed — browse fallback below
     }

@@ -9,7 +9,7 @@ import {
 } from '../src/home/homeLoaders.js';
 
 const doctor = (id, name) => ({ id, full_name: name });
-const product = (id, name) => ({ id, name, variant_id: `v-${id}` });
+const product = (id, name) => ({ id, name, variant_id: `v-${id}`, quantity: 5, out_of_stock: false });
 
 afterEach(() => {
   resetHomeRequestMemo();
@@ -142,6 +142,29 @@ describe('product catalog', () => {
     );
     expect(calls).toEqual(['d1']);
     expect(list).toHaveLength(1);
+  });
+
+  it('hides out-of-stock products and falls back when suggestions are unavailable', async () => {
+    const soldOut = { ...product('sold', 'Sold out'), quantity: 0, out_of_stock: true };
+    const available = product('ok', 'Available');
+    const api = {
+      getSuggestedProducts: vi.fn(async () => ({ data: [soldOut] })),
+      getHomeProducts: vi.fn(async (params) => ({
+        data: params.health_disease_id ? [soldOut] : [available, soldOut],
+      })),
+      getServiceCategoryId: () => 'cat-1',
+    };
+
+    const personalized = await loadSuggestedCatalogWhenReady('products', ['d1'], Promise.resolve([]), api);
+    expect(personalized.map((item) => item.id)).toEqual(['ok']);
+    expect(api.getHomeProducts).toHaveBeenCalledTimes(2);
+
+    const guest = await loadSuggestedCatalogWhenReady('products', null, Promise.resolve([]), api);
+    expect(guest.map((item) => item.id)).toEqual(['ok']);
+
+    api.getSuggestedProducts.mockResolvedValue({ data: [soldOut, available] });
+    const suggested = await loadSuggestedCatalogWhenReady('products', ['d1'], Promise.resolve([]), api);
+    expect(suggested.map((item) => item.id)).toEqual(['ok']);
   });
 
   it('shares one request when two rails ask for the same product query', async () => {
