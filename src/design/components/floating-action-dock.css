@@ -24,6 +24,11 @@
 .am-float-dock .ad-launch {
   left: max(var(--am-gutter), env(safe-area-inset-left));
   right: auto;
+  align-items: flex-start;
+}
+
+.am-float-dock .ad-launch .ad-pop {
+  transform-origin: bottom left;
 }
 
 .am-float-dock .ci-launch {
@@ -44,6 +49,12 @@
   justify-content: flex-start;
 }
 
+.am-float-dock .ad-launch__btn {
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding-right: 16px;
+}
+
 .am-float-dock .ad-launch__btn svg,
 .am-float-dock .ci-launch__btn svg {
   width: 18px;
@@ -61,6 +72,10 @@
   letter-spacing: 0.01em;
   line-height: 1.2;
   white-space: nowrap;
+}
+
+.am-float-dock .ad-launch__label {
+  flex: none;
 }
 
 .am-float-dock .ci-launch.is-mobile-hidden {

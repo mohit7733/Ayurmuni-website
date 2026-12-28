@@ -124,7 +124,7 @@ export default function AppDownloadLauncher() {
       >
         <Download size={22} aria-hidden />
         <span className="ad-launch__label" aria-hidden>
-          Download app
+          Download App
         </span>
       </button>
     </div>

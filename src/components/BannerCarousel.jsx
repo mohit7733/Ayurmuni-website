@@ -62,12 +62,11 @@ export default function BannerCarousel({
   const [sidesReady, setSidesReady] = useState(false);
   const [hoverPaused, setHoverPaused] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
-  const [ratio, setRatio] = useState(null);
+  const [imageRatios, setImageRatios] = useState({});
   const [reduced] = useState(prefersReducedMotion);
   const [hoverPointer, setHoverPointer] = useState(canHoverPointer);
   const [hoverPauseOk, setHoverPauseOk] = useState(canHoverPause);
   const touchX = useRef(null);
-  const ratios = useRef({});
   const hoverTimer = useRef(null);
   const movingUntil = useRef(0);
   const pointerX = useRef(0);
@@ -188,31 +187,6 @@ export default function BannerCarousel({
     };
   }, [count, frameKey, items]);
 
-  useEffect(() => {
-    if (!isInnerBanner || !items?.length) return;
-    const slide = items[Math.min(active, items.length - 1)];
-    const w = Number(slide?.imageWidth);
-    const h = Number(slide?.imageHeight);
-    if (w > 0 && h > 0) {
-      const next = Math.round((w / h) * 100) / 100;
-      setRatio((prev) => (prev === next ? prev : next));
-      return;
-    }
-    const fromMeta = items
-      .map((item) => {
-        const iw = Number(item?.imageWidth);
-        const ih = Number(item?.imageHeight);
-        return iw > 0 && ih > 0 ? iw / ih : null;
-      })
-      .filter((value) => value != null);
-    if (!fromMeta.length) return;
-    const sorted = [...fromMeta].sort((a, b) => a - b);
-    const mid = sorted.length >> 1;
-    const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-    const next = Math.round(median * 100) / 100;
-    setRatio((prev) => (prev === next ? prev : next));
-  }, [isInnerBanner, items, active]);
-
   const waiting = loading || (count > 0 && !frameReady);
   if (!count && !waiting) return null;
   if (waiting) {
@@ -270,22 +244,18 @@ export default function BannerCarousel({
         ]
       : items.map((item, i) => ({ item, i, d: offsetOf(i), key: item.id || item.image || i }));
 
-  // One card ratio for every slide: the median of all loaded banner ratios (images then cover it),
-  // so mixed-ratio banners never letterbox and the carousel height never jumps between slides.
-  // Clamp so ultra-wide assets don't flatten the stage into a thin strip.
-  const onImageLoad = (event) => {
-    const img = event.currentTarget;
+  // Size each card to the natural proportions of its own image.
+  const recordImageRatio = (img, source) => {
+    if (!img || !source) return;
     const { naturalWidth: w, naturalHeight: h } = img;
     if (!w || !h) return;
-    ratios.current[img.currentSrc || img.src] = w / h;
-    const list = Object.values(ratios.current).sort((a, b) => a - b);
-    const mid = list.length >> 1;
-    const median = list.length % 2 ? list[mid] : (list[mid - 1] + list[mid]) / 2;
-    const next = Math.round(
-      (isInnerBanner ? median : Math.min(2.35, Math.max(1.9, median))) * 100,
-    ) / 100;
-    if (next !== ratio) setRatio(next);
+    const next = w / h;
+    setImageRatios((prev) => (prev[source] === next ? prev : { ...prev, [source]: next }));
   };
+  const activeItem = items?.[active];
+  const ratio =
+    (activeItem && typeof activeItem.render !== 'function' && imageRatios[activeItem.image]) ||
+    null;
 
   const cancelHoverIntent = () => {
     clearTimeout(hoverTimer.current);
@@ -379,7 +349,12 @@ export default function BannerCarousel({
             <div
               key={key}
               className={cx('am-banner__slide', coded && 'am-banner__slide--coded', pos)}
-              style={{ '--am-banner-offset': Math.max(-2, Math.min(2, d)) }}
+              style={{
+                '--am-banner-offset': Math.max(-2, Math.min(2, d)),
+                ...(!coded && imageRatios[item.image]
+                  ? { aspectRatio: String(imageRatios[item.image]) }
+                  : null),
+              }}
               role="group"
               aria-roledescription="slide"
               aria-label={label}
@@ -403,18 +378,6 @@ export default function BannerCarousel({
                 >
                   {on || sidesReady ? (
                     <>
-                      {isInnerBanner ? (
-                        <img
-                          className="am-banner__blur-fill"
-                          src={item.image}
-                          alt=""
-                          aria-hidden
-                          width={item.imageWidth || 1000}
-                          height={item.imageHeight || 400}
-                          decoding="async"
-                          loading={on ? 'eager' : 'lazy'}
-                        />
-                      ) : null}
                       <img
                       src={item.image}
                       alt=""
@@ -423,11 +386,14 @@ export default function BannerCarousel({
                       decoding={on ? 'auto' : 'async'}
                       loading={on ? 'eager' : 'lazy'}
                       fetchPriority={on ? 'high' : 'low'}
-                      ref={on ? (node) => {
-                        if (node?.complete && node.naturalWidth > 0) setSidesReady(true);
-                      } : undefined}
+                      ref={(node) => {
+                        if (node?.complete && node.naturalWidth > 0) {
+                          recordImageRatio(node, item.image);
+                          if (on) setSidesReady(true);
+                        }
+                      }}
                       onLoad={(event) => {
-                        onImageLoad(event);
+                        recordImageRatio(event.currentTarget, item.image);
                         if (on) setSidesReady(true);
                       }}
                       onError={(event) => {

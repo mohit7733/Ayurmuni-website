@@ -2195,7 +2195,7 @@
 .inner-banners .am-banner__stage {
   position: relative;
   width: var(--am-banner-w);
-  height: var(--inner-banner-h);
+  height: auto;
   max-width: 100%;
   margin-inline: auto;
   perspective: 1400px;
@@ -2203,16 +2203,16 @@
   pointer-events: none;
 }
 .inner-banners .am-banner__slide {
-  aspect-ratio: auto;
-  height: 94%;
-  top: 3%;
+  aspect-ratio: var(--am-banner-ratio);
+  height: auto;
+  top: 0;
   border-radius: var(--am-banner-radius);
   cursor: pointer;
 }
 .inner-banners .am-banner__slide.is-on {
   position: relative;
-  height: 94%;
-  top: 3%;
+  height: auto;
+  top: 0;
   -webkit-box-reflect: unset;
   cursor: default;
 }
@@ -2228,43 +2228,20 @@
   height: 100%;
   overflow: hidden;
 }
-.inner-banners .am-banner__blur-fill {
-  position: absolute;
-  inset: -12%;
-  z-index: 0;
-  width: 124%;
-  height: 124%;
-  max-width: none;
-  object-fit: cover;
-  object-position: center;
-  filter: blur(20px) saturate(1.12);
-  opacity: 0.62;
-  pointer-events: none;
-}
-.inner-banners .am-banner__hit img:not(.am-banner__blur-fill) {
+.inner-banners .am-banner__hit img {
   position: relative;
   z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
   max-width: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center center;
-  transform: scale(var(--am-banner-zoom, 1));
-  filter: blur(var(--am-banner-blur, 0px)) saturate(var(--am-banner-sat, 1));
-}
-.inner-banners .am-banner__slide.is-on .am-banner__hit img:not(.am-banner__blur-fill) {
-  --am-banner-zoom: 1;
-  --am-banner-blur: 0px;
-  filter: drop-shadow(0 6px 14px rgba(19, 35, 30, 0.1));
-}
-.inner-banners .am-banner__slide:not(.is-on) .am-banner__hit img:not(.am-banner__blur-fill) {
-  --am-banner-zoom: 1.03;
-  --am-banner-blur: 1.5px;
-  --am-banner-sat: 0.92;
+  transform: none;
+  filter: none;
 }
 .inner-banners .am-banner__nav {
-  top: calc(var(--inner-banner-h) / 2);
+  top: calc((100% - var(--inner-banner-controls)) / 2);
   width: 34px;
   height: 34px;
   border-color: rgba(255, 253, 247, 0.85);
@@ -2440,31 +2417,12 @@
   width: 100%;
   height: 100%;
   max-width: none;
-  /* Every card shares one ratio (median of the banners); images fill it edge-to-edge. */
-  object-fit: cover;
+  /* Show the complete image in its natural proportions. */
+  object-fit: contain;
   object-position: center;
-}
-
-/* Side slides: minor blur so the centre banner holds focus (image only; the card edge stays crisp). */
-.am-banner__hit img {
-  --am-banner-blur: 0px;
-  filter: blur(var(--am-banner-blur)) saturate(var(--am-banner-sat, 1));
-  transform: scale(var(--am-banner-zoom, 1)); /* hides the blur's soft edge inside the card */
-  transition:
-    filter 400ms var(--am-banner-ease),
-    transform 400ms var(--am-banner-ease);
-}
-.am-banner__slide:not(.is-on) .am-banner__hit img {
-  --am-banner-blur: 2px;
-  --am-banner-sat: 0.9;
-  --am-banner-zoom: 1.03;
-}
-.am-banner__slide.is-prev:hover .am-banner__hit img,
-.am-banner__slide.is-next:hover .am-banner__hit img { --am-banner-blur: 1px; }
-/* Promote only while the carousel is in motion or being hovered, not permanently. */
-.am-banner:hover .am-banner__slide:not(.is-off) .am-banner__hit img { will-change: filter; }
-@media (max-width: 639px) {
-  .am-banner__slide:not(.is-on) .am-banner__hit img { --am-banner-blur: 1.5px; }
+  filter: none;
+  transform: none;
+  image-rendering: auto;
 }
 
 /* Stage doesn't steal taps meant for arrows (3D slides can inflate hit boxes on iPad). */
