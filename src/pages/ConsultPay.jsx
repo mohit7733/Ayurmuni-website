@@ -949,7 +949,7 @@ export default function ConsultPay() {
                   </span>
                 </div>
               ) : (
-                <button type="button" className="cp-banner" onClick={() => setPlanSheetOpen(true)}>
+                <div className="cp-banner cp-banner--offer">
                   <Star size={16} aria-hidden="true" />
                   <span className="cp-banner__copy">
                     <strong>
@@ -961,8 +961,16 @@ export default function ConsultPay() {
                         : "Consultations in your plans are used up"}
                     </small>
                   </span>
-                  <strong>{usablePlans.length > 0 ? "Use plan" : "View"}</strong>
-                </button>
+                  <Button
+                    variant={usablePlans.length > 0 ? "primary" : "secondary"}
+                    className="cp-banner__cta"
+                    disabled={paying}
+                    aria-haspopup="dialog"
+                    onClick={() => setPlanSheetOpen(true)}
+                  >
+                    {usablePlans.length > 0 ? "Use Plan" : "View"}
+                  </Button>
+                </div>
               )
             ) : null}
 

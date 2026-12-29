@@ -119,8 +119,26 @@
   font: inherit;
   color: inherit;
 }
-button.cp-banner {
-  cursor: pointer;
+.cp-banner--offer {
+  gap: 12px;
+  padding: 12px 14px;
+  border-color: color-mix(in srgb, var(--am-primary, #105343) 35%, var(--am-line, #e4ebe7));
+  background: color-mix(in srgb, var(--am-primary, #105343) 6%, #fff);
+}
+.cp-banner > svg {
+  flex: none;
+}
+.cp-banner .cp-banner__cta {
+  flex: none;
+  white-space: nowrap;
+}
+.cp-banner .cp-banner__cta.am-btn--primary {
+  outline: 1px solid var(--am-primary-hover, #0b4a3c);
+  outline-offset: 0;
+}
+.cp-banner .cp-banner__cta.am-btn:focus-visible {
+  outline: 2px solid var(--am-primary, #105343);
+  outline-offset: 3px;
 }
 .cp-banner--on {
   border-color: var(--dx-green);
@@ -143,6 +161,10 @@ button.cp-banner {
 @media (max-width: 480px) {
   .cp-banner {
     padding: 8px 10px;
+  }
+  .cp-banner--offer {
+    gap: 10px;
+    padding: 10px 12px;
   }
   .cp-banner__actions {
     flex-direction: column;
