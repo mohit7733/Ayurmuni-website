@@ -3,13 +3,13 @@
 // checkout.amount); nothing here recomputes GST or fees on the client.
 import { formatExactRupee } from '../home/catalog';
 import { buildPackageVerifyPayload } from '../services/packageService';
-import { resolveCashfreeMode } from './cashfree';
+import { isCashfreePaymentId, resolveCashfreeMode } from './cashfree';
 
-const WEB_PACKAGE_GATEWAYS = ['cashfree'];
+const WEB_PACKAGE_GATEWAYS = ['cashfree', 'razorpay'];
 
 const str = (value) => (value == null ? '' : String(value).trim());
 
-/** Autopay (recurring) plans — web still checks out via Cashfree. */
+/** Autopay (recurring) plans are Razorpay subscriptions on the backend. */
 export const isAutopayPackage = (item) => {
   const mode = str(item?.billingMode ?? item?.billing_mode).toLowerCase();
   const type = str(item?.purchaseType ?? item?.purchase_type).toLowerCase();
@@ -17,24 +17,24 @@ export const isAutopayPackage = (item) => {
   return Boolean(mode) && mode !== 'one_time' && mode !== 'onetime' && mode !== 'one-time';
 };
 
-/** Gateways the package sheet may offer — Cashfree only on web. */
+/** Gateways the package sheet may offer: autopay is Razorpay only; never ICICI on the web. */
 export const packageGatewayChoices = (item, enabled = WEB_PACKAGE_GATEWAYS) => {
+  if (isAutopayPackage(item)) return ['razorpay'];
   const list = (Array.isArray(enabled) ? enabled : []).filter((id) => WEB_PACKAGE_GATEWAYS.includes(id));
   return list.length ? list : ['cashfree'];
 };
 
-/** Gateway to send for this package (always Cashfree on web). */
+/** Gateway to send for this package (autopay forces razorpay; default cashfree). */
 export const resolvePackageGateway = (item, selected, enabled) => {
   const choices = packageGatewayChoices(item, enabled);
   const wanted = str(selected).toLowerCase();
   if (choices.includes(wanted)) return wanted;
-  return 'cashfree';
+  return choices.includes('cashfree') ? 'cashfree' : choices[0];
 };
 
-/** POST packages/purchase/ body. */
-export const buildPackagePurchasePayload = ({ packageId, patientId, gateway, item } = {}) => ({
+/** POST packages/purchase/ body. Like the app, the purchase is not tied to one patient. */
+export const buildPackagePurchasePayload = ({ packageId, gateway, item } = {}) => ({
   package_id: str(packageId ?? item?.id),
-  ...(str(patientId) ? { patient_id: str(patientId) } : {}),
   payment_gateway: resolvePackageGateway(item, gateway),
 });
 
@@ -106,7 +106,7 @@ export const parsePackagePurchase = (response, requestedGateway) => {
     gatewayOrderId,
     sessionId: str(checkout.payment_session_id),
     mode: resolveCashfreeMode(response),
-    razorpayKey: str(data.razorpay_key),
+    razorpayKey: str(data.razorpay_key || checkout.razorpay_key),
     subscriptionId,
     amount,
     amountPaise: toPaise(amount),
@@ -137,7 +137,7 @@ export const parsePackagePurchase = (response, requestedGateway) => {
  * POST packages/verify-payment/ body.
  * Razorpay: the app's field names (purchase_id, razorpay_order_id, razorpay_payment_id,
  * razorpay_signature [+ razorpay_subscription_id]). Cashfree: purchase_id + gateway_order_id
- * (+ gateway_payment_id when Cashfree reported it) - field names unconfirmed by the backend.
+ * (+ gateway_payment_id when Cashfree reported its numeric cf_payment_id).
  */
 export const buildPackageGatewayVerifyPayload = (parsed, response = {}) => {
   if (parsed?.gateway === 'razorpay') {
@@ -153,7 +153,22 @@ export const buildPackageGatewayVerifyPayload = (parsed, response = {}) => {
   return {
     purchase_id: str(parsed?.purchaseId),
     payment_gateway: 'cashfree',
-    gateway_order_id: str(response?.gateway_order_id) || str(parsed?.gatewayOrderId),
-    ...(paymentId ? { gateway_payment_id: paymentId } : {}),
+    gateway_order_id: str(parsed?.gatewayOrderId) || str(response?.gateway_order_id),
+    ...(isCashfreePaymentId(paymentId) ? { gateway_payment_id: paymentId, gateway_signature: paymentId } : {}),
   };
+};
+
+const PACKAGE_PAID = new Set(['active', 'paid', 'success', 'successful', 'completed', 'captured']);
+
+/**
+ * True once verify-payment activated the package. A pending charge also comes back
+ * success:true ("Payment pending confirmation."), so the purchase status decides.
+ */
+export const isPackageActivated = (verify) => {
+  if (!verify || typeof verify !== 'object') return false;
+  if (verify.success === false || verify.success === 'false' || verify.success === 0) return false;
+  const status = str(verify?.data?.status || verify?.data?.purchase?.status).toLowerCase();
+  if (status) return PACKAGE_PAID.has(status);
+  if (str(verify.message).toLowerCase().includes('pending')) return false;
+  return verify.success === true || verify.success === 'true' || verify.success === 1;
 };

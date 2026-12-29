@@ -54,6 +54,7 @@ import {
 } from "../consult/consultPayment";
 import { hasGatewayOrder, toApiPaymentGateway } from "../payment/gateways";
 import { openRazorpayCheckout, toRazorpayPaise } from "../payment/razorpayCheckout";
+import { preloadRazorpay } from "../payment/razorpay";
 import {
   createConsultationPayment,
   getConsultationFeeQuote,
@@ -73,7 +74,6 @@ import {
   clearCashfreePending,
   extractCashfreeCheckout,
   goToCashfreePaymentReturn,
-  isCashfreePaymentVerified,
   openCashfreeCheckout,
   preloadCashfree,
   saveCashfreePending,
@@ -350,6 +350,10 @@ export default function ConsultPay() {
     preloadCashfree();
   }, []);
 
+  useEffect(() => {
+    if (gateway === "razorpay") preloadRazorpay();
+  }, [gateway]);
+
   const openBookedVisit = async () => {
     const knownId = readPending(slot.id)?.appointment_id || "";
     clearPending(slot.id);
@@ -458,7 +462,7 @@ export default function ConsultPay() {
           );
           return;
         }
-        if (!hasGatewayOrder(paymentResponse?.data)) {
+        if (!(planPayable > 0) || !hasGatewayOrder(pickConsultPaymentData(paymentResponse))) {
           finish(
             paymentResponse,
             paymentResponse?.message || "Appointment confirmed with your plan",
@@ -467,7 +471,9 @@ export default function ConsultPay() {
         }
       } else {
         // Retry only a pending order created for the SAME gateway, otherwise book fresh.
+        // A full coupon confirms on book-slot, so never resume an older unpaid order.
         const canRetry =
+          !couponIsFree &&
           Boolean(pending?.appointment_id) &&
           (!pending.gateway || pending.gateway === apiGateway);
         if (canRetry) {
@@ -515,14 +521,14 @@ export default function ConsultPay() {
             : isPaymentAlreadyExists(paymentResponse)
               ? readAppointmentId(existing) || pending?.appointment_id
               : "";
-          if (isPaymentAlreadyExists(paymentResponse) && existing?.payment_session_id) {
+          if (!couponIsFree && isPaymentAlreadyExists(paymentResponse) && existing?.payment_session_id) {
             paymentResponse = {
               success: true,
               status: 200,
               message: paymentResponse.message,
               data: existing,
             };
-          } else if (duplicateAppointmentId) {
+          } else if (!couponIsFree && duplicateAppointmentId) {
             try {
               const retryResponse = await retryConsultationPayment(
                 duplicateAppointmentId,
@@ -688,14 +694,8 @@ export default function ConsultPay() {
         sessionId: checkout.sessionId,
         mode: checkout.mode,
         paymentId: checkout.paymentId,
-        settledCheck: async () => {
-          const probe = buildCashfreeVerifyPayload(checkout, {});
-          if (!probe.payment_id || !probe.gateway_order_id) return false;
-          const reply = await verifyConsultationPayment(probe);
-          return isConsultationPaymentSettled(reply) || isCashfreePaymentVerified(reply);
-        },
       });
-      if (cfResult?.settled || cfResult?.redirect) {
+      if (cfResult?.redirect) {
         goToCashfreePaymentReturn();
         return;
       }

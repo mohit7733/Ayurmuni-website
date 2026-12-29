@@ -200,8 +200,7 @@ export const verifyConsultationPayment = async (data) => {
   if (paymentRef) body.gateway_payment_id = paymentRef;
   if (signature) body.gateway_signature = signature;
   const gateway = String(data?.payment_gateway ?? '').trim();
-  if (gateway) body.payment_gateway = gateway;
-  if (gateway === 'cashfree' && paymentRef) body.cf_payment_id = paymentRef;
+  if (gateway && gateway !== 'cashfree') body.payment_gateway = gateway;
   return apiClient('payments/customer/consultation/payment/verify-payment/', {
     method: 'POST',
     body: JSON.stringify(body),

@@ -1,5 +1,3 @@
-// ON HOLD. Product checkout and consultation pay use Cashfree (src/payment/cashfree.js).
-// Kept so Razorpay can be switched back without rebuilding the loader.
 // Razorpay helpers: on-demand script loading (cached, timeout, retry) and
 // tolerant extraction of key / order id from backend order responses.
 
@@ -79,10 +77,10 @@ export const pickPaymentData = (orderResponse) => {
     (data.order?.payment && typeof data.order.payment === 'object' && data.order.payment) ||
     {};
 
+  // The nested order is not spread here: it would overwrite amount / payment_id / gateway_order_id.
   return {
     ...orderResponse,
     ...data,
-    ...(data.order && typeof data.order === 'object' ? data.order : {}),
     ...nestedPayment,
   };
 };
@@ -93,12 +91,14 @@ export const pickRazorpayOrderId = (paymentData) => {
     paymentData?.razorpay_order_id,
     paymentData?.razorpayOrderId,
     paymentData?.rzp_order_id,
+    paymentData?.checkout?.razorpay_order_id,
   ];
   for (const value of candidates) {
     const id = String(value ?? '').trim();
     if (id) return id;
   }
-  return '';
+  const gatewayOrderId = String(paymentData?.gateway_order_id ?? '').trim();
+  return /^order_/i.test(gatewayOrderId) ? gatewayOrderId : '';
 };
 
 export const pickRazorpayKey = (paymentData) =>

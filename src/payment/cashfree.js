@@ -1,5 +1,7 @@
-// Cashfree PG (JS SDK v3). Razorpay checkout is on hold; this is the live gateway.
+// Cashfree PG (JS SDK v3).
 // https://www.cashfree.com/docs/payments/online/web/redirect
+
+import { CASHFREE_RETURN_MESSAGE } from './cashfreeReturnRelay';
 
 const SRC = 'https://sdk.cashfree.com/js/v3/cashfree.js';
 const pendingByMode = new Map();
@@ -214,7 +216,7 @@ export const isCashfreeVerifyPending = (response) => {
   return statuses.some((value) => /^(pending|created|initiated|active|processing)$/i.test(value));
 };
 
-export const verifyCashfreeUntilSettled = async (verifyFn, payload, { attempts = 8, waitMs = 1500 } = {}) => {
+export const verifyCashfreeUntilSettled = async (verifyFn, payload, { attempts = 4, waitMs = 1200 } = {}) => {
   let last = null;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     last = await verifyFn(payload);
@@ -242,6 +244,9 @@ const asText = (value) => {
   if (typeof value === 'string' || typeof value === 'number') return String(value).trim();
   return '';
 };
+
+/** Cashfree cf_payment_id is a long numeric id. */
+export const isCashfreePaymentId = (value) => /^\d{8,}$/.test(asText(value));
 
 const normKey = (key) => String(key || '').toLowerCase().replace(/[_-]/g, '');
 
@@ -313,7 +318,8 @@ export const harvestCashfreeGateway = (root, internalPaymentId = '') => {
         rank < bestPaymentRank &&
         text !== internal &&
         !looksLikeSession(text) &&
-        text !== found.gateway_order_id
+        text !== found.gateway_order_id &&
+        isCashfreePaymentId(text)
       ) {
         bestPaymentRank = rank;
         found.gateway_payment_id = text;
@@ -343,7 +349,9 @@ const mergeGateway = (internalPaymentId, ...parts) => {
   const take = (next) => {
     if (!next) return;
     if (!merged.gateway_order_id && next.gateway_order_id) merged.gateway_order_id = asText(next.gateway_order_id);
-    if (!merged.gateway_payment_id && next.gateway_payment_id) merged.gateway_payment_id = asText(next.gateway_payment_id);
+    if (!merged.gateway_payment_id && isCashfreePaymentId(next.gateway_payment_id)) {
+      merged.gateway_payment_id = asText(next.gateway_payment_id);
+    }
     if (!merged.gateway_signature && next.gateway_signature) merged.gateway_signature = asText(next.gateway_signature);
   };
   parts.forEach((part) => {
@@ -355,8 +363,9 @@ const mergeGateway = (internalPaymentId, ...parts) => {
 };
 
 /**
- * Body for POST .../verify-payment/
- * { payment_id, gateway_order_id, gateway_payment_id, gateway_signature, payment_gateway }
+ * Body for POST .../verify-payment/, same as the app.
+ * gateway_payment_id is sent only when it is the numeric cf_payment_id; the server
+ * confirms the charge with Cashfree from payment_id + gateway_order_id.
  */
 export const buildCashfreeVerifyPayload = (checkout, result) => {
   const internalPaymentId = asText(checkout?.paymentId);
@@ -373,11 +382,11 @@ export const buildCashfreeVerifyPayload = (checkout, result) => {
       gateway_signature: checkout?.signature,
     },
   );
+  const cfPaymentId = isCashfreePaymentId(gateway.gateway_payment_id) ? gateway.gateway_payment_id : '';
   return {
     payment_id: internalPaymentId,
-    gateway_order_id: gateway.gateway_order_id,
-    gateway_payment_id: gateway.gateway_payment_id,
-    gateway_signature: gateway.gateway_signature,
+    gateway_order_id: asText(checkout?.orderId) || gateway.gateway_order_id,
+    ...(cfPaymentId ? { gateway_payment_id: cfPaymentId, gateway_signature: cfPaymentId } : {}),
     payment_gateway: 'cashfree',
   };
 };
@@ -411,7 +420,7 @@ export const enrichCashfreeVerifyPayload = async (payload, loaders = []) => {
           ...payload,
           gateway_order_id: asText(payload?.gateway_order_id) || found.gateway_order_id,
           gateway_payment_id: found.gateway_payment_id,
-          gateway_signature: asText(payload?.gateway_signature) || found.gateway_signature,
+          gateway_signature: found.gateway_payment_id,
         };
       } catch {
         /* webhook may not have landed yet */
@@ -456,12 +465,6 @@ const isCashfreeOrigin = (origin) => {
   }
 };
 
-// Poll backend verify early — Cashfree's thankyou/process page often never posts back
-// after UPI / netbanking / 3DS redirects, so waiting on the modal promise alone leaves a blank screen.
-const WATCH_FIRST_MS = 2000;
-const WATCH_EVERY_MS = 2500;
-const WATCH_MAX_MS = 15 * 60 * 1000;
-
 /**
  * Cashfree rejects localhost / loopback return URLs. Deployed origins get /payment/return so
  * redirect-based methods leave their blank thankyou page and land on our verify screen.
@@ -482,16 +485,11 @@ export const goToCashfreePaymentReturn = () => {
 /**
  * Opens hosted checkout in a modal. Resolves with { error, redirect, paymentDetails, gateway }.
  *
- * settledCheck (optional): async () => boolean. Cashfree's hosted "thankyou/process" page can
- * stay blank inside the modal after a redirect-based payment (net banking, 3DS, wallets) and
- * never post the result back, so the checkout promise never resolves. While the modal is open
- * we poll settledCheck; once it reports the payment as captured we resolve
- * { settled: true, redirect: true } so the caller can leave the stuck modal.
- *
- * When possible we also pass returnUrl → /payment/return so full-page Cashfree redirects
- * come back to us instead of staying on thankyou/process.
+ * Nothing is verified while the customer is still paying. This resolves only once Cashfree
+ * reports the payment finished, the customer closes checkout, or Cashfree sends the customer
+ * to /payment/return.
  */
-export const openCashfreeCheckout = async ({ sessionId, mode, paymentId, meta, settledCheck } = {}) => {
+export const openCashfreeCheckout = async ({ sessionId, mode, paymentId, meta } = {}) => {
   try {
     const { trackMetaAddPaymentInfo, trackMetaInitiateCheckout } = await import(
       '../services/metaPixel'
@@ -513,7 +511,15 @@ export const openCashfreeCheckout = async ({ sessionId, mode, paymentId, meta, s
   }
   const captured = { gateway_order_id: '', gateway_payment_id: '', gateway_signature: '' };
   const messages = [];
+  let finishReturn = () => {};
+  const returnPromise = new Promise((resolve) => {
+    finishReturn = resolve;
+  });
   const onMessage = (event) => {
+    if (event.data?.type === CASHFREE_RETURN_MESSAGE) {
+      if (event.origin === window.location.origin) finishReturn(String(event.data.search || ''));
+      return;
+    }
     const next = harvestCashfreeGateway(event.data, paymentId);
     let status = '';
     try {
@@ -545,35 +551,12 @@ export const openCashfreeCheckout = async ({ sessionId, mode, paymentId, meta, s
     if (returnUrl) checkoutOptions.returnUrl = returnUrl;
     const checkoutPromise = cashfree.checkout(checkoutOptions).then((value) => ({ value }));
     checkoutPromise.catch(() => {});
-    let watchTimer = 0;
-    let watching = typeof settledCheck === 'function';
-    const watchPromise = watching
-      ? new Promise((resolve) => {
-          const startedAt = Date.now();
-          const tick = async () => {
-            if (!watching || Date.now() - startedAt > WATCH_MAX_MS) return;
-            try {
-              if (await settledCheck()) {
-                resolve({ settled: true });
-                return;
-              }
-            } catch {
-              /* verify can fail while the payment is still pending */
-            }
-            if (watching) watchTimer = setTimeout(tick, WATCH_EVERY_MS);
-          };
-          watchTimer = setTimeout(tick, WATCH_FIRST_MS);
-        })
-      : new Promise(() => {});
-    let first;
-    try {
-      first = await Promise.race([checkoutPromise, watchPromise]);
-    } finally {
-      watching = false;
-      clearTimeout(watchTimer);
-    }
-    if (first?.settled) {
-      const gateway = mergeGateway(paymentId, captured, ...messages);
+    const first = await Promise.race([
+      checkoutPromise,
+      returnPromise.then((search) => ({ returned: true, search })),
+    ]);
+    if (first?.returned) {
+      const gateway = mergeGateway(paymentId, captured, first.search, ...messages);
       const pending = readCashfreePending();
       if (pending) {
         saveCashfreePending({
@@ -584,7 +567,7 @@ export const openCashfreeCheckout = async ({ sessionId, mode, paymentId, meta, s
           gateway,
         });
       }
-      return { redirect: true, settled: true, gateway, rawMessage: messages.at(-1) ?? null, messages };
+      return { redirect: true, gateway, rawMessage: messages.at(-1) ?? null, messages };
     }
     const result = first?.value;
     if (result?.paymentDetails && !captured.gateway_payment_id) await sleep(700);

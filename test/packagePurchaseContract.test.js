@@ -35,9 +35,9 @@ describe('purchase payload + gateway selection', () => {
   it('defaults to cashfree and omits empty patient', () => {
     expect(pp.buildPackagePurchasePayload({ item: oneTime })).toEqual({ package_id: 'pkg-1', payment_gateway: 'cashfree' });
   });
-  it('sends patient and razorpay when chosen', () => {
+  it('sends razorpay when chosen and never ties the purchase to a patient', () => {
     expect(pp.buildPackagePurchasePayload({ item: oneTime, patientId: 'pt', gateway: 'razorpay' })).toEqual({
-      package_id: 'pkg-1', patient_id: 'pt', payment_gateway: 'razorpay',
+      package_id: 'pkg-1', payment_gateway: 'razorpay',
     });
   });
   it('never sends icici on the web', () => {
@@ -108,7 +108,15 @@ describe('verify payload', () => {
     expect(pp.buildPackageGatewayVerifyPayload(p, {})).toEqual({
       purchase_id: 'pur-1', payment_gateway: 'cashfree', gateway_order_id: 'cf_order_9',
     });
-    expect(pp.buildPackageGatewayVerifyPayload(p, { gateway_payment_id: 'cfp' }).gateway_payment_id).toBe('cfp');
+    expect(pp.buildPackageGatewayVerifyPayload(p, { gateway_payment_id: '123456789' }).gateway_payment_id).toBe('123456789');
+    expect(pp.buildPackageGatewayVerifyPayload(p, { gateway_payment_id: 'cfp' })).not.toHaveProperty('gateway_payment_id');
+  });
+  it('only treats an active purchase as activated', () => {
+    expect(pp.isPackageActivated({ success: true, data: { status: 'active' } })).toBe(true);
+    expect(pp.isPackageActivated({
+      success: true, message: 'Payment pending confirmation.', data: { status: 'pending' },
+    })).toBe(false);
+    expect(pp.isPackageActivated({ success: false, data: { status: 'active' } })).toBe(false);
   });
   it('razorpay order uses the app field names', () => {
     const p = { gateway: 'razorpay', purchaseId: 'pur-1', gatewayOrderId: 'order_R1', isSubscription: false };
