@@ -1,5 +1,7 @@
+import { contentHref } from "../site/contentLinks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import useContentParams from "../hooks/useContentRoute";
 import { Loader2, Star } from "lucide-react";
 import AppShell from "../components/AppShell";
 import CouponApplyCard from "../components/CouponApplyCard";
@@ -142,7 +144,7 @@ const formatDisplayDate = (value) => {
 const money = formatConsultationAmount;
 
 export default function ConsultPay() {
-  const { doctorId } = useParams();
+  const { doctorId } = useContentParams();
   const navigate = useNavigate();
   const location = useLocation();
   const booking = useMemo(() => {
@@ -381,7 +383,7 @@ export default function ConsultPay() {
       "This time is already booked. Please choose another slot.",
       "error",
     );
-    navigate(`/consult/doctors/${doctorId}/slots`, { replace: true });
+    navigate(contentHref("doctor", doctorId, "/slots"), { replace: true });
   };
 
   const finish = (result, message = "Payment Successful") => {
@@ -761,7 +763,7 @@ export default function ConsultPay() {
           <PageHeader
             title={T.payTitle}
             onBack={() =>
-              navigate(`/consult/doctors/${doctorId}/slots`, { replace: true })
+              navigate(contentHref("doctor", doctorId, "/slots"), { replace: true })
             }
           />
           <EmptyState
@@ -772,7 +774,7 @@ export default function ConsultPay() {
             action={
               <Button
                 onClick={() =>
-                  navigate(`/consult/doctors/${doctorId}/slots`, { replace: true })
+                  navigate(contentHref("doctor", doctorId, "/slots"), { replace: true })
                 }
               >
                 {T.pickASlot}
@@ -807,7 +809,7 @@ export default function ConsultPay() {
         <PageHeader
           title={T.payTitle}
           onBack={() =>
-            navigate(`/consult/doctors/${doctorId}/slots`, { replace: true })
+            navigate(contentHref("doctor", doctorId, "/slots"), { replace: true })
           }
         />
         <StepIndicator steps={T.steps} current={1} label={T.stepsLabel} />

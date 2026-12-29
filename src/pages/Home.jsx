@@ -1,3 +1,5 @@
+import { contentHref, concernHref } from '../site/contentLinks';
+import { useContentSlugsReady } from '../hooks/useContentRoute';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -561,6 +563,7 @@ function LazyBlock({ done, minHeight, skeleton = null, children }) {
 
 export default function Home() {
   const navigate = useNavigate();
+  useContentSlugsReady();
   const dietAvailability = useDietPlansAvailable();
   const showDiet = dietAvailability.ready && dietAvailability.available;
   const {
@@ -995,7 +998,7 @@ export default function Home() {
                       key={item.id}
                       image={item.image_url}
                       label={item.name}
-                      to={`/consult/concern/${encodeURIComponent(item.id)}?name=${encodeURIComponent(item.name)}${item.description ? `&desc=${encodeURIComponent(item.description)}` : ''}`}
+                      to={concernHref(item)}
                       state={{ categoryName: item.name, categoryDesc: item.description }}
                     />
                   ))}
@@ -1025,7 +1028,7 @@ export default function Home() {
                         <OurDoctorCard
                           item={item}
                           index={index}
-                          onOpen={() => navigate(`/consult/doctors/${id}`)}
+                          onOpen={() => navigate(contentHref('doctor', id))}
                         />
                       </RailItem>
                     );
@@ -1146,7 +1149,7 @@ export default function Home() {
                           item={item}
                           kind="package"
                           tone={tone}
-                          onClick={() => navigate(`/packages/${encodeURIComponent(item.id)}`)}
+                          onClick={() => navigate(contentHref('package', item.id))}
                         />
                       </RailItem>
                     ))}
@@ -1209,7 +1212,7 @@ export default function Home() {
                           <RailItem key={item.id}>
                             <DietPlanCard
                               item={item}
-                              onClick={() => navigate(`/diet/${item.id}`, { state: { item } })}
+                              onClick={() => navigate(contentHref('diet', item.id), { state: { item } })}
                             />
                           </RailItem>
                         ))}
@@ -1234,7 +1237,7 @@ export default function Home() {
                           <RailItem key={item.id}>
                             <YogaSessionCard
                               item={item}
-                              onClick={() => navigate(`/yoga/${item.id}`, { state: { item } })}
+                              onClick={() => navigate(contentHref('yoga', item.id), { state: { item } })}
                             />
                           </RailItem>
                         ))}

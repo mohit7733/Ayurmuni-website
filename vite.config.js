@@ -18,6 +18,7 @@ import {
   isCatalogSlugsPath,
   loadCatalogIndex,
 } from './src/site/catalogIndex.js';
+import { isContentSlugsPath, loadContentIndex } from './src/site/contentIndex.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -62,6 +63,15 @@ function spaHttpStatus(apiBase) {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache');
     res.end(method === 'HEAD' ? undefined : JSON.stringify(catalogIndexPayload(index)));
+  };
+
+  const sendContentSlugs = async (req, res) => {
+    const method = String(req.method || 'GET').toUpperCase();
+    const index = await loadContentIndex({ apiBase });
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.end(method === 'HEAD' ? undefined : JSON.stringify(index));
   };
 
   const sendSitemap = async (req, res) => {
@@ -125,6 +135,14 @@ function spaHttpStatus(apiBase) {
           }
           return;
         }
+        if (isContentSlugsPath(requestPath(req))) {
+          try {
+            await sendContentSlugs(req, res);
+          } catch {
+            next();
+          }
+          return;
+        }
         if (redirectHome(req, res)) return;
         try {
           const pathname = String(req.url || '/').split('?')[0];
@@ -168,6 +186,14 @@ function spaHttpStatus(apiBase) {
         if (isCatalogSlugsPath(requestPath(req))) {
           try {
             await sendCatalogSlugs(req, res);
+          } catch {
+            next();
+          }
+          return;
+        }
+        if (isContentSlugsPath(requestPath(req))) {
+          try {
+            await sendContentSlugs(req, res);
           } catch {
             next();
           }

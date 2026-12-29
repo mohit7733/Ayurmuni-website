@@ -1,5 +1,8 @@
+import { contentHref } from '../site/contentLinks';
+import { findMealBySlug } from '../site/contentSlug';
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import useContentParams from '../hooks/useContentRoute';
 import {
   CheckCircle2,
   ChefHat,
@@ -32,6 +35,7 @@ import {
   extractDietPlanDetail,
   getDietListStatus,
   getDietPlanCoverUrl,
+  getPlanJsonDays,
   getWaterGoalMl,
   getWaterIntakeForDay,
   mapPlanJsonMeals,
@@ -99,16 +103,17 @@ const summaryMeal = (plan, parts, response) => ({
 
 export default function MealDetails() {
   const navigate = useNavigate();
-  const { planId, mealId } = useParams();
+  const { planId, mealId: routeMealId } = useContentParams();
   const routeState = useLocation().state || {};
   const seeded = routeState.meal || null;
+  const mealId = seeded?.id || routeMealId;
   const [item, setItem] = useState(seeded);
   const [plan, setPlan] = useState(routeState.plan || null);
   const [loading, setLoading] = useState(!seeded);
   const [logging, setLogging] = useState(false);
   const [logged, setLogged] = useState(seeded?.status === 'done');
   const [canLog, setCanLog] = useState(routeState.planActive === true);
-  const planPath = `/diet/${planId}`;
+  const planPath = contentHref('diet', planId);
 
   useEffect(() => {
     let alive = true;
@@ -136,8 +141,8 @@ export default function MealDetails() {
 
   useEffect(() => {
     if (seeded) return undefined;
-    const parts = splitMealId(mealId);
-    if (!planId || !parts) {
+    const legacyParts = splitMealId(mealId);
+    if (!planId || (!legacyParts && !/^day-\d+-/i.test(String(mealId || '')))) {
       setLoading(false);
       return undefined;
     }
@@ -173,13 +178,21 @@ export default function MealDetails() {
             progress = [];
           }
         }
-        const meal = mapPlanJsonMeals(detail, parts.dayKey, progress).find(
-          (entry) => entry.id === mealId || entry.mealKey === parts.mealKey,
-        );
+        let parts = legacyParts;
+        let meal;
+        if (parts) {
+          meal = mapPlanJsonMeals(detail, parts.dayKey, progress).find(
+            (entry) => entry.id === mealId || entry.mealKey === parts.mealKey,
+          );
+        } else {
+          const allMeals = getPlanJsonDays(detail).flatMap((dayKey) => mapPlanJsonMeals(detail, dayKey, progress));
+          meal = findMealBySlug(allMeals, mealId);
+          if (meal) parts = { dayKey: meal.dayKey, mealKey: meal.mealKey };
+        }
         if (!alive) return;
         setPlan(detail);
         setCanLog(getDietListStatus(detail) === 'active');
-        const next = meal || (detail ? summaryMeal(detail, parts, assignment?.id ? assignmentRes : catalogRes) : null);
+        const next = meal || (detail && parts ? summaryMeal(detail, parts, assignment?.id ? assignmentRes : catalogRes) : null);
         setItem(next);
         setLogged(next?.status === 'done');
       } catch {

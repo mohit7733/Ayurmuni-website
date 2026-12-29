@@ -1,3 +1,5 @@
+import { contentHref } from '../site/contentLinks';
+import { useContentSlugsReady } from '../hooks/useContentRoute';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import {
@@ -15,7 +17,8 @@ import { nameInitial } from '../utils/initials';
 
 export default function RecentDoctorCard({ item, fallbackRole = 'Ayurvedic doctor' }) {
   const id = getDoctorId(item);
-  const profileHref = id ? `/consult/doctors/${id}` : '';
+  useContentSlugsReady();
+  const profileHref = id ? contentHref('doctor', id) : '';
   const name = doctorDisplayName(item);
   const image = doctorImage(item);
   const role = doctorSpeciality(item) || item?.doctor_designation || fallbackRole;

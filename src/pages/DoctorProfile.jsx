@@ -1,5 +1,7 @@
+import { contentHref } from '../site/contentLinks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import useContentParams from '../hooks/useContentRoute';
 import {
   BadgeCheck,
   CalendarClock,
@@ -110,7 +112,7 @@ function doctorDisplaySafe(doctor) {
 }
 
 export default function DoctorProfile() {
-  const { doctorId } = useParams();
+  const { doctorId } = useContentParams();
   const navigate = useNavigate();
   const location = useLocation();
   const seeded = location.state?.doctor || location.state?.doctorDetails || null;
@@ -302,12 +304,12 @@ export default function DoctorProfile() {
   // Opens the slot picker, which guests may browse. Login is asked on Continue to pay.
   const book = async () => {
     if (!id) return;
-    navigate(`/consult/doctors/${id}/slots`, { state: { doctor } });
+    navigate(contentHref('doctor', id, '/slots'), { state: { doctor } });
   };
 
   const openSlip = async () => {
     if (!(await requireAuth('Please login to view the doctor slip'))) return;
-    navigate(`/consult/doctors/${id}/slip`);
+    navigate(contentHref('doctor', id, '/slip'));
   };
 
   const headerActions = (

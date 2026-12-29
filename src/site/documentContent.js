@@ -4,6 +4,7 @@ import { apiBaseUrl, readCatalogProduct } from './httpStatus.js';
 import { pageDescription } from './pageDescriptions.js';
 import { catalogPackSize, catalogPageTitle, pageTitle } from './pageTitles.js';
 import { buildStructuredData, injectStructuredData } from './structuredData.js';
+import { contentIdForKey } from './contentIndex.js';
 
 export const SHARE_IMAGE_PATH = '/images/og-share.png';
 
@@ -159,8 +160,9 @@ export async function loadDocumentContent(pathname, { apiBase, fetchImpl = fetch
     return catalogDocument(payload, id, kind);
   }
 
-  const doctorId = doctorPathId(pathname);
-  if (!doctorId) return null;
+  const doctorKey = doctorPathId(pathname);
+  if (!doctorKey) return null;
+  const doctorId = await contentIdForKey('doctor', doctorKey, { apiBase, fetchImpl });
   const payload = await fetchJson(
     `${apiBaseUrl(apiBase)}customers/doctors/?id=${encodeURIComponent(doctorId)}`,
     { fetchImpl },

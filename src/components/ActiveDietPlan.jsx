@@ -1,3 +1,5 @@
+import { contentHref } from '../site/contentLinks';
+import { useContentSlugsReady } from '../hooks/useContentRoute';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Salad, X } from 'lucide-react';
@@ -35,8 +37,9 @@ function DayProgress({ plan }) {
 
 /** Homepage card for the user's active diet plan (renders nothing without one). */
 export function ActiveDietCard({ plan, cta = 'View plan' }) {
+  useContentSlugsReady();
   if (!plan) return null;
-  const href = `/diet/${encodeURIComponent(plan.planId)}`;
+  const href = contentHref('diet', plan.planId);
   return (
     <section className="am-diet-active" aria-label="Your active diet plan">
       <div className="am-diet-active__media" aria-hidden>
@@ -107,7 +110,7 @@ export function ActiveDietToast({ plan }) {
   }, [open]);
 
   if (!plan || !open) return null;
-  const href = `/diet/${encodeURIComponent(plan.planId)}`;
+  const href = contentHref('diet', plan.planId);
   return (
     <div
       className={`am-diet-toast${leaving ? ' is-leaving' : ''}`}

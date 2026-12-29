@@ -1,3 +1,5 @@
+import { contentHref } from '../site/contentLinks';
+import { useContentSlugsReady } from '../hooks/useContentRoute';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Briefcase, MapPin, Sparkles, Star } from 'lucide-react';
@@ -25,7 +27,8 @@ import { nameInitial } from '../utils/initials';
 /** T131 — compact premium card for the All doctors grid. */
 export default function DoctorListCard({ item, fallbackSpeciality = 'Ayurveda' }) {
   const id = getDoctorId(item);
-  const profileHref = id ? `/consult/doctors/${id}` : '';
+  useContentSlugsReady();
+  const profileHref = id ? contentHref('doctor', id) : '';
   const name = formatDoctorDisplayName(doctorDisplayName(item));
   const image = doctorImage(item);
   const rating = doctorRating(item);

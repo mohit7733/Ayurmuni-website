@@ -1,5 +1,7 @@
+import { contentHref } from '../site/contentLinks';
 import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import useContentParams from '../hooks/useContentRoute';
 import { ClipboardList } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import {
@@ -22,7 +24,7 @@ import { getConsultationKey, getDoctorLocationLine } from '../utils/doctorSlipUt
 import '../design/pages/doctor-slip.css';
 
 export default function DoctorConsultationHistory() {
-  const { doctorId } = useParams();
+  const { doctorId } = useContentParams();
   const navigate = useNavigate();
   const location = useLocation();
   const routeName = location.state?.doctorName || '';
@@ -66,7 +68,7 @@ export default function DoctorConsultationHistory() {
   const openConsultation = (item) => {
     const key = getConsultationKey(item);
     if (!doctorId || !key) return;
-    navigate(`/consult/doctors/${doctorId}/slip?visit=${encodeURIComponent(key)}`);
+    navigate(`${contentHref('doctor', doctorId, '/slip')}?visit=${encodeURIComponent(key)}`);
   };
 
   const openPrescription = (item, doc) => {
@@ -79,7 +81,7 @@ export default function DoctorConsultationHistory() {
     <AppShell tab="consult">
       <DetailPage className="am-slip am-slip--history">
         <DetailTop
-          onBack={() => navigate(doctorId ? `/consult/doctors/${doctorId}/slip` : -1)}
+          onBack={() => navigate(doctorId ? contentHref('doctor', doctorId, '/slip') : -1)}
           backLabel="Back to slips"
         />
 

@@ -1,3 +1,4 @@
+import { contentHref } from '../site/contentLinks';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, Leaf, Salad } from 'lucide-react';
@@ -143,7 +144,7 @@ export default function MyDiets() {
                   key={plan.patient_diet_plan_id || plan.id}
                   type="button"
                   className="or-row"
-                  onClick={() => routeId && navigate(`/diet/${routeId}`)}
+                  onClick={() => routeId && navigate(contentHref('diet', routeId))}
                 >
                   <span className="or-row__thumbs" aria-hidden>
                     <span className="or-row__thumb">

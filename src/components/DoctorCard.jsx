@@ -1,3 +1,5 @@
+import { contentHref } from '../site/contentLinks';
+import { useContentSlugsReady } from '../hooks/useContentRoute';
 import { Link } from 'react-router-dom';
 import { BadgeCheck, BriefcaseMedical, ChevronRight, Languages } from 'lucide-react';
 import {
@@ -17,7 +19,8 @@ import { nameInitial } from '../utils/initials';
 
 export default function DoctorCard({ item }) {
   const id = getDoctorId(item);
-  const profileHref = id ? `/consult/doctors/${id}` : '';
+  useContentSlugsReady();
+  const profileHref = id ? contentHref('doctor', id) : '';
   const name = doctorDisplayName(item);
   const image = doctorImage(item);
   const fee = doctorFeeLabel(item);

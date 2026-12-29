@@ -1,3 +1,4 @@
+import { contentHref } from '../site/contentLinks';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
@@ -94,7 +95,7 @@ export default function PaymentReturn() {
 
       const work = (async () => {
         if (pending.kind === 'diet') {
-          const planHref = pending.dietPlanId ? `/diet/${pending.dietPlanId}` : '/diet';
+          const planHref = pending.dietPlanId ? contentHref('diet', pending.dietPlanId) : '/diet';
           const result = await verifyPendingDietPlan(pending, Object.fromEntries(params.entries()));
           if (!result.ok) {
             return {
@@ -223,7 +224,7 @@ export default function PaymentReturn() {
           recovery:
             pending.kind === 'diet'
               ? {
-                  href: pending.dietPlanId ? `/diet/${pending.dietPlanId}` : '/diet',
+                  href: pending.dietPlanId ? contentHref('diet', pending.dietPlanId) : '/diet',
                   label: 'Back to diet plan',
                 }
               : null,

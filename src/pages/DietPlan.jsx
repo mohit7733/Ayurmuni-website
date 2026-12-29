@@ -1,5 +1,8 @@
+import { contentHref } from '../site/contentLinks';
+import { mealSlug } from '../site/contentSlug';
 import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import useContentParams from '../hooks/useContentRoute';
 import {
   ArrowLeftRight,
   CalendarDays,
@@ -80,7 +83,7 @@ const MACRO = [
 
 export default function DietPlan() {
   const navigate = useNavigate();
-  const { planId } = useParams();
+  const { planId } = useContentParams();
   const location = useLocation();
   const routeItem = location.state?.item || null;
   const [galleryIndex, setGalleryIndex] = useState(0);
@@ -253,7 +256,7 @@ export default function DietPlan() {
           type="button"
           className={`dt-meal${done ? ' is-done' : ''}`}
           onClick={() =>
-            navigate(`/diet/${planId}/meals/${meal.id}`, {
+            navigate(contentHref('diet', planId, `/meals/${mealSlug(meal)}`), {
               state: { meal, planId, planActive: isStarted },
             })
           }
@@ -900,7 +903,7 @@ export default function DietPlan() {
                   routeId = String(active?.diet_plan_id || active?.id || '').trim();
                 }
                 setConflict(null);
-                navigate(routeId ? `/diet/${routeId}` : '/diet');
+                navigate(routeId ? contentHref('diet', routeId) : '/diet');
               }}
             >
               Open active plan

@@ -1,3 +1,5 @@
+import { contentHref } from '../site/contentLinks';
+import { useContentSlugsReady } from '../hooks/useContentRoute';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Briefcase, MapPin, Star } from 'lucide-react';
 import { formatDoctorDisplayName } from '../consult/appointmentUtils';
@@ -46,7 +48,8 @@ function focusTags(item, credential) {
 
 function DoctorCard({ item, fallbackSpeciality, index }) {
   const id = getDoctorId(item);
-  const profileHref = id ? `/consult/doctors/${id}` : '';
+  useContentSlugsReady();
+  const profileHref = id ? contentHref('doctor', id) : '';
   const name = formatDoctorDisplayName(doctorDisplayName(item));
   const image = doctorImage(item);
   const credential = doctorQualification(item) || doctorSpeciality(item) || fallbackSpeciality;

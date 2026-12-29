@@ -1,3 +1,5 @@
+import { contentHref } from '../site/contentLinks';
+import { useContentSlugsReady } from '../hooks/useContentRoute';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Calendar, Star } from 'lucide-react';
@@ -64,7 +66,8 @@ function MarqueeName({ children }) {
  */
 function VisitedDoctorCard({ item, fallbackSpeciality }) {
   const id = getDoctorId(item);
-  const profileHref = id ? `/consult/doctors/${id}` : '';
+  useContentSlugsReady();
+  const profileHref = id ? contentHref('doctor', id) : '';
   const name = formatDoctorDisplayName(doctorDisplayName(item));
   const image = doctorImage(item);
   const rawRating = Number(item?.average_rating);

@@ -1,3 +1,4 @@
+import { contentHref } from '../site/contentLinks';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Download, Printer, ReceiptText, ShieldCheck } from 'lucide-react';
@@ -425,7 +426,7 @@ export default function MedicalReceipt() {
                   role={specialization}
                   onClick={
                     receipt?.info?.doctor_id
-                      ? () => navigate(`/consult/doctors/${receipt.info.doctor_id}`)
+                      ? () => navigate(contentHref('doctor', receipt.info.doctor_id))
                       : undefined
                   }
                 />

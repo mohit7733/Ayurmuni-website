@@ -1,5 +1,7 @@
+import { contentHref } from '../site/contentLinks';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import useContentParams from '../hooks/useContentRoute';
 import {
   ClipboardList,
   Download,
@@ -54,7 +56,7 @@ import { nameInitial } from '../utils/initials';
 import '../design/pages/doctor-slip.css';
 
 export default function DoctorSlip() {
-  const { doctorId } = useParams();
+  const { doctorId } = useContentParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const visitId = String(searchParams.get('visit') || '').trim();
@@ -182,7 +184,7 @@ export default function DoctorSlip() {
 
   const shareUrl =
     typeof window !== 'undefined'
-      ? `${window.location.origin}/consult/doctors/${doctorId}/slip${
+      ? `${window.location.origin}${contentHref('doctor', doctorId, '/slip')}${
           activeKey ? `?visit=${encodeURIComponent(activeKey)}` : ''
         }`
       : '';
@@ -221,7 +223,7 @@ export default function DoctorSlip() {
       setSearchParams({}, { replace: false });
       return;
     }
-    navigate(doctorId ? `/consult/doctors/${doctorId}` : '/consult');
+    navigate(doctorId ? contentHref('doctor', doctorId) : '/consult');
   };
 
   return (
@@ -277,7 +279,7 @@ export default function DoctorSlip() {
             action={
               <Button
                 variant="primary"
-                onClick={() => navigate(doctorId ? `/consult/doctors/${doctorId}` : '/consult')}
+                onClick={() => navigate(doctorId ? contentHref('doctor', doctorId) : '/consult')}
               >
                 View doctor
               </Button>
@@ -330,7 +332,7 @@ export default function DoctorSlip() {
                 </article>
               }
               onViewAll={() =>
-                navigate(`/consult/doctors/${doctorId}/history`, {
+                navigate(contentHref('doctor', doctorId, '/history'), {
                   state: { doctorName: doctor?.doctor_name },
                 })
               }
@@ -407,7 +409,7 @@ export default function DoctorSlip() {
                 <button
                   type="button"
                   className="dx-doc__doctor"
-                  onClick={() => doctorId && navigate(`/consult/doctors/${doctorId}`)}
+                  onClick={() => doctorId && navigate(contentHref('doctor', doctorId))}
                   disabled={!doctorId}
                 >
                   <span className="dx-person__avatar" aria-hidden>

@@ -1,3 +1,5 @@
+import { contentHref, concernHref } from '../site/contentLinks';
+import { useContentSlugsReady } from '../hooks/useContentRoute';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SearchX, Stethoscope } from 'lucide-react';
@@ -201,6 +203,7 @@ const doctorMatchesSearch = (doctor, needle) =>
 
 export default function Consult() {
   const navigate = useNavigate();
+  useContentSlugsReady();
   const { categories: dashboardCategories } = useDashboardCategories();
   const consultCategoryId = useMemo(
     () => getServiceCategoryId(dashboardCategories, 'consult'),
@@ -303,7 +306,7 @@ export default function Consult() {
 
   const openSlots = (item) => {
     if (!item.doctorId) return;
-    navigate(`/consult/doctors/${item.doctorId}/slots`, {
+    navigate(contentHref('doctor', item.doctorId, '/slots'), {
       state: {
         doctor: item.raw?.doctor || {
           id: item.doctorId,
@@ -492,7 +495,7 @@ export default function Consult() {
                         image={item.image_url}
                         icon={Stethoscope}
                         label={item.name}
-                        to={`/consult/concern/${item.id}?name=${encodeURIComponent(item.name)}${item.description ? `&desc=${encodeURIComponent(item.description)}` : ''}`}
+                        to={concernHref(item)}
                         state={{ categoryName: item.name, categoryDesc: item.description }}
                       />
                     ))}

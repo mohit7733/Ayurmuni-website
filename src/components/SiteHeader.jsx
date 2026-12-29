@@ -1,3 +1,4 @@
+import { contentHref } from '../site/contentLinks';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -320,7 +321,7 @@ export default function SiteHeader({ minimal = false }) {
       }
       case 'doctor': {
         const id = raw.id ?? raw.doctor_id ?? hit.id;
-        if (id) navigate(`/consult/doctors/${id}`, { state: { doctor: { ...raw, id } } });
+        if (id) navigate(contentHref('doctor', id), { state: { doctor: { ...raw, id } } });
         break;
       }
       case 'brand': {
@@ -336,13 +337,13 @@ export default function SiteHeader({ minimal = false }) {
       }
       case 'yoga_session': {
         const id = raw.id ?? raw.yoga_session_id ?? hit.id;
-        if (id) navigate(`/yoga/${id}`, { state: { item: raw } });
+        if (id) navigate(contentHref('yoga', id), { state: { item: raw } });
         break;
       }
       case 'diet_plan': {
         const planId = String(raw.id ?? raw.diet_plan_id ?? hit.id ?? '').trim();
         if (planId) {
-          navigate(`/diet/${planId}`, {
+          navigate(contentHref('diet', planId), {
             state: { item: { ...raw, id: raw.id ?? hit.id, diet_plan_id: raw.diet_plan_id ?? raw.id ?? hit.id, name: raw.name || hit.title } },
           });
         }
