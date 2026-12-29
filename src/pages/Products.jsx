@@ -96,14 +96,6 @@ export default function Products() {
   const [inStockOnly, setInStockOnly] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
 
-  const openCategoryBrowse = (extra = {}) => {
-    const query = new URLSearchParams({ mode: "product" });
-    if (productsCategoryId) query.set("service", productsCategoryId);
-    if (extra.category) query.set("category", extra.category);
-    if (extra.name) query.set("name", extra.name);
-    navigate(`/products/category?${query.toString()}`);
-  };
-
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -394,16 +386,6 @@ export default function Products() {
                   ) : null}
                   {refreshing ? <p className="am-sr-only">{T.refreshing}</p> : null}
                 </div>
-              </div>
-              <div className="am-view-all-row">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => openCategoryBrowse({ name: "All Products" })}
-                  trailingIcon={<ArrowRight size={16} aria-hidden />}
-                >
-                  {T.viewAll}
-                </Button>
               </div>
             </section>
 

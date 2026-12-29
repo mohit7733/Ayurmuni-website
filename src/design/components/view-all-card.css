@@ -1,0 +1,289 @@
+.am-view-all-end {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 6px 4px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid rgba(17, 84, 67, 0.16);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffdf8 0%, #f6efe1 100%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 6px 16px -10px rgba(17, 84, 67, 0.35);
+  color: #115443;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 260ms ease, box-shadow 260ms ease, color 260ms ease;
+}
+
+/* Green fill that rises from the middle on hover. */
+.am-view-all-end::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, #16604d, #0d4436);
+  clip-path: circle(0% at 50% 50%);
+  transition: clip-path 420ms ease;
+  pointer-events: none;
+}
+
+.am-view-all-end__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #1a6b56, #0d4436);
+  color: #f3dfae;
+  box-shadow:
+    0 0 0 3px #fffdf8,
+    0 0 0 4px rgba(201, 165, 90, 0.7),
+    0 6px 12px -4px rgba(13, 68, 54, 0.45);
+  transition: transform 280ms ease, box-shadow 280ms ease, background 280ms ease, color 280ms ease;
+}
+
+.am-view-all-end__icon svg {
+  transition: transform 280ms ease;
+}
+
+.am-view-all-end__label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--am-font-body, inherit);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.am-view-all-pin__end .am-view-all-end__label {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.am-view-all-pin__end .am-view-all-end__label--top {
+  justify-content: flex-end;
+}
+
+.am-view-all-pin__end .am-view-all-end__label--bottom {
+  justify-content: flex-start;
+}
+
+/* Small gold diamonds at either end of the words. */
+.am-view-all-pin__end:not(.am-view-all-pin__end--plain) .am-view-all-end__label--top::before,
+.am-view-all-pin__end:not(.am-view-all-pin__end--plain) .am-view-all-end__label--bottom::after {
+  content: '';
+  flex: 0 0 5px;
+  width: 5px;
+  height: 5px;
+  margin: 2px 0;
+  background: #c9a55a;
+  transform: rotate(45deg);
+}
+
+.am-view-all-end__word {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.am-view-all-end__char {
+  display: block;
+  line-height: 1.05;
+}
+
+.am-view-all-end__char--wide {
+  transform: scaleX(0.82);
+}
+
+.am-view-all-end--compact {
+  flex-direction: row;
+  gap: 8px;
+  width: auto;
+  height: auto;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 4px 14px;
+  border-radius: 999px;
+}
+
+.am-view-all-end--compact .am-view-all-end__icon {
+  width: 26px;
+  height: 26px;
+}
+
+.am-view-all-end--compact .am-view-all-end__label {
+  flex-direction: row;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.am-view-all-end--compact .am-view-all-end__word,
+.am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__word {
+  flex-direction: row;
+  gap: 0;
+  letter-spacing: 0.08em;
+}
+
+.am-view-all-end--compact .am-view-all-end__char--wide,
+.am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__char--wide {
+  transform: none;
+}
+
+.am-view-all-pin {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.am-view-all-pin__track {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.am-view-all-pin__track .am-rail {
+  margin-right: 0 !important;
+  padding-right: 0 !important;
+}
+
+@media (max-width: 767px) {
+  .am-view-all-pin__track .am-rail > .am-rail__item {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+}
+
+.am-view-all-pin__end {
+  flex: 0 0 44px;
+  width: 44px;
+}
+
+.am-view-all-pin .am-view-all-pin__end--short {
+  flex-basis: 56px;
+  width: 56px;
+}
+
+.am-view-all-pin .am-view-all-pin__end--short .am-view-all-end {
+  gap: 6px;
+  padding: 6px 4px;
+  border-radius: 14px;
+}
+
+.am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__icon {
+  width: 24px;
+  height: 24px;
+}
+
+.am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__label {
+  gap: 2px;
+  font-size: 10px;
+  line-height: 1.15;
+}
+
+@media (max-width: 639px) {
+  .am-view-all-pin {
+    gap: 4px;
+  }
+
+  .am-view-all-pin__end {
+    flex-basis: 36px;
+    width: 36px;
+  }
+
+  .am-view-all-pin__end .am-view-all-end {
+    gap: 9px;
+    padding: 6px 2px;
+  }
+
+  .am-view-all-pin__end .am-view-all-end__icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .am-view-all-pin__end .am-view-all-end__icon svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .am-view-all-pin__end .am-view-all-end__label {
+    gap: 6px;
+    font-size: 9.5px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .am-view-all-end:hover {
+    border-color: #0d4436;
+    color: #f6e7c1;
+    box-shadow: 0 10px 20px -10px rgba(13, 68, 54, 0.6);
+  }
+
+  .am-view-all-end:hover::before {
+    clip-path: circle(75% at 50% 50%);
+  }
+
+  .am-view-all-end:hover .am-view-all-end__icon {
+    background: linear-gradient(145deg, #f8e8bf, #c9a55a);
+    color: #0d4436;
+    box-shadow:
+      0 0 0 3px #115443,
+      0 0 0 4px rgba(243, 223, 174, 0.6);
+    transform: scale(1.06);
+  }
+
+  .am-view-all-end:hover .am-view-all-end__icon svg {
+    transform: translateX(1.5px);
+  }
+}
+
+.am-view-all-end:active .am-view-all-end__icon {
+  transform: scale(0.96);
+}
+
+.am-view-all-end:focus-visible {
+  outline: 2px solid #115443;
+  outline-offset: 2px;
+}
+
+.am-concerns-row {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.am-concerns-row > .am-concerns {
+  flex: 1 1 auto;
+}
+
+.am-concerns-row > .am-concerns-end {
+  position: relative;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .am-view-all-end,
+  .am-view-all-end::before,
+  .am-view-all-end__icon,
+  .am-view-all-end__icon svg {
+    transition: none;
+  }
+}

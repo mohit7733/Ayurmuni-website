@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import SuggestedDoctorCard from '../SuggestedDoctorCard';
-import { SectionHead, ViewAllRow } from '../ServiceHome';
+import { SectionHead } from '../ServiceHome';
+import ViewAllCard, { ViewAllPin } from '../ui/ViewAllCard';
 import { ErrorState, SkeletonGrid } from '../ui';
 import useGeneralConsultation from '../../hooks/useGeneralConsultation';
 import { GENERAL_CONSULTATION_PATH } from '../../consult/generalConsultation';
@@ -38,15 +39,18 @@ export default function GeneralConsultationSection({ search = '' }) {
       ) : failed ? (
         <ErrorState title={T.errorTitle} description={T.errorText} onRetry={retry} compact />
       ) : visible.length > 0 ? (
-        <ul className={`${GRID} gc-grid--preview`} aria-label={title}>
-          {visible.map((item, index) => (
-            <li key={getDoctorId(item) || index}>
-              <SuggestedDoctorCard item={item} fallbackSpeciality={H.ayurvedicDoctor} />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <ViewAllRow label={title} onClick={() => navigate(GENERAL_CONSULTATION_PATH)} />
+        <ViewAllPin grid label={title} onClick={() => navigate(GENERAL_CONSULTATION_PATH)}>
+          <ul className={`${GRID} gc-grid--preview`} aria-label={title}>
+            {visible.map((item, index) => (
+              <li key={getDoctorId(item) || index}>
+                <SuggestedDoctorCard item={item} fallbackSpeciality={H.ayurvedicDoctor} />
+              </li>
+            ))}
+          </ul>
+        </ViewAllPin>
+      ) : (
+        <ViewAllCard compact label={title} onClick={() => navigate(GENERAL_CONSULTATION_PATH)} />
+      )}
     </section>
   );
 }

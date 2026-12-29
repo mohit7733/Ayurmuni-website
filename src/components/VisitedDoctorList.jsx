@@ -158,11 +158,11 @@ function VisitedDoctorCard({ item, fallbackSpeciality }) {
   );
 }
 
-export default function VisitedDoctorList({ items, label, fallbackSpeciality = 'Ayurvedic doctor' }) {
+export default function VisitedDoctorList({ items, label, fallbackSpeciality = 'Ayurvedic doctor', onViewAll }) {
   if (!items?.length) return null;
   return (
     <div className="vd-wrap">
-      <Rail label={label} className="vd-list" auto interval={3200} controls>
+      <Rail label={label} className="vd-list" auto interval={3200} controls onViewAll={onViewAll}>
         {items.map((item) => (
           <RailItem key={getDoctorId(item) || item.doctor_id || item.id} className="vd-list__item">
             <VisitedDoctorCard item={item} fallbackSpeciality={fallbackSpeciality} />

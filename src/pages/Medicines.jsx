@@ -7,8 +7,8 @@ import AppShell from '../components/AppShell';
 import InnerSectionBanners from '../components/InnerSectionBanners';
 import ProductCard from '../components/ProductCard';
 import CartAddButton from '../components/CartAddButton';
-import { DietPlanCard, SectionHead, ViewAllRow } from '../components/ServiceHome';
-import { DoctorRailHeader, ViewAllRow as HomeViewAllRow } from '../components/HomeSections';
+import { DietPlanCard, SectionHead } from '../components/ServiceHome';
+import { BrandRail, DoctorRailHeader } from '../components/HomeSections';
 import {
   mapProductCategory,
   normalizeApiList,
@@ -491,7 +491,7 @@ export default function Medicines() {
                     {ordersLoading && recent.length === 0 ? (
                       <RailSkeleton count={4} size="product" />
                     ) : (
-                      <Rail label={T.recentOrders} className="st-recent-rail">
+                      <Rail label={T.recentOrders} className="st-recent-rail" onViewAll={() => navigate('/profile/orders')}>
                         {recent.map((item) => (
                           <RailItem key={`${item.id}-${item.variantId}`} size="product">
                             <div className="st-recent">
@@ -529,7 +529,6 @@ export default function Medicines() {
                         ))}
                       </Rail>
                     )}
-                    <ViewAllRow label={T.recentOrders} onClick={() => navigate('/profile/orders')} />
                   </Reveal>
                 </div>
               ) : null}
@@ -541,7 +540,7 @@ export default function Medicines() {
                     title={T.shopByConcern}
                     description="Shop remedies for the concern you want to improve."
                   />
-                  <ConcernCarousel label={T.shopByConcern}>
+                  <ConcernCarousel label={T.shopByConcern} onViewAll={concerns.length > 1 ? showAllMedicines : undefined}>
                     {concerns.map((item) => (
                       <Tile
                         cutout
@@ -562,9 +561,6 @@ export default function Medicines() {
                       />
                     ))}
                   </ConcernCarousel>
-                  {concerns.length > 1 ? (
-                    <ViewAllRow label={T.shopByConcern} onClick={showAllMedicines} />
-                  ) : null}
                 </Reveal>
               ) : null}
 
@@ -575,24 +571,7 @@ export default function Medicines() {
                     title={H.brandsTitle}
                     description={H.brandsText}
                   />
-                  <ConcernCarousel label={H.brandsTitle}>
-                    {brands.map((item) => (
-                      <Tile
-                        key={item.id}
-                        className="hm-brand-tile"
-                        image={item.image_url || resolveImageUrl(item)}
-                        icon={Pill}
-                        label={item.name}
-                        to={`/products/category?mode=both&brand=${item.id}&name=${encodeURIComponent(
-                          item.name,
-                        )}`}
-                      />
-                    ))}
-                  </ConcernCarousel>
-                  <HomeViewAllRow
-                    label={H.brandsTitle}
-                    onClick={() => navigate('/products/category?mode=both&name=Brands')}
-                  />
+                  <BrandRail brands={brands} label={H.brandsTitle} />
                 </Reveal>
               ) : null}
 

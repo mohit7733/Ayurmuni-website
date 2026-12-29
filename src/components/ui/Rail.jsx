@@ -1,6 +1,7 @@
-import { Children, useEffect, useRef, useState } from 'react';
+import { Children, useContext, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import SectionHold from './SectionHold';
+import { ViewAllContext, ViewAllPin } from './ViewAllCard';
 import { cx } from './cx';
 
 function cardStep(el) {
@@ -11,10 +12,12 @@ function cardStep(el) {
   return card.getBoundingClientRect().width + gap;
 }
 
-export default function Rail({ label, className, children, auto = false, interval = 3200, motionOverride = false, controls = false }) {
+export default function Rail({ label, className, children, auto = false, interval = 3200, motionOverride = false, controls = false, onViewAll }) {
   const ref = useRef(null);
   const hold = useRef({ hover: false, drag: false, resumeId: 0 });
   const [edges, setEdges] = useState({ left: false, right: false });
+  const sectionViewAll = useContext(ViewAllContext);
+  const viewAll = onViewAll || sectionViewAll;
   const count = Children.count(children);
 
   const clearResume = () => {
@@ -152,9 +155,7 @@ export default function Rail({ label, className, children, auto = false, interva
     </ul>
   );
 
-  if (!controls) return track;
-
-  return (
+  const rail = !controls ? track : (
     <div className="am-rail-scroller">
       <button
         type="button"
@@ -176,6 +177,13 @@ export default function Rail({ label, className, children, auto = false, interva
         <ChevronRight size={18} aria-hidden />
       </button>
     </div>
+  );
+
+  if (!viewAll || !count) return rail;
+  return (
+    <ViewAllPin onClick={viewAll} label={label}>
+      {rail}
+    </ViewAllPin>
   );
 }
 

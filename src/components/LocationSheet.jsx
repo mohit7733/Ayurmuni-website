@@ -1,4 +1,4 @@
-import { ChevronRight, Crosshair, MapPinned, Plus } from 'lucide-react';
+import { ArrowRight, ChevronRight, Crosshair, MapPinned, Plus } from 'lucide-react';
 import Button from './ui/Button';
 import Modal from './ui/Modal';
 
@@ -95,15 +95,17 @@ export default function LocationSheet({
         </div>
       )}
       {savedAddresses.length > 2 && onViewAll ? (
-        <div className="am-view-all-row">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onViewAll}
-            trailingIcon={<ChevronRight size={16} aria-hidden />}
-          >
-            View all
-          </Button>
+        <div className="am-list am-list--more">
+          <button type="button" className="am-list-row" onClick={onViewAll}>
+            <span className="am-list-row__icon" aria-hidden>
+              <ArrowRight size={20} />
+            </span>
+            <span className="am-list-row__copy">
+              <strong>View all</strong>
+              <small>{savedAddresses.length} saved addresses</small>
+            </span>
+            <ChevronRight size={18} aria-hidden className="am-list-row__chev" />
+          </button>
         </div>
       ) : null}
     </Modal>

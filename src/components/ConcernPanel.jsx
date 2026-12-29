@@ -1,5 +1,5 @@
-import { ArrowRight } from 'lucide-react';
-import { Button, EmptyState, SectionHeader, SectionHold } from './ui';
+import { EmptyState, SectionHeader, SectionHold } from './ui';
+import { ViewAllContext } from './ui/ViewAllCard';
 import { CONCERN_COPY as T } from '../content/concern';
 
 /**
@@ -22,7 +22,6 @@ export default function ConcernPanel({
   className,
   children,
 }) {
-  const showAction = Boolean(onViewAll) && !loading && !empty;
   return (
     <section
       className={className ? `cn-panel ${className}` : 'cn-panel'}
@@ -47,22 +46,8 @@ export default function ConcernPanel({
           action={emptyAction}
         />
       ) : (
-        children
+        <ViewAllContext.Provider value={onViewAll || null}>{children}</ViewAllContext.Provider>
       )}
-      {showAction ? (
-        <div className="am-view-all-row">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="cn-head__link"
-            onClick={onViewAll}
-            trailingIcon={<ArrowRight size={16} aria-hidden />}
-          >
-            {T.viewAll}
-            <span className="am-sr-only"> {title}</span>
-          </Button>
-        </div>
-      ) : null}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import { contentHref } from '../site/contentLinks';
+import { ViewAllPin } from '../components/ui/ViewAllCard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import useContentParams from '../hooks/useContentRoute';
@@ -597,52 +598,48 @@ export default function DoctorProfile() {
               />
             ) : null}
             {reviews.length > 0 ? (
-              <div className="dp-reviews">
-                {reviews.slice(0, 4).map((item, index) => {
-                  const media = (item.image_urls || []).map((url) => ({
-                    url,
-                    type: isReviewVideoUrl(url) ? 'video' : 'image',
-                  }));
-                  return (
-                    <ReviewCard
-                      key={item.id || index}
-                      name={item.patient_name || 'Patient'}
-                      rating={item.rating}
-                      date={formatReviewDate(item.created_at || item.updated_at || item.date)}
-                      text={item.comment || item.review || item.message || ''}
-                      media={media}
-                      maxMedia={2}
-                      onMediaClick={(mediaIndex) =>
-                        navigate('/reviews/gallery', {
-                          state: { images: item.image_urls, selectedIndex: mediaIndex },
-                        })
-                      }
-                    />
-                  );
-                })}
-              </div>
+              <ViewAllPin
+                grid
+                text={T.viewAllReviews}
+                label="reviews"
+                onClick={() =>
+                  navigate('/reviews', {
+                    state: {
+                      entityType: 'doctor',
+                      doctorId: id,
+                      reviews,
+                    },
+                  })
+                }
+              >
+                <div className="dp-reviews">
+                  {reviews.slice(0, 4).map((item, index) => {
+                    const media = (item.image_urls || []).map((url) => ({
+                      url,
+                      type: isReviewVideoUrl(url) ? 'video' : 'image',
+                    }));
+                    return (
+                      <ReviewCard
+                        key={item.id || index}
+                        name={item.patient_name || 'Patient'}
+                        rating={item.rating}
+                        date={formatReviewDate(item.created_at || item.updated_at || item.date)}
+                        text={item.comment || item.review || item.message || ''}
+                        media={media}
+                        maxMedia={2}
+                        onMediaClick={(mediaIndex) =>
+                          navigate('/reviews/gallery', {
+                            state: { images: item.image_urls, selectedIndex: mediaIndex },
+                          })
+                        }
+                      />
+                    );
+                  })}
+                </div>
+              </ViewAllPin>
             ) : (
               <EmptyState compact title={T.noReviews} description={T.noReviewsText} />
             )}
-            {reviews.length > 0 ? (
-              <div className="am-view-all-row">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() =>
-                    navigate('/reviews', {
-                      state: {
-                        entityType: 'doctor',
-                        doctorId: id,
-                        reviews,
-                      },
-                    })
-                  }
-                >
-                  {T.viewAllReviews}
-                </Button>
-              </div>
-            ) : null}
           </DetailCard>
 
         </DetailLayout>

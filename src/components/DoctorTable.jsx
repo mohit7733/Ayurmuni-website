@@ -194,10 +194,10 @@ function DoctorCard({ item, fallbackSpeciality, index }) {
   );
 }
 
-export default function DoctorTable({ items, label, fallbackSpeciality = 'Ayurveda' }) {
+export default function DoctorTable({ items, label, fallbackSpeciality = 'Ayurveda', onViewAll }) {
   if (!items?.length) return null;
   return (
-    <Rail label={label} className="hm-doc-rail" auto interval={3200} controls>
+    <Rail label={label} className="hm-doc-rail" auto interval={3200} controls onViewAll={onViewAll}>
       {items.map((item, index) => (
         <RailItem key={getDoctorId(item) || item.doctor_id || item.id} className="hm-doc-rail__item">
           <DoctorCard item={item} fallbackSpeciality={fallbackSpeciality} index={index} />
