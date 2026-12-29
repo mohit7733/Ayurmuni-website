@@ -67,7 +67,7 @@ export const ABOUT = {
 
   reachTitle: 'Reach out to us',
   contacts: [
-    { id: 'care', label: 'For customers', value: 'info@ayurmuni.in' },
+    { id: 'care', label: 'For customers', value: 'support@ayurmuni.com' },
     {
       id: 'partners',
       label: 'For partnerships and corporate wellness',

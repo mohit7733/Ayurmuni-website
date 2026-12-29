@@ -29,7 +29,8 @@ describe('sitemap', () => {
         '/login',
         '/cart',
         '/profile',
-        '/diet',
+        '/profile/orders',
+        '/diet/weekly',
       ],
       'https://www.ayurmuni.com',
     );
@@ -38,6 +39,8 @@ describe('sitemap', () => {
     expect(xml).toContain('<loc>https://www.ayurmuni.com/products</loc>');
     expect(xml).toContain('<loc>https://www.ayurmuni.com/medicines</loc>');
     expect(xml).toContain('<loc>https://www.ayurmuni.com/consult/doctors</loc>');
+    expect(xml).toContain('<loc>https://www.ayurmuni.com/profile/faq</loc>');
+    expect(xml).toContain('<loc>https://www.ayurmuni.com/profile/legal-policies</loc>');
     expect(xml).toContain(
       '<loc>https://www.ayurmuni.com/products/0e2419e7-e8e9-4a4f-bc60-7d8e6447f0fe</loc>',
     );
@@ -49,7 +52,8 @@ describe('sitemap', () => {
     );
     expect(xml).not.toContain('/login');
     expect(xml).not.toContain('/cart');
-    expect(xml).not.toContain('/profile');
+    expect(xml).not.toContain('<loc>https://www.ayurmuni.com/profile</loc>');
+    expect(xml).not.toContain('/profile/orders');
     expect(xml).not.toContain('/diet');
     expect(xml).not.toContain('/products/triphala');
   });
@@ -128,6 +132,12 @@ describe('sitemap', () => {
           },
         });
       }
+      if (href.includes('patients/diet-plans/')) {
+        return jsonResponse({
+          success: true,
+          data: [{ id: 'diet-1', name: 'Kapha Plan' }],
+        });
+      }
       return jsonResponse({}, 404);
     };
 
@@ -140,7 +150,24 @@ describe('sitemap', () => {
     expect(xml).toContain('<loc>https://www.ayurmuni.com/products/triphala-powder-100g</loc>');
     expect(xml).toContain('<loc>https://www.ayurmuni.com/medicines/aloe-gel-150g</loc>');
     expect(xml).toContain('<loc>https://www.ayurmuni.com/consult/doctors/doc-1</loc>');
+    expect(xml).toContain('<loc>https://www.ayurmuni.com/diet</loc>');
+    expect(xml).toContain('<loc>https://www.ayurmuni.com/profile/faq</loc>');
     expect(xml).not.toContain('doc-2');
+  });
+
+  it('leaves the Diet page out while the catalog is empty', async () => {
+    const xml = await buildLiveSitemapXml({
+      origin: 'https://www.ayurmuni.com',
+      apiBase: 'https://api.example/',
+      fetchImpl: async (url) => {
+        if (String(url).includes('patients/diet-plans/')) {
+          return jsonResponse({ success: true, data: [] });
+        }
+        return jsonResponse({}, 404);
+      },
+    });
+    expect(xml).toContain('<loc>https://www.ayurmuni.com/about</loc>');
+    expect(xml).not.toContain('/diet');
   });
 
   it('still returns the main pages when the catalog is unavailable', async () => {
@@ -152,6 +179,8 @@ describe('sitemap', () => {
       },
     });
     expect(xml).toContain('<loc>https://www.ayurmuni.com/about</loc>');
+    expect(xml).toContain('<loc>https://www.ayurmuni.com/profile/faq</loc>');
     expect(xml).not.toContain('/products/');
+    expect(xml).not.toContain('/diet');
   });
 });

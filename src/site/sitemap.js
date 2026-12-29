@@ -9,7 +9,7 @@ const PAGE_SIZE = 100;
 const MAX_PAGES = 50;
 const FETCH_TIMEOUT_MS = 8000;
 
-/** Public pages search engines should index. Login, cart, account, and Diet stay out. */
+/** Public pages search engines should index. Login, cart, and account pages stay out. */
 export const SITEMAP_STATIC_PATHS = [
   '/',
   '/about',
@@ -23,6 +23,8 @@ export const SITEMAP_STATIC_PATHS = [
   '/packages',
   '/yoga',
   '/panchakarma',
+  '/profile/faq',
+  '/profile/legal-policies',
   '/policies/privacy-policy',
   '/policies/terms-policy',
   '/policies/return-policy',
@@ -36,6 +38,9 @@ export const SITEMAP_STATIC_PATHS = [
 ];
 
 const EXCLUDED_PREFIXES = ['/login', '/otp', '/cart', '/checkout', '/profile', '/diet', '/welcome'];
+
+/** Public pages that live under otherwise private prefixes. */
+const PUBLIC_INDEX_PATHS = new Set(['/profile/faq', '/profile/legal-policies', '/diet']);
 
 export const isSitemapPath = (pathname) => {
   const path = String(pathname || '').split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
@@ -52,6 +57,7 @@ const escapeXml = (value) =>
 
 const isExcludedPath = (pathname) => {
   const path = String(pathname || '');
+  if (PUBLIC_INDEX_PATHS.has(path)) return false;
   return EXCLUDED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 };
 
@@ -160,6 +166,20 @@ const loadDoctorPaths = async (apiBase, options) => {
     .map((item) => `/consult/doctors/${encodeURIComponent(doctorIdOf(item))}`);
 };
 
+const dietPlanCount = (body) => {
+  const data = body?.data ?? body;
+  if (Array.isArray(data)) return data.length;
+  if (Array.isArray(data?.results)) return data.results.length;
+  const listed = Number(data?.count ?? data?.total ?? body?.count);
+  return Number.isFinite(listed) && listed > 0 ? listed : 0;
+};
+
+/** Include the Diet listing only when the catalog actually has plans. */
+const loadDietPaths = async (apiBase, options) => {
+  const body = await fetchJson(`${apiBase}patients/diet-plans/?type=all&page=1&page_size=1`, options);
+  return dietPlanCount(body) > 0 ? ['/diet'] : [];
+};
+
 const uniquePaths = (paths) => {
   const seen = new Set();
   const ordered = [];
@@ -178,7 +198,7 @@ export const buildSitemapXml = (paths, origin) => {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 };
 
-/** Live sitemap: main pages plus current product, medicine, and doctor URLs. */
+/** Live sitemap: main pages plus current product, medicine, doctor, and Diet URLs. */
 export async function buildLiveSitemapXml({
   origin,
   apiBase,
@@ -194,9 +214,10 @@ export async function buildLiveSitemapXml({
     const productCategoryId = getServiceCategoryId(categories, 'products');
     const medicineCategoryId = getServiceCategoryId(categories, 'medicine');
 
-    const [index, doctorPaths] = await Promise.all([
+    const [index, doctorPaths, dietPaths] = await Promise.all([
       loadCatalogIndex({ apiBase: base, ...options }),
       loadDoctorPaths(base, options),
+      loadDietPaths(base, options),
     ]);
     const catalogPaths = Object.values(index.byId || {})
       .map((entry) => entry.path)
@@ -214,12 +235,13 @@ export async function buildLiveSitemapXml({
           ...(productCategoryId ? productPaths : fallback.filter((path) => path.startsWith('/products/'))),
           ...(medicineCategoryId ? medicinePaths : fallback.filter((path) => path.startsWith('/medicines/'))),
           ...doctorPaths,
+          ...dietPaths,
         );
       } else {
-        paths.push(...productPaths, ...medicinePaths, ...doctorPaths);
+        paths.push(...productPaths, ...medicinePaths, ...doctorPaths, ...dietPaths);
       }
     } else {
-      paths.push(...catalogPaths, ...doctorPaths);
+      paths.push(...catalogPaths, ...doctorPaths, ...dietPaths);
     }
   } catch {
     // Keep the static page list when the catalog is unavailable.

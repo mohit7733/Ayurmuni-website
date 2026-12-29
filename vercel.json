@@ -23,7 +23,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!\\.well-known/).*)",
+      "source": "/((?!sitemap\\.xml|\\.well-known/).*)",
       "destination": "/index.html"
     }
   ],

@@ -78,7 +78,7 @@ export const PRODUCT_DETAIL_COPY = {
   policyNoReturnTitle: 'Non-returnable',
   policyNoReturnText: 'This product cannot be returned once delivered for hygiene and safety reasons.',
   policyExpiryTitle: (when) => (when ? `Expires on ${when}` : 'Expiry not listed'),
-  policyExpiryText: 'The expiry date shown is for the selected pack.',
+  policyExpiryText: 'Expiry date may vary by batch. All batches have a 3-month shelf life from the date of dispatch.',
   policyExpiryMissingText: 'This pack does not list an expiry date.',
   policyPriceTitle: 'Price Info',
   policyPriceText:
