@@ -1,6 +1,6 @@
 import { contentHref } from '../site/contentLinks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Flower2 } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import InnerSectionBanners from '../components/InnerSectionBanners';
@@ -13,6 +13,7 @@ import LedeCarousel from '../components/ui/LedeCarousel';
 import PageBar from '../components/ui/PageBar';
 import { SectionHead } from '../components/ServiceHome';
 import { YOGA_COPY as Y } from '../content/yoga';
+import { useYogaSessionsAvailable } from '../yoga/yogaAvailability';
 import '../design/pages/yoga.css';
 
 function FilterRow({ label, options, value, onChange }) {
@@ -32,6 +33,7 @@ function FilterRow({ label, options, value, onChange }) {
 }
 export default function Yoga() {
   const navigate = useNavigate();
+  const yogaAvailability = useYogaSessionsAvailable();
   const [params] = useSearchParams();
   const healthCategoryId = params.get('category') || params.get('health_category_id') || '';
   const healthDiseaseId = params.get('disease') || params.get('health_disease_id') || '';
@@ -115,6 +117,22 @@ export default function Yoga() {
   const openSession = (item) => navigate(contentHref('yoga', item.id), { state: { item } });
 
   const title = categoryName ? Y.listTitleFor(categoryName) : Y.listTitle;
+
+  if (!yogaAvailability.ready) {
+    return (
+      <AppShell tab="home">
+        <div className="hm-page svc-page yg-page">
+          <div className="hm-body">
+            <YogaGridSkeleton />
+          </div>
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (!yogaAvailability.available) {
+    return <Navigate to="/" replace />;
+  }
 
   return (
     <AppShell tab="home">

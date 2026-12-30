@@ -22,7 +22,6 @@ export const SITEMAP_STATIC_PATHS = [
   '/products',
   '/medicines',
   '/packages',
-  '/yoga',
   '/panchakarma',
   '/profile/faq',
   '/profile/legal-policies',
@@ -186,6 +185,21 @@ const loadDietPaths = async (apiBase, options) => {
   return dietPlanCount(body) > 0 ? ['/diet'] : [];
 };
 
+const yogaSessionCount = (body) => {
+  const data = body?.data ?? body;
+  if (Array.isArray(data)) return data.length;
+  if (Array.isArray(data?.results)) return data.results.length;
+  if (Array.isArray(data?.sessions)) return data.sessions.length;
+  const listed = Number(data?.count ?? data?.total ?? body?.count);
+  return Number.isFinite(listed) && listed > 0 ? listed : 0;
+};
+
+/** Include the Yoga listing only when the catalog actually has sessions. */
+const loadYogaPaths = async (apiBase, options) => {
+  const body = await fetchJson(`${apiBase}yoga/sessions/?page=1&page_size=1`, options);
+  return yogaSessionCount(body) > 0 ? ['/yoga'] : [];
+};
+
 const uniquePaths = (paths) => {
   const seen = new Set();
   const ordered = [];
@@ -220,10 +234,11 @@ export async function buildLiveSitemapXml({
     const productCategoryId = getServiceCategoryId(categories, 'products');
     const medicineCategoryId = getServiceCategoryId(categories, 'medicine');
 
-    const [index, doctorPaths, dietPaths] = await Promise.all([
+    const [index, doctorPaths, dietPaths, yogaPaths] = await Promise.all([
       loadCatalogIndex({ apiBase: base, ...options }),
       loadDoctorPaths(base, options),
       loadDietPaths(base, options),
+      loadYogaPaths(base, options),
     ]);
     const catalogPaths = Object.values(index.byId || {})
       .map((entry) => entry.path)
@@ -242,12 +257,13 @@ export async function buildLiveSitemapXml({
           ...(medicineCategoryId ? medicinePaths : fallback.filter((path) => path.startsWith('/medicines/'))),
           ...doctorPaths,
           ...dietPaths,
+          ...yogaPaths,
         );
       } else {
-        paths.push(...productPaths, ...medicinePaths, ...doctorPaths, ...dietPaths);
+        paths.push(...productPaths, ...medicinePaths, ...doctorPaths, ...dietPaths, ...yogaPaths);
       }
     } else {
-      paths.push(...catalogPaths, ...doctorPaths, ...dietPaths);
+      paths.push(...catalogPaths, ...doctorPaths, ...dietPaths, ...yogaPaths);
     }
   } catch {
     // Keep the static page list when the catalog is unavailable.

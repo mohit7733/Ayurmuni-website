@@ -90,6 +90,7 @@ import { isCarePlan, planDiscount, railThemeTones } from '../packages/planTheme'
 import '../design/pages/orange-lab.css';
 import { getDietPlanCoverCandidates, getDietPlanRatingLabel } from '../diet/utils';
 import { useDietPlansAvailable } from '../diet/dietAvailability';
+import { useYogaSessionsAvailable } from '../yoga/yogaAvailability';
 
 let prakritiModalShownThisSession = false;
 let diseaseModalShownThisSession = false;
@@ -566,6 +567,8 @@ export default function Home() {
   useContentSlugsReady();
   const dietAvailability = useDietPlansAvailable();
   const showDiet = dietAvailability.ready && dietAvailability.available;
+  const yogaAvailability = useYogaSessionsAvailable();
+  const showYoga = yogaAvailability.ready && yogaAvailability.available;
   const {
     categories,
     doctors,
@@ -621,9 +624,10 @@ export default function Home() {
     return list.filter((item) => {
       if (isLab(item)) return false;
       if (resolveServiceCategoryKey(item) === 'diet' && !showDiet) return false;
+      if (resolveServiceCategoryKey(item) === 'yoga' && !showYoga) return false;
       return true;
     });
-  }, [categories, showDiet]);
+  }, [categories, showDiet, showYoga]);
 
   const bannerItems = useMemo(
     () =>
@@ -719,6 +723,7 @@ export default function Home() {
       return;
     }
     if ((serviceKey === 'diet' || nameKey.includes('diet')) && !showDiet) return;
+    if ((serviceKey === 'yoga' || nameKey.includes('yoga')) && !showYoga) return;
     const fromRedirect = resolveBannerNavigation({
       redirect_url: item?.redirect_url || item?.app_screen || item?.screen,
     });

@@ -61,6 +61,7 @@ import { useLocation as useDeliveryLocation } from '../context/LocationContext';
 import { Button, Modal, SectionHold } from '../components/ui';
 import { PROFILE_BOARDS, PROFILE_COPY as T, PROFILE_EXPLORE } from '../content/profile';
 import { useDietPlansAvailable } from '../diet/dietAvailability';
+import { useYogaSessionsAvailable } from '../yoga/yogaAvailability';
 import '../design/pages/profile.css';
 
 const PROFILE_ICONS = {
@@ -115,6 +116,8 @@ export default function Profile() {
   const { stats: dashboardStats } = useProfileDashboardStats(level === 'full');
   const dietPlans = useDietPlansAvailable();
   const showDiet = dietPlans.ready && dietPlans.available;
+  const yogaSessions = useYogaSessionsAvailable();
+  const showYoga = yogaSessions.ready && yogaSessions.available;
 
   useEffect(() => {
     let alive = true;
@@ -444,7 +447,7 @@ export default function Profile() {
             <p>Doctors, medicines, yoga and the plan built around your prakriti.</p>
           </header>
           <div className="pf-explore">
-            {PROFILE_EXPLORE.filter((item) => item.to !== '/diet' || showDiet).map((item) => (
+            {PROFILE_EXPLORE.filter((item) => (item.to !== '/diet' || showDiet) && (item.to !== '/yoga' || showYoga)).map((item) => (
               <button
                 key={item.title}
                 type="button"

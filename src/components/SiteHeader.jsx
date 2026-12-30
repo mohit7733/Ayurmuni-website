@@ -41,6 +41,7 @@ import {
 } from '../launch/comingSoonMode';
 import { PRIMARY_NAV } from '../site/nav';
 import { useDietPlansAvailable } from '../diet/dietAvailability';
+import { useYogaSessionsAvailable } from '../yoga/yogaAvailability';
 import Button from './ui/Button';
 import IconButton from './ui/IconButton';
 import Modal from './ui/Modal';
@@ -75,6 +76,8 @@ export default function SiteHeader({ minimal = false }) {
   const { unreadCount } = useUnreadNotificationCount();
   const dietPlans = useDietPlansAvailable();
   const showDiet = dietPlans.ready && dietPlans.available;
+  const yogaSessions = useYogaSessionsAvailable();
+  const showYoga = yogaSessions.ready && yogaSessions.available;
   const {
     currentAddress,
     deliveryLocation,
@@ -419,7 +422,7 @@ export default function SiteHeader({ minimal = false }) {
 
         <div className="site-header-center">
           <nav className="site-nav" aria-label="Primary">
-            {PRIMARY_NAV.filter((item) => item.feature !== 'diet' || showDiet).map((item) => {
+            {PRIMARY_NAV.filter((item) => (item.feature !== 'diet' || showDiet) && (item.feature !== 'yoga' || showYoga)).map((item) => {
               const soon = item.feature && isFeatureComingSoon(item.feature);
               return (
                 <NavLink
@@ -711,7 +714,7 @@ export default function SiteHeader({ minimal = false }) {
           </button>
         </div>
         <nav className="site-nav-mobile" aria-label="Mobile">
-          {PRIMARY_NAV.filter((item) => item.feature !== 'diet' || showDiet).map((item) => {
+          {PRIMARY_NAV.filter((item) => (item.feature !== 'diet' || showDiet) && (item.feature !== 'yoga' || showYoga)).map((item) => {
             const soon = item.feature && isFeatureComingSoon(item.feature);
             return (
               <NavLink

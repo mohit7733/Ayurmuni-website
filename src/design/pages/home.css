@@ -1901,6 +1901,15 @@
   min-width: 0;
 }
 
+/* A 2:1 offer card at 80% of a wide window grows taller than the first screen.
+   Shrink the card with the viewport so the next section stays in view. */
+.hm-hero .am-banner {
+  --am-banner-w: min(
+    80cqw,
+    calc(max(11.25rem, 100dvh - 14.5rem) * var(--am-banner-ratio))
+  );
+}
+
 
 .hm-side-video {
   display: block;

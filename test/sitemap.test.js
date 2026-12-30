@@ -138,6 +138,12 @@ describe('sitemap', () => {
           data: [{ id: 'diet-1', name: 'Kapha Plan' }],
         });
       }
+      if (href.includes('yoga/sessions/')) {
+        return jsonResponse({
+          success: true,
+          data: [{ id: 'yoga-1', title: 'Morning flow' }],
+        });
+      }
       return jsonResponse({}, 404);
     };
 
@@ -151,6 +157,7 @@ describe('sitemap', () => {
     expect(xml).toContain('<loc>https://www.ayurmuni.com/medicines/aloe-gel-150g</loc>');
     expect(xml).toContain('<loc>https://www.ayurmuni.com/consult/doctors/doc-1</loc>');
     expect(xml).toContain('<loc>https://www.ayurmuni.com/diet</loc>');
+    expect(xml).toContain('<loc>https://www.ayurmuni.com/yoga</loc>');
     expect(xml).toContain('<loc>https://www.ayurmuni.com/profile/faq</loc>');
     expect(xml).not.toContain('doc-2');
   });
@@ -170,6 +177,21 @@ describe('sitemap', () => {
     expect(xml).not.toContain('/diet');
   });
 
+  it('leaves the Yoga page out while the catalog is empty', async () => {
+    const xml = await buildLiveSitemapXml({
+      origin: 'https://www.ayurmuni.com',
+      apiBase: 'https://api.example/',
+      fetchImpl: async (url) => {
+        if (String(url).includes('yoga/sessions/')) {
+          return jsonResponse({ success: true, data: [] });
+        }
+        return jsonResponse({}, 404);
+      },
+    });
+    expect(xml).toContain('<loc>https://www.ayurmuni.com/about</loc>');
+    expect(xml).not.toContain('/yoga');
+  });
+
   it('still returns the main pages when the catalog is unavailable', async () => {
     const xml = await buildLiveSitemapXml({
       origin: 'https://www.ayurmuni.com',
@@ -182,5 +204,6 @@ describe('sitemap', () => {
     expect(xml).toContain('<loc>https://www.ayurmuni.com/profile/faq</loc>');
     expect(xml).not.toContain('/products/');
     expect(xml).not.toContain('/diet');
+    expect(xml).not.toContain('/yoga');
   });
 });

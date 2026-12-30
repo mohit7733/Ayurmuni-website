@@ -20,6 +20,7 @@ import {
 import { isFeatureComingSoon, openComingSoonModal } from '../launch/comingSoonMode';
 import { FOOTER_COLUMNS, FOOTER_LEGAL } from '../site/nav';
 import { useDietPlansAvailable } from '../diet/dietAvailability';
+import { useYogaSessionsAvailable } from '../yoga/yogaAvailability';
 const TRUST_ICONS = {
   doctors: BadgeCheck,
   secure: LockKeyhole,
@@ -70,6 +71,8 @@ export default function SiteFooter() {
   const footerRef = useRef(null);
   const dietPlans = useDietPlansAvailable();
   const showDiet = dietPlans.ready && dietPlans.available;
+  const yogaSessions = useYogaSessionsAvailable();
+  const showYoga = yogaSessions.ready && yogaSessions.available;
 
   const onFooterLinkClick = (event, item) => {
     if (item?.feature && isFeatureComingSoon(item.feature)) {
@@ -141,7 +144,7 @@ export default function SiteFooter() {
           <nav key={column.title} className="site-footer-col" aria-label={column.title}>
             <h2>{column.title}</h2>
             <ul>
-              {column.links.filter((item) => item.feature !== 'diet' || showDiet).map((item) => (
+              {column.links.filter((item) => (item.feature !== 'diet' || showDiet) && (item.feature !== 'yoga' || showYoga)).map((item) => (
                 <li key={item.to}>
                   <Link to={item.to} onClick={(event) => onFooterLinkClick(event, item)}>
                     {item.label}

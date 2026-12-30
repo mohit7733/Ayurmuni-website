@@ -16,6 +16,39 @@
   overflow: visible;
 }
 
+/* Visited cards are shorter than the usual rail card, so keep View all stacked. */
+.hm-visited .am-view-all-pin .am-view-all-pin__end--short {
+  flex-basis: 40px;
+  width: 40px;
+}
+
+.hm-visited .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end {
+  gap: 12px;
+  padding: 8px 3px;
+  border-radius: 999px;
+}
+
+.hm-visited .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__icon {
+  width: 22px;
+  height: 22px;
+}
+
+.hm-visited .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__label {
+  gap: 1px;
+  font-size: 9px;
+  line-height: 1;
+}
+
+.hm-visited .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__word {
+  flex-direction: column;
+  gap: 1px;
+  letter-spacing: 0;
+}
+
+.hm-visited .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__char--wide {
+  transform: scaleX(0.82);
+}
+
 /* Visited doctors — horizontal autoplay rail (same pattern as Our Doctors) */
 .vd-list.am-rail,
 .am-rail.vd-list {
