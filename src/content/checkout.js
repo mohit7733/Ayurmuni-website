@@ -28,7 +28,7 @@ export const CHECKOUT_COPY = {
   discount: 'Discount',
   subTotal: 'Sub total',
   delivery: 'Delivery',
-  freeDelivery: (min) => `Delivery · free above ${min}`,
+  freeDelivery: (min) => `Delivery · free from ${min}`,
   free: 'FREE',
   codCharges: 'COD charges',
   platformFee: 'Platform fee',

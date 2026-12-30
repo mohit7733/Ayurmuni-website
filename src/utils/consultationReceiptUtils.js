@@ -109,6 +109,40 @@ export const getConsultationPaymentNotes = (receipt) => {
   return notes && typeof notes === 'object' ? notes : {};
 };
 
+/** Consultation-detail payload shaped like the receipt the app merges in. */
+export const receiptFromConsultationDetail = (payload) => {
+  const root =
+    payload?.data && typeof payload.data === 'object' && !Array.isArray(payload.data)
+      ? payload.data
+      : payload;
+  if (!root || typeof root !== 'object') return null;
+  const appointment = asObject(root.appointment) || root;
+  const payment = asObject(appointment.payment) || asObject(root.payment);
+  if (!payment) return null;
+  const doctor = asObject(root.doctor) || asObject(appointment.doctor) || {};
+  const patient = asObject(appointment.patient) || asObject(root.patient) || {};
+  return {
+    ...appointment,
+    consultation_id: appointment.consultation_id || root.consultation_id,
+    doctor_name: doctor.doctor_name || appointment.doctor_name,
+    info: {
+      doctor_name: doctor.doctor_name || appointment.doctor_name,
+      doctor_id: doctor.doctor_id || doctor.id,
+      doctor_image: doctor.doctor_image || doctor.image || null,
+      doctor_specialization: doctor.doctor_specialization || doctor.specialization || null,
+    },
+    patient,
+    patient_name: patient.patient_name || patient.name || appointment.patient_name,
+    payment,
+    summary: asObject(payment.summary) || asObject(appointment.summary),
+    payment_status: payment.status || payment.payment_status,
+    paid_at: payment.paid_at,
+    consultation_fees: payment.consultation_fee ?? payment.consultation_fees,
+    amount: payment.total_payable_amount ?? payment.amount,
+    appointment,
+  };
+};
+
 /** Pull a payment/summary block off a consultation-detail payload. */
 export const extractConsultationPayment = (payload) => {
   const root = payload?.data && typeof payload.data === 'object' && !Array.isArray(payload.data)

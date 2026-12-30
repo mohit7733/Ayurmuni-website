@@ -40,10 +40,10 @@ import { isFeatureComingSoon } from '../launch/comingSoonMode';
 import { trackMetaViewContent } from '../services/metaPixel';
 import {
   getAddQtyBlockMessage,
+  getLowStockMessage,
   getProductStockDisplay,
   getProductStockQty,
   isPrescriptionRequired,
-  isProductLowStock,
   isProductOutOfStock,
   LOW_STOCK_THRESHOLD,
 } from '../product/stock';
@@ -325,7 +325,7 @@ export default function ProductDetails({ medicine = false } = {}) {
   };
   const needsRx = isPrescriptionRequired(active) || isPrescriptionRequired(product);
   const out = isProductOutOfStock(active);
-  const lowStock = isProductLowStock(active);
+  const lowStockNote = getLowStockMessage(active);
   const stockDisplay = getProductStockDisplay(active);
   const stockQty = getProductStockQty(active);
   const maxQty = stockQty == null || stockQty <= 0 ? null : stockQty;
@@ -941,15 +941,15 @@ export default function ProductDetails({ medicine = false } = {}) {
                 {discount > 0 ? <em>{discount}% off</em> : null}
               </p>
               <p className="pd-price__note">{T.perUnit}</p>
-              {lowStock && stockDisplay.qty ? (
+              {lowStockNote ? (
                 <p className="pd-hurry">
                   <Flame size={14} aria-hidden />
-                  Hurry! Only {stockDisplay.qty} left at this price
+                  <span>{lowStockNote}</span>
                 </p>
               ) : (
-                <p className={`pd-stock pd-stock--${stockDisplay.tone}`}>
+                <p className={`pd-stock pd-stock--${out ? 'out_of_stock' : stockDisplay.tone}`}>
                   <span className="pd-stock__dot" aria-hidden />
-                  {stockDisplay.label}
+                  {out ? 'Out of stock' : stockDisplay.label}
                 </p>
               )}
             </div>
@@ -959,7 +959,7 @@ export default function ProductDetails({ medicine = false } = {}) {
                 <span className="pd-save__icon">
                   <Zap size={13} aria-hidden />
                 </span>
-                {T.youSave} {formatRupee(saveAmount)} {T.onThisPack}
+                <span>{T.youSave} {formatRupee(saveAmount)} {T.onThisPack}</span>
               </p>
             ) : null}
 

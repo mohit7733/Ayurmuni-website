@@ -430,6 +430,17 @@
 .am-product-card--app .am-product-card__sub.is-low {
   color: #b91c1c;
   font-weight: 600;
+  height: auto;
+  min-height: 14px;
+  max-height: none;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+:is(.am-product-grid, .med-grid, .catalog-grid):has(.am-product-card--app .am-product-card__sub.is-low) .am-product-card--app .am-product-card__price {
+  margin-top: auto;
+  padding-top: 4px;
 }
 
 .am-product-card--app .am-product-card__price {

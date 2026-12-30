@@ -5,6 +5,7 @@ import { ArrowRight, BadgeCheck, Star } from 'lucide-react';
 import {
   doctorDisplayName,
   doctorExperience,
+  doctorKnownUnavailable,
   doctorFeeLabel,
   doctorImage,
   doctorQualification,
@@ -12,6 +13,7 @@ import {
   getDoctorId,
   resolveDoctorSpecializations,
 } from '../consult/doctors';
+import DoctorNotifyButton from './DoctorNotifyButton';
 import './our-doctor-card.css';
 
 /**
@@ -39,6 +41,7 @@ export default function OurDoctorCard({ item, index }) {
   const fee = doctorFeeLabel(item);
   const verified = hasApprovalFlag(item);
   const line = [qualification, specs && specs !== qualification ? specs : ''].filter(Boolean);
+  const unavailable = doctorKnownUnavailable(item);
 
   return (
     <article className="hm-odoc" style={{ '--hm-odoc-i': Math.min(index, 6) }}>
@@ -51,7 +54,13 @@ export default function OurDoctorCard({ item, index }) {
       </span>
       <div className="hm-odoc__id">
         <h3 className="hm-odoc__name">
-          <span>{name}</span>
+          {profileHref ? (
+            <Link className="hm-odoc__name-link am-stretched" to={profileHref}>
+              {name}
+            </Link>
+          ) : (
+            <span>{name}</span>
+          )}
           {verified ? <BadgeCheck className="hm-odoc__tick" size={15} aria-label="Verified" /> : null}
         </h3>
         {line.length ? (
@@ -76,8 +85,10 @@ export default function OurDoctorCard({ item, index }) {
             </li>
           ) : null}
         </ul>
-        {profileHref ? (
-          <Link className="hm-odoc__cta am-stretched" to={profileHref}>
+        {profileHref && unavailable ? (
+          <DoctorNotifyButton doctor={item} className="hm-odoc__cta" />
+        ) : profileHref ? (
+          <Link className="hm-odoc__cta" to={profileHref}>
             Consult Now
             <ArrowRight size={13} aria-hidden />
           </Link>

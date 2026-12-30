@@ -311,6 +311,26 @@ export const parseFeeQuoteConfig = (data, fallbackBase = 0, options = {}) => {
     couponMessage: String(couponInfo?.message ?? ''),
     itemsAfterDiscount,
     deliveryCharge: delivery.charge,
+    configuredDeliveryCharge: delivery.charge,
+    deliveryFeeKnown: [
+      config?.delivery?.charges && typeof config.delivery.charges === 'object'
+        ? config.delivery.charges.amount
+        : config?.delivery?.charges,
+      config?.delivery?.charge,
+      summary?.delivery_charges,
+      summary?.delivery_charge,
+      summary?.delivery_amount,
+      data?.delivery_amount,
+    ].some((value) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))),
+    // The backend measures free-delivery eligibility on selected items before coupon discounts.
+    deliveryOrderValue:
+      itemsAfterDiscount != null
+        ? roundMoney(
+            Math.max(0, itemsAfterDiscount) +
+              (couponValid === false ? 0 : Math.max(0, toNumber(couponDiscountRaw))),
+          )
+        : null,
+    configuredPlatformFee: platformFee,
     freeDeliveryMinimum: firstPositive(summary?.free_delivery_minimum_order_value, delivery.minimum),
     items: orderItems,
     summaryCod: firstPositive(summary?.cod_charges, summary?.cod_charge),
@@ -389,15 +409,20 @@ export const calculateOrderFees = ({
     .find((charge) => charge != null);
   const deliveryCharge = slabCharge != null ? slabCharge : quote?.deliveryCharge ?? 0;
   const freeDeliveryMinimum = quote?.freeDeliveryMinimum ?? 0;
-  const meetsMinimum = freeDeliveryMinimum > 0 && itemsAfterDiscount >= freeDeliveryMinimum;
+  const deliveryEligibleAmount =
+    quote?.deliveryOrderValue != null ? quote.deliveryOrderValue : roundMoney(Math.max(0, itemTotal));
+  const meetsMinimum = freeDeliveryMinimum > 0 && deliveryEligibleAmount >= freeDeliveryMinimum;
   const meetsCondition = (quote?.freeDeliveryConditions ?? []).some((condition) =>
     matchesFreeDeliveryCondition(condition, itemsAfterDiscount),
   );
   const freeFromSlab = slabCharge === 0;
+  // With a threshold, eligibility is the pre-coupon merchandise value, as on the backend.
   const freeDelivery =
-    quote?.summaryFreeDelivery != null
-      ? quote.summaryFreeDelivery
-      : meetsMinimum || meetsCondition || freeFromSlab;
+    freeDeliveryMinimum > 0
+      ? meetsMinimum
+      : quote?.summaryFreeDelivery != null
+        ? quote.summaryFreeDelivery
+        : meetsCondition || freeFromSlab;
   const shipping =
     quote?.summaryDeliveryAmount != null
       ? roundMoney(Math.max(0, quote.summaryDeliveryAmount))
@@ -441,15 +466,102 @@ export const calculateOrderFees = ({
     gstRate: gstPresent ? quote?.gst ?? EMPTY_RATE : EMPTY_RATE,
     total,
     deliveryCharge,
+    deliveryEligibleAmount,
+    deliveryRemaining:
+      freeDeliveryMinimum > 0 ? roundMoney(Math.max(0, freeDeliveryMinimum - deliveryEligibleAmount)) : 0,
+    deliveryPercent:
+      freeDeliveryMinimum > 0
+        ? Math.min(100, Math.max(0, (deliveryEligibleAmount / freeDeliveryMinimum) * 100))
+        : 0,
+    deliveryNotice: getDeliveryNotice({ quote, freeDeliveryMinimum, freeDelivery, shipping }),
     freeDeliveryMinimum,
     freeDelivery,
     freeDeliveryNote:
       freeDelivery && freeDeliveryMinimum > 0
         ? `Free delivery on orders of ₹${freeDeliveryMinimum}+`
-        : freeDeliveryMinimum > 0 && itemsAfterDiscount < freeDeliveryMinimum
-          ? `Add ₹${roundMoney(freeDeliveryMinimum - itemsAfterDiscount)} more for free delivery`
+        : freeDeliveryMinimum > 0 && deliveryEligibleAmount < freeDeliveryMinimum
+          ? `Add ₹${roundMoney(freeDeliveryMinimum - deliveryEligibleAmount)} more for free delivery`
           : '',
   };
+};
+
+
+// Report what the server will charge; never invent a delivery fee or change the payable amount.
+function getDeliveryNotice({ quote, freeDeliveryMinimum, freeDelivery, shipping }) {
+  if (!quote || freeDeliveryMinimum <= 0 || freeDelivery) return '';
+  const configured = quote.configuredDeliveryCharge ?? quote.deliveryCharge ?? 0;
+  if (configured > 0 && Math.abs(configured - shipping) >= 0.01) {
+    return `The configured delivery charge below ₹${freeDeliveryMinimum} is ₹${roundMoney(configured)}. The current quote charges ₹${roundMoney(shipping)}, which is included in the total.`;
+  }
+  if (shipping <= 0) {
+    return quote.deliveryFeeKnown
+      ? `Delivery is currently ₹0 for this order, even though it is below ₹${freeDeliveryMinimum}.`
+      : 'The server did not provide a delivery charge for this order.';
+  }
+  return '';
+}
+
+// Immediate cart estimate while the server saves a quantity change and returns a fresh quote.
+export const calculateLiveCartFees = ({ quote, subtotal }) => {
+  const amount = roundMoney(Math.max(0, toNumber(subtotal)));
+  if (!quote || amount <= 0) {
+    return calculateOrderFees({ quote: null, fallbackSubtotal: amount, includeCod: false });
+  }
+  const previous = calculateOrderFees({ quote, fallbackSubtotal: amount, includeCod: false });
+  const minimum = quote.freeDeliveryMinimum ?? 0;
+  const free = minimum > 0 ? amount >= minimum : previous.freeDelivery;
+  const slab = (quote.variationFactors ?? [])
+    .map((factor) => chargeFromVariation(factor, amount))
+    .find((charge) => charge != null);
+
+  let charged;
+  if (free) {
+    charged = 0;
+  } else if (
+    minimum > 0 &&
+    !previous.freeDelivery &&
+    quote.summaryDeliveryAmount != null &&
+    slab == null
+  ) {
+    // Preserve the actual below-threshold charge returned by the server.
+    charged = previous.shipping;
+  } else if (slab != null) {
+    charged = slab;
+  } else if (minimum > 0) {
+    charged = quote.configuredDeliveryCharge ?? quote.deliveryCharge ?? 0;
+  } else {
+    charged = previous.shipping;
+  }
+
+  const rates = quote.configuredPlatformFee;
+  const platform =
+    rates && !(rates.flat > 0) && rates.percent > 0
+      ? chargeFromRate(rates, amount)
+      : previous.platformFee;
+  const gst =
+    previous.gst > 0 && previous.itemsAfterDiscount > 0
+      ? roundMoney((previous.gst * amount) / previous.itemsAfterDiscount)
+      : 0;
+
+  return calculateOrderFees({
+    quote: {
+      ...quote,
+      baseAmount: amount,
+      items: [],
+      itemsAfterDiscount: amount,
+      deliveryOrderValue: amount,
+      couponDiscount: 0,
+      quotedCouponCode: '',
+      summaryProductGst: gst,
+      summaryPlatformFee: platform,
+      summaryDeliveryAmount: charged,
+      summaryFreeDelivery: free,
+      summaryTotalPayable: roundMoney(amount + platform + gst + charged),
+      summaryCod: 0,
+    },
+    fallbackSubtotal: amount,
+    includeCod: false,
+  });
 };
 
 export const calculateFeeBreakdown = ({

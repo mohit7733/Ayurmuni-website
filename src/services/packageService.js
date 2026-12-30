@@ -15,6 +15,17 @@ const queryString = (params = {}) => {
 export const getPackagePlans = (params = {}) =>
   apiClient(`packages/plans/${queryString(params)}`, { method: 'GET' });
 
+/** GET packages/plans/?id= — one catalog plan with its fee summary, same as the app. */
+export const getPackagePlanById = async (id) => {
+  const planId = String(id || '').trim();
+  if (!planId) return null;
+  const response = await apiClient(`packages/plans/?id=${encodeURIComponent(planId)}`, { method: 'GET' });
+  const data = response?.data ?? response;
+  const list = Array.isArray(data) ? data : Array.isArray(data?.results) ? data.results : null;
+  const plan = list ? list.find((item) => String(item?.id) === planId) : data;
+  return plan && String(plan.id) === planId ? plan : null;
+};
+
 export const getPackageKinds = () => apiClient('packages/kinds/', { method: 'GET' });
 
 /** POST packages/purchase/ { package_id, patient_id?, payment_gateway? (cashfree default | razorpay) }. */

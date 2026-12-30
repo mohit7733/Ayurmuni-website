@@ -1102,3 +1102,113 @@
 @media (max-width: 1023px) {
   .pd-page--brand .pd-sticky .pd-buy { flex-direction: row; align-items: stretch; }
 }
+
+/* Product messages: match the app's low-stock, savings and delivery blocks. */
+.pd-page--brand .pd-info .pd-hurry,
+.pd-page--brand .pd-info .pd-save,
+.pd-page--brand .pd-info .pd-delivery {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pd-page--brand .pd-info .pd-hurry > span,
+.pd-page--brand .pd-info .pd-save > span:last-child,
+.pd-page--brand .pd-info .pd-delivery > span:last-child {
+  display: block;
+  flex: 1 1 0%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  line-height: inherit;
+  overflow-wrap: anywhere;
+}
+.pd-page--brand .pd-info .pd-hurry {
+  width: fit-content;
+  align-self: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 5px 8px;
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+  background: #fff7ed;
+  color: #c2410c;
+  font-size: 11px;
+  font-weight: 600;
+}
+.pd-page--brand .pd-info .pd-hurry > span { flex: 0 1 auto; }
+.pd-page--brand .pd-info .pd-save {
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #ecfdf5, #d1fae5);
+  color: #15803d;
+  font-weight: 600;
+  overflow: hidden;
+}
+.pd-page--brand .pd-info .pd-delivery {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 500;
+}
+.pd-page--brand .pd-info .pd-save__icon,
+.pd-page--brand .pd-info .pd-delivery__icon {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  line-height: 0;
+}
+.pd-page--brand .pd-info .pd-save__icon {
+  width: 22px;
+  height: 22px;
+  background: #fff;
+  color: #15803d;
+}
+.pd-page--brand .pd-info .pd-delivery__icon {
+  width: 26px;
+  height: 26px;
+  background: #eaf8f4;
+  color: #0d614e;
+}
+.pd-page--brand .pd-info .pd-hurry svg,
+.pd-page--brand .pd-info .pd-save__icon svg,
+.pd-page--brand .pd-info .pd-delivery__icon svg {
+  display: block;
+  flex: none;
+  margin: 0;
+}
+.pd-page--brand .pd-info .pd-delivery strong {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+/* Offset the existing info-panel gaps only above these two messages. */
+@media (min-width: 768px) {
+  .pd-page--brand .pd-info > .pd-save,
+  .pd-page--brand .pd-info > .pd-delivery { margin-top: -4px; }
+}
+@media (min-width: 640px) and (max-width: 767px) {
+  .pd-page--brand .pd-info > .pd-save,
+  .pd-page--brand .pd-info > .pd-delivery { margin-top: -2px; }
+}

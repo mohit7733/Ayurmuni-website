@@ -90,6 +90,12 @@ export const toggleFavDoctor = async (doctorId) =>
     method: 'POST',
   });
 
+/** POST favorites/doctor-notify-me/?doctor_id= toggles a "Notify me" request for an unavailable doctor. */
+export const toggleDoctorNotify = async (doctorId) =>
+  apiClient(`favorites/doctor-notify-me/?doctor_id=${encodeURIComponent(String(doctorId))}`, {
+    method: 'POST',
+  });
+
 export const getRecentVisitedDoctors = async () => {
   const response = await apiClient('customers/doctors/recent/', { method: 'GET' });
   return applyDoctorFeesToResponse(response);

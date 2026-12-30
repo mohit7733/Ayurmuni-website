@@ -880,14 +880,27 @@ export default function Checkout() {
                       <span>{money(feeBreakdown.itemsAfterDiscount)}</span>
                     </p>
                   ) : null}
-                  <p className={`co-bill__row${feeBreakdown.freeDelivery ? ' is-success' : ''}`}>
+                  <p className={`co-bill__row${feeBreakdown.freeDelivery && !shipping ? ' is-success' : ''}`}>
                     <span>
                       {feeBreakdown.freeDelivery
                         ? T.freeDelivery(formatRupee(feeBreakdown.freeDeliveryMinimum))
                         : T.delivery}
                     </span>
-                    <span>{feeBreakdown.freeDelivery || !shipping ? T.free : money(shipping)}</span>
+                    <span>
+                      {!feeConfig
+                        ? '—'
+                        : shipping > 0
+                          ? money(shipping)
+                          : feeBreakdown.freeDelivery || !(feeBreakdown.freeDeliveryMinimum > 0)
+                            ? T.free
+                            : feeConfig.deliveryFeeKnown === false
+                              ? 'Unavailable'
+                              : money(0)}
+                    </span>
                   </p>
+                  {feeConfig && feeBreakdown.deliveryNotice ? (
+                    <p className="co-online-hint">{feeBreakdown.deliveryNotice}</p>
+                  ) : null}
                   {method === 'cod' ? (
                     <p className="co-bill__row">
                       <span>{T.codCharges}</span>

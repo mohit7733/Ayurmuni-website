@@ -4545,6 +4545,20 @@
 .am-product-card__sub.is-low {
   color: #b91c1c;
   font-weight: 600;
+  display: block;
+  height: auto;
+  min-height: 1.3em;
+  max-height: none;
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  text-wrap: balance;
 }
 .am-product-card__rate {
   display: inline-flex;

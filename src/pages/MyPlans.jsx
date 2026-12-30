@@ -20,7 +20,7 @@ import { Button, Chip, EmptyState, ErrorState, SearchField, SectionHold } from '
 import { formatPlanMoney } from '../packages/planTheme';
 import { showSuccessToast } from '../config/key';
 import { requireAuth } from '../services/guestAuth';
-import { getMyPackages, getPurchasedPackageId, isPlanExpired, loadConsultPackages } from '../services/packageService';
+import { getMyPackages, getPackagePlanById, getPurchasedPackageId, isPlanExpired } from '../services/packageService';
 import { user_profile } from '../services/profileService';
 import { buildPlanReceiptDocument } from '../documents/planReceipt';
 import { readInvoiceCode } from '../documents/invoiceCode';
@@ -104,11 +104,17 @@ function PlanCard({ plan, highlighted }) {
     if (!documentAccess.showInvoice || receiptBusy) return;
     setReceiptBusy(true);
     try {
-      const profile = await user_profile().catch(() => null);
-      const catalogId = getPurchasedPackageId(plan);
-      const catalogList = catalogId ? await loadConsultPackages().catch(() => []) : [];
-      const catalog = catalogList.find((item) => String(item.id) === String(catalogId)) || null;
-      const bytes = createDocumentPdfBytes(buildPlanReceiptDocument({ plan, profile, catalog }));
+      const [profileRes, catalog] = await Promise.all([
+        user_profile().catch(() => null),
+        getPackagePlanById(String(plan.package_id || getPurchasedPackageId(plan) || '')).catch(() => null),
+      ]);
+      const bytes = createDocumentPdfBytes(
+        buildPlanReceiptDocument({
+          plan,
+          profile: profileRes?.data ?? profileRes,
+          catalog: catalog || undefined,
+        }),
+      );
       const stem = String(plan.name || plan.id).replace(/[^a-zA-Z0-9._-]/g, '_');
       saveBrowserFile(new Blob([bytes], { type: 'application/pdf' }), `Invoice_${stem}.pdf`);
       showSuccessToast('Invoice downloaded', 'success');

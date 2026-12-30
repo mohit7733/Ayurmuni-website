@@ -40,7 +40,7 @@ export const CART_COPY = {
   hideBill: 'Hide bill',
   itemTotal: 'Item total',
   delivery: 'Delivery',
-  deliveryFreeAbove: (amount) => `Delivery · free above ${amount}`,
+  deliveryFreeAbove: (amount) => `Delivery · free from ${amount}`,
   free: 'FREE',
   youHave: 'You have',
   addMoreFree: (amount) => `Add ${amount} more to get`,

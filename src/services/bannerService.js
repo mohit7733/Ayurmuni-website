@@ -187,6 +187,11 @@ export const mapBannerCarouselItems = (banners) =>
 /** Carousel-ready inner-section banners for a service page, same set the app shows. */
 export const loadBannerCarouselForScreen = async (screen = 'home', serviceCategoryId) => {
   try {
+    // Same as the app: the homepage list is the live hero event.
+    if (screen === 'home') {
+      const hero = await getHomeHeroBanners();
+      return mapBannerCarouselItems(Array.isArray(hero?.data) ? hero.data : []);
+    }
     let records = await fetchActiveBannerRecords();
     if (!records.length) {
       await new Promise((resolve) => setTimeout(resolve, 400));
@@ -200,6 +205,10 @@ export const loadBannerCarouselForScreen = async (screen = 'home', serviceCatego
 
 export const getBanners = async (screen = 'home', serviceCategoryId) => {
   try {
+    // Same as the app on feature/meta-app: home uses the live hero event.
+    if (screen === 'home') {
+      return getHeroBannerEvent();
+    }
     const records = await fetchActiveBannerRecords();
     const filtered = screen
       ? filterBannersForScreen(records, screen, serviceCategoryId)
@@ -275,34 +284,25 @@ export const getHeroBannerEvent = async () => {
 };
 
 const payloadFromPrefetch = (raw) => {
-  if (!raw || (raw.hero == null && raw.banners == null)) return null;
+  // A failed early read returns null so the normal client can try the hero event again.
+  if (!raw || raw.hero == null || raw.hero.success === false) return null;
   const event = raw.hero?.data;
   if (event && event !== false && typeof event === 'object') {
     const banners = normalizeHeroEventToBanners(event).filter(isBannerActive);
-    if (banners.length) {
-      return {
-        success: true,
-        data: banners,
-        images: banners.map(getBannerImageUri).filter(Boolean),
-        event,
-      };
-    }
+    return {
+      success: true,
+      data: banners,
+      images: banners.map(getBannerImageUri).filter(Boolean),
+      event,
+    };
   }
-  if (raw.banners == null) return null;
-  const records = toList(raw.banners?.data ?? raw.banners).filter(isBannerActive);
-  const filtered = filterBannersForScreen(records, 'home');
-  return {
-    success: true,
-    data: filtered,
-    images: filtered.map(getBannerImageUri).filter(Boolean),
-  };
+  return { success: true, data: [], images: [] };
 };
 
 /**
- * Homepage hero: the app's home screen uses the live hero event. When there is no live
- * event (or the call fails) the web keeps its previous customers/banners home set.
- * index.html starts both reads during HTML parse and preloads the first image.
- * This awaits that result. A cold call runs the two reads together, not one after the other.
+ * Homepage hero: only the live homepage hero event. The customers/banners list is not
+ * a homepage set, so a missing or failed hero event leaves the carousel empty.
+ * index.html starts the hero read during HTML parse and preloads the first image.
  */
 const sameApi = (raw) => {
   const expected = String(BaseUrl.base_url || '').replace(/\/*$/, '/');
@@ -325,7 +325,5 @@ export const getHomeHeroBanners = async () => {
       /* The early read failed; fall through to the normal client. */
     }
   }
-  const [hero, fallback] = await Promise.all([getHeroBannerEvent(), getBanners('home')]);
-  if (hero.success && hero.data.length > 0) return hero;
-  return fallback;
+  return getHeroBannerEvent();
 };

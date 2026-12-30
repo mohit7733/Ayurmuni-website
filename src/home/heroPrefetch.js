@@ -36,20 +36,37 @@ function preload(url, format) {
   document.head.appendChild(link);
 }
 
+function isHomePath(pathname) {
+  const path = pathname || '/';
+  return path === '/' || path === '/home' || path === '/index.html';
+}
+
+function heroHeaders() {
+  const headers = {
+    Accept: 'application/json',
+    'ngrok-skip-browser-warning': '1',
+  };
+  try {
+    const raw = localStorage.getItem('ayurmuni__TOKEN');
+    const token = raw ? JSON.parse(raw) : null;
+    if (token) headers.Authorization = `Bearer ${token}`;
+  } catch {
+    // Guest or unreadable token: the hero event still loads without auth.
+  }
+  return headers;
+}
+
 export function startHeroPrefetch() {
   if (typeof window === 'undefined' || window.__AM_HERO_PREFETCH__) return window.__AM_HERO_PREFETCH__;
+  if (!isHomePath(window.location?.pathname)) return null;
   const API = apiRoot();
-  const headers = { Accept: 'application/json' };
-  const hero = fetch(`${API}banners/events/?mode=production&scope=hero`, { headers })
+  const hero = fetch(`${API}banners/events/?mode=production&scope=hero`, { headers: heroHeaders() })
     .then((response) => response.json())
     .catch(() => null);
-  const list = fetch(`${API}customers/banners/`, { headers })
-    .then((response) => response.json())
-    .catch(() => null);
-  window.__AM_HERO_PREFETCH__ = Promise.all([hero, list, detectBannerFormat()]).then((pair) => {
-    const image = deliverBanner(firstImage(pair[0]) || firstImage(pair[1]), pair[2]);
-    if (image) preload(image, pair[2]);
-    return { api: API, hero: pair[0], banners: pair[1], format: pair[2] };
+  window.__AM_HERO_PREFETCH__ = Promise.all([hero, detectBannerFormat()]).then((pair) => {
+    const image = deliverBanner(firstImage(pair[0]), pair[1]);
+    if (image) preload(image, pair[1]);
+    return { api: API, hero: pair[0], format: pair[1] };
   });
   return window.__AM_HERO_PREFETCH__;
 }

@@ -38,7 +38,8 @@ import {
   isPrescriptionRequired,
 } from "../product/stock";
 import { showPrescriptionRequired } from "../services/prescriptionGate";
-import { calculateOrderFees, parseFeeQuoteConfig } from "../cart/feeQuote";
+import { calculateLiveCartFees, calculateOrderFees, parseFeeQuoteConfig } from "../cart/feeQuote";
+import { CartDeliveryProgress, CartTrust } from "../components/CartDeliveryInfo";
 import { getOrderFeeQuote } from "../services/orderService";
 import { invalidateApiCache } from "../services/apiClient";
 import {
@@ -88,6 +89,7 @@ export default function Cart() {
   const [refreshing, setRefreshing] = useState(false);
   const [fees, setFees] = useState(null);
   const [feeLoading, setFeeLoading] = useState(false);
+  const [settledFeeKey, setSettledFeeKey] = useState(null);
   const [qtyConfirm, setQtyConfirm] = useState(null);
   const [collapsedRx, setCollapsedRx] = useState({});
   const [removedIds, setRemovedIds] = useState(() => new Set());
@@ -205,6 +207,7 @@ export default function Cart() {
   const cartItemIds = selectedProducts
     .map((item) => String(item.cart_item_id || item.id || "").trim())
     .filter(Boolean);
+  const feeKey = JSON.stringify([cartItemIds, Math.round(subtotal * 100) / 100]);
 
   useEffect(() => {
     if (!cartItemIds.length) {
@@ -225,11 +228,15 @@ export default function Cart() {
         const res = await getOrderFeeQuote({ cart_item_ids: cartItemIds });
         if (!alive) return;
         const data = res?.data ?? res;
-        setFees(parseFeeQuoteConfig(data, subtotal, { ignoreConsultationFee: true }));
+        const parsed = parseFeeQuoteConfig(data, subtotal, { ignoreConsultationFee: true });
+        setFees(parsed ? { ...parsed, cartKey: feeKey } : null);
       } catch {
         if (alive) setFees(null);
       } finally {
-        if (alive) setFeeLoading(false);
+        if (alive) {
+          setFeeLoading(false);
+          setSettledFeeKey(feeKey);
+        }
       }
     })();
     return () => {
@@ -237,11 +244,30 @@ export default function Cart() {
     };
   }, [cartItemIds.join(","), subtotal, addingVariantId]);
 
-  const feeBreakdown = calculateOrderFees({
-    quote: fees,
-    fallbackSubtotal: subtotal,
-    includeCod: false,
-  });
+  const quotePending =
+    cartItemIds.length > 0 &&
+    (Boolean(addingVariantId) ||
+      feeLoading ||
+      Boolean(fees && fees.cartKey !== feeKey) ||
+      (!fees && settledFeeKey !== feeKey));
+  const liveEstimate = Boolean(fees && quotePending);
+  const liveSubtotal = fees
+    ? selectedProducts.reduce((sum, item) => {
+        const id = String(item.cart_item_id || item.id || "").trim();
+        const quoted = (fees.items || []).find((row) => row.id && row.id === id);
+        const price = quoted ? quoted.sellingPrice : Number(item.price);
+        return sum + price * Number(item.quantity);
+      }, 0)
+    : subtotal;
+  const feeBreakdown = !cartItemIds.length
+    ? calculateOrderFees({ quote: null, fallbackSubtotal: 0, includeCod: false })
+    : liveEstimate
+      ? calculateLiveCartFees({ quote: fees, subtotal: liveSubtotal })
+      : calculateOrderFees({
+          quote: fees,
+          fallbackSubtotal: subtotal,
+          includeCod: false,
+        });
   const shipping = feeBreakdown.shipping;
   const gst = feeBreakdown.gst;
   const platform = feeBreakdown.platformFee;
@@ -562,13 +588,24 @@ export default function Cart() {
     visible.some((i) => !i._isOutOfStock);
   const checkoutBlocked = selectedProducts.some((item) => cartLineExceedsStock(item));
   const busy = refreshing || loading;
-  const totalLabel = feeLoading ? "…" : quoteMoney(payable);
-  const liveShipAmount =
-    addingVariantId || feeLoading ? subtotal : feeBreakdown.itemsAfterDiscount;
-  const liveFreeDelivery =
-    addingVariantId || feeLoading
-      ? feeBreakdown.freeDeliveryMinimum > 0 && liveShipAmount >= feeBreakdown.freeDeliveryMinimum
-      : feeBreakdown.freeDelivery;
+  const awaitingQuote = quotePending && !liveEstimate;
+  const totalLabel = awaitingQuote ? "…" : quoteMoney(payable);
+  const showDeliveryProgress = Boolean(fees) && selectedProducts.length > 0 && feeBreakdown.freeDeliveryMinimum > 0;
+  const deliveryLabel = !selectedProducts.length ? (
+    "—"
+  ) : awaitingQuote ? (
+    "…"
+  ) : !fees ? (
+    "Unavailable"
+  ) : shipping > 0 ? (
+    quoteMoney(shipping)
+  ) : feeBreakdown.freeDelivery ? (
+    <span className="cp-free">{T.free}</span>
+  ) : feeBreakdown.freeDeliveryMinimum > 0 ? (
+    feeBreakdown.deliveryNotice && fees.deliveryFeeKnown === false ? "Unavailable" : quoteMoney(0)
+  ) : (
+    <span className="cp-free">{T.free}</span>
+  );
 
   return (
     <AppShell tab="cart">
@@ -650,35 +687,9 @@ export default function Cart() {
                   />
                 </div>
               ) : null}
-              {feeBreakdown.freeDeliveryMinimum > 0 && !isEmpty ? (
-                <div className="cp-ship">
-                  <p className="cp-ship__title">
-                    {liveFreeDelivery
-                      ? T.youHave
-                      : T.addMoreFree(
-                          quoteMoney(
-                            Math.max(
-                              0,
-                              feeBreakdown.freeDeliveryMinimum - liveShipAmount,
-                            ),
-                          ),
-                        )}
-                    <span>{T.freeDelivery}</span>
-                  </p>
-                  <div className="cp-ship__track" aria-hidden>
-                    <span
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Math.max(
-                            0,
-                            (liveShipAmount / feeBreakdown.freeDeliveryMinimum) * 100,
-                          ),
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                </div>
+              {!isEmpty ? <CartTrust /> : null}
+              {showDeliveryProgress && !isEmpty ? (
+                <CartDeliveryProgress breakdown={feeBreakdown} formatMoney={quoteMoney} />
               ) : null}
               {!isEmpty ? (
                 <div className="cp-items__bar">
@@ -831,7 +842,7 @@ export default function Cart() {
                 <dl className="cp-bill">
                   <div>
                     <dt>{T.itemTotal}</dt>
-                    <dd>{feeLoading ? "…" : quoteMoney(itemTotal)}</dd>
+                    <dd>{awaitingQuote ? "…" : quoteMoney(itemTotal)}</dd>
                   </div>
                   <div>
                     <dt>
@@ -840,15 +851,21 @@ export default function Cart() {
                         : T.delivery}
                     </dt>
                     <dd>
-                      {feeLoading
-                        ? "…"
-                        : feeBreakdown.freeDelivery || shipping <= 0
-                          ? <span className="cp-free">{T.free}</span>
-                          : quoteMoney(shipping)}
+                      {deliveryLabel}
                     </dd>
                   </div>
-                  {feeBreakdown.freeDeliveryNote ? (
-                    <p className="cp-bill__note">{feeBreakdown.freeDeliveryNote}</p>
+                  {showDeliveryProgress && !feeBreakdown.freeDelivery ? (
+                    <div className="cp-bill__delivery">
+                      <CartDeliveryProgress breakdown={feeBreakdown} formatMoney={quoteMoney} compact />
+                    </div>
+                  ) : null}
+                  {fees && selectedProducts.length > 0 && feeBreakdown.deliveryNotice ? (
+                    <p className="cp-bill__note cp-bill__delivery-note">{feeBreakdown.deliveryNotice}</p>
+                  ) : null}
+                  {!fees && !awaitingQuote && selectedProducts.length > 0 ? (
+                    <p className="cp-bill__note cp-bill__delivery-note">
+                      Delivery could not be loaded. Refresh the cart or check the final amount at checkout.
+                    </p>
                   ) : null}
                   {gst > 0 ? (
                     <div>

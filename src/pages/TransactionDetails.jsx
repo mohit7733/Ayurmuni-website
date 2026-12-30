@@ -30,7 +30,11 @@ import {
 } from '../components/detail/Detail';
 import { formatConsultationAmount, formatRupee } from '../home/catalog';
 import { formatEventType, getStatusDetailLabel } from '../profile/transactions';
-import { downloadInvoiceFile, getCustomerPaymentHistory } from '../services/orderService';
+import { getCustomerPaymentHistory } from '../services/orderService';
+import { buildOrderInvoiceDocument } from '../documents/orderInvoice';
+import { loadOrderForInvoice } from '../documents/orderInvoiceSource';
+import { createDocumentPdfBytes } from '../documents/documentPdf';
+import { formatOrderId } from '../utils/formatDisplayId';
 import { showSuccessToast } from '../config/key';
 import { saveBrowserFile } from '../utils/prescriptionDetailUtils';
 import { requireAuth } from '../services/guestAuth';
@@ -174,10 +178,13 @@ export default function TransactionDetails() {
     if (!orderId || invoiceBusy) return;
     setInvoiceBusy(true);
     try {
-      const response = await downloadInvoiceFile(orderId);
-      if (!response?.success || !response.data) throw new Error('Invoice PDF data not found');
-      const code = String(txn?.order?.order_code || orderId).replace(/[^a-zA-Z0-9._-]/g, '_');
-      saveBrowserFile(new Blob([response.data], { type: 'application/pdf' }), `Invoice_${code}.pdf`);
+      const invoiceOrder = await loadOrderForInvoice({ ...(txn?.order || {}), id: orderId });
+      const bytes = createDocumentPdfBytes(buildOrderInvoiceDocument(invoiceOrder));
+      const code = formatOrderId(invoiceOrder?.order_code ?? txn?.order?.order_code ?? orderId).replace(
+        /[^a-zA-Z0-9._-]/g,
+        '_',
+      );
+      saveBrowserFile(new Blob([bytes], { type: 'application/pdf' }), `Invoice_${code}.pdf`);
       showSuccessToast('Invoice downloaded', 'success');
     } catch (error) {
       showSuccessToast(error?.message || 'Invoice is not available for this payment yet', 'error');

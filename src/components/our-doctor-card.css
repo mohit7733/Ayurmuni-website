@@ -78,7 +78,8 @@
   font-size: 0.95rem;
   line-height: 1.25;
 }
-.hm-odoc__name > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hm-odoc__name > span,
+.hm-odoc__name > .hm-odoc__name-link { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .hm-odoc__tick { flex: none; color: #b08d48; }
 
 .hm-odoc__line {
@@ -136,7 +137,7 @@
   .hm-odoc { padding: 11px; gap: 9px 10px; }
   .hm-odoc__meta { gap: 3px; }
   .hm-odoc__meta li { padding: 2px 6px; font-size: 0.68rem; }
-  .hm-odoc .hm-odoc__cta.am-stretched { padding: 0 10px; }
+  .hm-odoc .hm-odoc__cta { padding: 0 10px; }
 }
 
 @media (max-width: 374px) {
@@ -151,13 +152,15 @@
     gap: 8px;
   }
   .hm-odoc__meta { flex-wrap: wrap; }
-  .hm-odoc .hm-odoc__cta.am-stretched {
+  .hm-odoc .hm-odoc__cta {
     width: 100%;
     justify-content: center;
   }
 }
 
-.hm-odoc .hm-odoc__cta.am-stretched {
+.hm-odoc .hm-odoc__cta {
+  position: relative;
+  z-index: 2; /* above the stretched name link */
   display: inline-flex;
   flex: none;
   gap: 3px;
@@ -175,8 +178,26 @@
   cursor: pointer;
 }
 @media (max-width: 1199px) {
-  .hm-odoc .hm-odoc__cta.am-stretched { min-height: 36px; }
+  .hm-odoc .hm-odoc__cta { min-height: 36px; }
 }
+
+/* Notify me on an unavailable doctor: outlined, so it reads differently from Consult Now. */
+.hm-odoc .hm-odoc__cta.am-doc-notify,
+.hm-doc-card__cta.am-doc-notify {
+  border: 1px solid #105343;
+  color: #105343;
+  background: #fffdf8;
+  box-shadow: none;
+  white-space: nowrap;
+}
+.hm-odoc .hm-odoc__cta.am-doc-notify.is-notified,
+.hm-doc-card__cta.am-doc-notify.is-notified {
+  border-color: rgba(176, 141, 72, 0.7);
+  color: #6b5424;
+  background: rgba(214, 186, 120, 0.18);
+}
+.am-doc-notify:disabled { cursor: progress; opacity: 0.75; }
+.am-btn.am-doc-notify.is-notified { opacity: 0.9; }
 
 @media (prefers-reduced-motion: reduce) {
   .hm-odoc,

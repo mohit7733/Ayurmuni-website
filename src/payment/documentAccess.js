@@ -6,8 +6,8 @@
  *   Download receipt is shown only when a payment row includes one of those URLs.
  * - Those same payloads have no invoice_url. The invoice button keeps the existing
  *   client PDF once the payment status allows it.
- * - Product orders: payment history uses GET order/{id}/invoice/ (url / invoice_url
- *   on that response). The order page keeps the existing client invoice PDF.
+ * - Product orders: the order page and payment history build the client invoice PDF
+ *   from GET order/{id}/, then customers/address/ and customers/profile/.
  * - packages/my/ often sends plan status (active, expired) and paid_price, not
  *   payment_status. Diet plans often send is_purchased, not payment_status.
  *   Consultation lists often send only a consultation id. When the payment status

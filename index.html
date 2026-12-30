@@ -91,14 +91,20 @@
           link.setAttribute('fetchpriority', 'high');
           document.head.appendChild(link);
         }
-        if (API) {
-          var headers = { Accept: 'application/json' };
+        var path = location.pathname || '/';
+        var isHome = path === '/' || path === '/home' || path === '/index.html';
+        if (API && isHome) {
+          var headers = { Accept: 'application/json', 'ngrok-skip-browser-warning': '1' };
+          try {
+            var rawToken = localStorage.getItem('ayurmuni__TOKEN');
+            var token = rawToken ? JSON.parse(rawToken) : null;
+            if (token) headers.Authorization = 'Bearer ' + token;
+          } catch (e) {}
           var hero = fetch(API + 'banners/events/?mode=production&scope=hero', { headers: headers }).then(function (r) { return r.json(); }).catch(function () { return null; });
-          var list = fetch(API + 'customers/banners/', { headers: headers }).then(function (r) { return r.json(); }).catch(function () { return null; });
-          window.__AM_HERO_PREFETCH__ = Promise.all([hero, list, window.__AM_IMAGE_FORMAT_PROMISE__]).then(function (pair) {
-            var image = deliver(firstImage(pair[0]) || firstImage(pair[1]), pair[2]);
-            if (image) preload(image, pair[2]);
-            return { api: API, hero: pair[0], banners: pair[1], format: pair[2] };
+          window.__AM_HERO_PREFETCH__ = Promise.all([hero, window.__AM_IMAGE_FORMAT_PROMISE__]).then(function (pair) {
+            var image = deliver(firstImage(pair[0]), pair[1]);
+            if (image) preload(image, pair[1]);
+            return { api: API, hero: pair[0], format: pair[1] };
           });
         }
       })();

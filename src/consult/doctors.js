@@ -155,6 +155,43 @@ export const doctorHasOpenSlots = (item) => {
   return status === 'available' || status === 'online';
 };
 
+const AVAILABILITY_KEYS = [
+  'has_availability',
+  'is_available',
+  'available_slots_count',
+  'earliest_available_date',
+  'availability_status',
+  'availability',
+];
+
+const hasAvailabilityValue = (obj) =>
+  AVAILABILITY_KEYS.some((key) => {
+    const v = obj?.[key];
+    if (v === undefined || v === null) return false;
+    if (typeof v === 'string' && v.trim() === '') return false;
+    return true;
+  });
+
+/**
+ * True only when the payload actually carries availability data.
+ * A missing field means "unknown", which must not be treated as unavailable.
+ */
+export const doctorAvailabilityKnown = (item) => {
+  if (!item || typeof item !== 'object') return false;
+  if (hasAvailabilityValue(item)) return true;
+  const nested = item.doctor && item.doctor !== item ? item.doctor : null;
+  return nested ? hasAvailabilityValue(nested) : false;
+};
+
+/** Known to have no bookable slot (today or later). Unknown availability is not unavailable. */
+export const doctorKnownUnavailable = (item) => {
+  if (!doctorAvailabilityKnown(item)) return false;
+  if (doctorHasOpenSlots(item)) return false;
+  const nested = item.doctor && item.doctor !== item ? item.doctor : null;
+  if (nested && doctorHasOpenSlots(nested)) return false;
+  return true;
+};
+
 /** Patient-facing availability only: never show admin approval strings (port of app getDoctorAvailabilityLabel). */
 const APPROVAL_STATUS_RE = /not\s*approved|unapproved|pending\s*approval|rejected|inactive|disabled/i;
 export const getDoctorAvailabilityLabel = (item, available) => {

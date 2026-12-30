@@ -6,6 +6,7 @@ import { formatDoctorDisplayName } from '../consult/appointmentUtils';
 import {
   doctorDisplayName,
   doctorExperience,
+  doctorKnownUnavailable,
   doctorFeeLabel,
   doctorHasOpenSlots,
   doctorImage,
@@ -23,6 +24,7 @@ import { toggleDoctorFavourite, useDoctorFavFlag } from '../consult/doctorFavSyn
 import { showSuccessToast } from '../config/key';
 import { requireAuth } from '../services/guestAuth';
 import FavButton from './ui/FavButton';
+import DoctorNotifyButton from './DoctorNotifyButton';
 import DietitianBadge from './DietitianBadge';
 import { nameInitial } from '../utils/initials';
 import Rail, { RailItem } from './ui/Rail';
@@ -61,6 +63,7 @@ function DoctorCard({ item, fallbackSpeciality, index }) {
   const verified = Boolean(item?.is_verified);
   const dietitian = isDietitian(item);
   const available = doctorHasOpenSlots(item);
+  const unavailable = doctorKnownUnavailable(item);
   const availability = getDoctorAvailabilityLabel(item, available);
   const tags = focusTags(item, credential);
   const fav = useDoctorFavFlag(item);
@@ -182,7 +185,9 @@ function DoctorCard({ item, fallbackSpeciality, index }) {
               —
             </span>
           )}
-          {profileHref ? (
+          {profileHref && unavailable ? (
+            <DoctorNotifyButton doctor={item} className="hm-doc-card__cta hm-doc-card__cta--notify" />
+          ) : profileHref ? (
             <Link className="hm-doc-card__cta" to={profileHref}>
               Consult Now
               <ArrowRight size={13} aria-hidden />

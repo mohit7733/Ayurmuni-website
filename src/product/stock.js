@@ -85,7 +85,10 @@ export const getCartInventoryQty = (item) => {
   return null;
 };
 
-export const LOW_STOCK_THRESHOLD = 10;
+export const LOW_STOCK_THRESHOLD = 5;
+
+const formatLowStockMessage = (qty) =>
+  qty === 1 ? 'Hurry! Only 1 item left' : `Selling fast! Only ${qty} items left`;
 
 /** quantity > 0 and at or below the low-stock threshold */
 export const isProductLowStock = (item) => {
@@ -100,7 +103,7 @@ export const getProductStockDisplay = (item) => {
     return { qty, tone: 'out_of_stock', label: 'Out of stock' };
   }
   if (qty <= LOW_STOCK_THRESHOLD) {
-    return { qty, tone: 'low_stock', label: `Low stock — only ${qty} left` };
+    return { qty, tone: 'low_stock', label: formatLowStockMessage(qty) };
   }
   return { qty, tone: 'in_stock', label: 'In stock' };
 };
@@ -119,6 +122,12 @@ export const isProductOutOfStock = (item) => {
   const stockQty = getProductStockQty(item);
   if (stockQty === null) return true;
   return stockQty <= 0;
+};
+
+/** Shared low-stock message for listing cards and product details. */
+export const getLowStockMessage = (item) => {
+  if (!isProductLowStock(item) || isProductOutOfStock(item)) return '';
+  return formatLowStockMessage(getProductStockQty(item));
 };
 
 /** Cart quantity is higher than the units the store can sell. */

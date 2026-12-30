@@ -6,7 +6,7 @@ import { useCart } from "../hooks/useCart";
 import { isCatalogItemComingSoon } from "../launch/comingSoonMode";
 import {
   getAddQtyBlockMessage,
-  getProductStockQty,
+  getLowStockMessage,
   isPrescriptionRequired,
   isProductOutOfStock,
 } from "../product/stock";
@@ -52,14 +52,8 @@ export default function ProductCard({
   const discount = sellingNumber > 0 ? Math.min(99, rawDiscount) : rawDiscount;
   const out = isProductOutOfStock(item);
   const rx = isPrescriptionRequired(item);
-  const stockQty = getProductStockQty(item);
-  // Same cutoff and copy as the app listing card.
-  const lowStockNote =
-    !out && stockQty != null && stockQty > 0 && stockQty <= 5
-      ? stockQty === 1
-        ? "Hurry! Only 1 item left in stock."
-        : `Selling fast! Only ${stockQty} items left.`
-      : "";
+  // Shared cutoff and copy with the product details page and the app.
+  const lowStockNote = getLowStockMessage(item);
   const subtitle = lowStockNote || item?.brand_name || item?.variant_title || "";
   const rating = item?.avg_rating || item?.average_rating || item?.rating || "0";
   const wish = useWishlistFlag(item);

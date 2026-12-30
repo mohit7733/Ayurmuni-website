@@ -53,6 +53,7 @@ import {
   sortReturnsNewestFirst,
 } from '../services/returnService';
 import { buildOrderInvoiceDocument } from '../documents/orderInvoice';
+import { loadOrderForInvoice } from '../documents/orderInvoiceSource';
 import { resolveDocumentAccess } from '../payment/documentAccess';
 import PaymentDocumentActions from '../components/payment/PaymentDocumentActions';
 import { createDocumentPdfBytes } from '../documents/documentPdf';
@@ -255,7 +256,8 @@ export default function OrderDetails() {
     if (!order?.id || receiptLoading) return;
     setReceiptLoading(true);
     try {
-      const bytes = createDocumentPdfBytes(buildOrderInvoiceDocument(order));
+      const invoiceOrder = await loadOrderForInvoice(order);
+      const bytes = createDocumentPdfBytes(buildOrderInvoiceDocument(invoiceOrder));
       const fileName = `Invoice_${formatOrderId(order?.order_code ?? order.id).replace(/[^a-zA-Z0-9._-]/g, '_')}.pdf`;
       saveBrowserFile(new Blob([bytes], { type: 'application/pdf' }), fileName);
       showSuccessToast('Invoice downloaded', 'success');

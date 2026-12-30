@@ -49,6 +49,7 @@ import {
   doctorConsultFee,
   doctorExperience,
   doctorImage,
+  doctorKnownUnavailable,
   doctorLocation,
   doctorQualification,
   doctorRating,
@@ -82,6 +83,7 @@ import {
   ReviewCard,
 } from '../components/ui';
 import { DOCTOR_PROFILE_COPY as T } from '../content/doctorProfile';
+import DoctorNotifyButton from '../components/DoctorNotifyButton';
 import '../design/pages/doctor-profile.css';
 
 const ChipRow = ({ items, tone }) => {
@@ -217,6 +219,9 @@ export default function DoctorProfile() {
   const reviewGallery = useMemo(() => collectReviewImageUrls(reviews), [reviews]);
   const isVerified = Boolean(doctor?.is_verified);
   const hasAvailability = Boolean(doctor?.has_availability);
+  // Only a payload that carries availability and says there is no bookable slot
+  // (today or later) blocks booking; unknown availability keeps Book Appointment.
+  const unavailable = doctorKnownUnavailable(doctor);
   const slotsCount = Number(doctor?.available_slots_count || 0);
   const earliestDate = formatEarliestDate(doctor?.earliest_available_date);
   const showAvailability = hasAvailability || slotsCount > 0 || Boolean(earliestDate);
@@ -304,7 +309,7 @@ export default function DoctorProfile() {
 
   // Opens the slot picker, which guests may browse. Login is asked on Continue to pay.
   const book = async () => {
-    if (!id) return;
+    if (!id || unavailable) return;
     navigate(contentHref('doctor', id, '/slots'), { state: { doctor } });
   };
 
@@ -421,15 +426,23 @@ export default function DoctorProfile() {
           }
         >
           <div className="dx-actions dx-actions--row">
-            <Button
-              variant="accent"
-              size="sm"
-              onClick={book}
-              disabled={!id}
-              leadingIcon={<CalendarClock size={16} aria-hidden />}
-            >
-              {T.book}
-            </Button>
+            {unavailable ? (
+              <DoctorNotifyButton
+                doctor={doctor || { doctor_id: id }}
+                className="am-btn am-btn--accent am-btn--sm"
+                iconSize={16}
+              />
+            ) : (
+              <Button
+                variant="accent"
+                size="sm"
+                onClick={book}
+                disabled={!id}
+                leadingIcon={<CalendarClock size={16} aria-hidden />}
+              >
+                {T.book}
+              </Button>
+            )}
             {/* <Button variant="secondary" size="sm" onClick={openSlip} disabled={!id}>
               {T.doctorSlip}
             </Button> */}
@@ -462,9 +475,17 @@ export default function DoctorProfile() {
                   ]}
                 />
                 <ActionStack>
-                  <Button onClick={book} disabled={!id} leadingIcon={<CalendarClock size={16} aria-hidden />}>
-                    {T.book}
-                  </Button>
+                  {unavailable ? (
+                    <DoctorNotifyButton
+                      doctor={doctor || { doctor_id: id }}
+                      className="am-btn am-btn--primary am-btn--md"
+                      iconSize={16}
+                    />
+                  ) : (
+                    <Button onClick={book} disabled={!id} leadingIcon={<CalendarClock size={16} aria-hidden />}>
+                      {T.book}
+                    </Button>
+                  )}
                   {/* <Button variant="secondary" onClick={openSlip} disabled={!id}>
                     {T.doctorSlip}
                   </Button> */}
@@ -652,14 +673,22 @@ export default function DoctorProfile() {
             {hasAvailability && slotsCount > 0 ? T.slotsOpen(slotsCount) : T.feeFallback}
           </small>
         </div>
-        <Button
-          variant="accent"
-          onClick={book}
-          disabled={!id}
-          leadingIcon={<CalendarClock size={18} aria-hidden />}
-        >
-          {T.book}
-        </Button>
+        {unavailable ? (
+          <DoctorNotifyButton
+            doctor={doctor || { doctor_id: id }}
+            className="am-btn am-btn--accent am-btn--md"
+            iconSize={18}
+          />
+        ) : (
+          <Button
+            variant="accent"
+            onClick={book}
+            disabled={!id}
+            leadingIcon={<CalendarClock size={18} aria-hidden />}
+          >
+            {T.book}
+          </Button>
+        )}
       </div>
     </AppShell>
   );
