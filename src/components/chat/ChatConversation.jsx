@@ -13,6 +13,7 @@ import { requireAuth } from '../../services/guestAuth';
 import { chatService } from '../../services/chatService';
 import { trackMetaContact } from '../../services/metaPixel';
 import { getAppointmentDetail } from '../../services/consultService';
+import DoctorPhoto from '../DoctorPhoto';
 
 let globalInputSendLock = false;
 const CHAT_META_KEY = 'ayurmuni_chat_meta';
@@ -282,7 +283,7 @@ export default function ChatConversation({
           </button>
         ) : null}
         <div className="chat-avatar-wrap">
-          {headerAvatar ? (
+          {participantRole !== 'doctor' ? <DoctorPhoto src={headerAvatar} /> : (headerAvatar ? (
             <img
               src={headerAvatar}
               alt=""
@@ -296,7 +297,7 @@ export default function ChatConversation({
             />
           ) : (
             <span>{String(headerTitle || '?').replace(/^dr\.?\s*/i, '').charAt(0).toUpperCase() || '?'}</span>
-          )}
+          ))}
           {peerOnline ? <i className="on" aria-label="Online" /> : null}
         </div>
         <div>
@@ -342,11 +343,11 @@ export default function ChatConversation({
                 {!isOwn ? (
                   <span className="chat-row-avatar" aria-hidden>
                     {groupEnd ? (
-                      headerAvatar ? (
+                      (participantRole !== 'doctor' ? <DoctorPhoto src={headerAvatar} /> : (headerAvatar ? (
                         <img src={headerAvatar} alt="" />
                       ) : (
                         String(item.sender_name || headerTitle || '?').charAt(0).toUpperCase()
-                      )
+                      )))
                     ) : null}
                   </span>
                 ) : null}

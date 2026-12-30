@@ -27,6 +27,7 @@ import {
   markDietPlanAssignmentReviewed,
 } from '../utils/reviewedDietPlans';
 import '../design/pages/share-experience.css';
+import DoctorPhoto from '../components/DoctorPhoto';
 
 const MAX_MEDIA = 5;
 const MAX_REVIEW = 800;
@@ -265,7 +266,7 @@ export default function ShareExperience() {
         <div className="sx-shell">
           <article className="sx-entity">
             <div className="sx-entity__thumb" aria-hidden={!entityImage || imageFailed}>
-              {entityImage && !imageFailed ? (
+              {entityType === 'doctor' ? <DoctorPhoto src={entityImage} /> : (entityImage && !imageFailed ? (
                 <img
                   src={entityImage}
                   alt=""
@@ -275,7 +276,7 @@ export default function ShareExperience() {
                 <span className="sx-entity__fallback">
                   <EmptyIcon size={22} strokeWidth={1.75} />
                 </span>
-              )}
+              ))}
             </div>
             <div className="sx-entity__copy">
               <span className="sx-eyebrow">{copy.eyebrow}</span>

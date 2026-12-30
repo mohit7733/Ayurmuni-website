@@ -35,7 +35,7 @@ import {
   bookingStatusLabel,
 } from '../content/booking';
 import '../design/pages/booking.css';
-import { nameInitial } from '../utils/initials';
+import DoctorPhoto from '../components/DoctorPhoto';
 
 const CALENDAR_OPTIONS = [
   {
@@ -212,11 +212,7 @@ export default function AddCalendar() {
             <section className="bk-card">
               <div className="bk-doctor">
                 <span className="bk-doctor__photo" aria-hidden={!display.doctorImage}>
-                  {display.doctorImage ? (
-                    <img src={display.doctorImage} alt="" />
-                  ) : (
-                    <span>{nameInitial(display.doctorName)}</span>
-                  )}
+                  <DoctorPhoto src={display.doctorImage} />
                 </span>
                 <div className="bk-doctor__copy">
                   <strong>{display.doctorName}</strong>

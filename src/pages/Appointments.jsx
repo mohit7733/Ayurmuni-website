@@ -11,7 +11,6 @@ import AdvanceLoad from "../components/ui/AdvanceLoad";
 import DietitianBadge from "../components/DietitianBadge";
 import PageHeader from "../components/PageHeader";
 import { consultationDoctorPhoto } from "../components/consult/ConsultationCard";
-import { nameInitials } from "../utils/initials";
 import {
   buildVideoCallNavParams,
   canOfferCancel,
@@ -34,6 +33,7 @@ import { getConsultHistory } from "../services/consultService";
 import { invalidateApiCache } from "../services/apiClient";
 import { consultationHasPrescription } from "../utils/prescriptionDetailUtils";
 import "../design/pages/appointments.css";
+import DoctorPhoto from '../components/DoctorPhoto';
 
 /** API `timeframe` values: upcoming | today | past | all (default all). */
 const TIMEFRAME_TABS = [
@@ -161,16 +161,10 @@ const paymentPendingOf = (item) => {
   return PAYMENT_PENDING_RE.test(value);
 };
 
-function VisitPhoto({ src, name }) {
-  const [failed, setFailed] = useState(false);
-  const show = Boolean(src) && !failed;
+function VisitPhoto({ src, fallbackSrc }) {
   return (
     <span className="ap-card__photo" aria-hidden>
-      {show ? (
-        <img src={src} alt="" onError={() => setFailed(true)} />
-      ) : (
-        <span className="ap-card__initials">{nameInitials(name, 2, "Dr")}</span>
-      )}
+      <DoctorPhoto src={src} fallbackSrc={fallbackSrc} />
     </span>
   );
 }
@@ -537,7 +531,7 @@ export default function Appointments() {
                     className="ap-card__main"
                     onClick={() => openDetails(item)}
                   >
-                    <VisitPhoto src={photo} name={doctorName} />
+                    <VisitPhoto src={photo} fallbackSrc={consultationDoctorPhoto(item)} />
                     <div className="ap-card__who">
                       <div className="ap-card__name">
                         <strong>{doctorName}</strong>

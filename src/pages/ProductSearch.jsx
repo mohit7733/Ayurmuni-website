@@ -223,10 +223,12 @@ function CatalogSearch() {
 }
 
 /**
- * Signed-in users (guest or full) get the app's global search (customers/search/ with
- * server-side recent searches). Logged-out visitors keep the catalog search, since the
- * search API needs a token.
+ * Search uses GET customers/search/ with or without a token.
+ * Recent searches stay signed-in only. An empty logged-out /search page still browses the product catalog.
  */
 export default function ProductSearch() {
-  return readAuthenticated() ? <GlobalSearch /> : <CatalogSearch />;
+  const [params] = useSearchParams();
+  const query = String(params.get("q") || "").trim();
+  if (readAuthenticated() || query) return <GlobalSearch />;
+  return <CatalogSearch />;
 }

@@ -1,4 +1,5 @@
 import { contentHref } from '../../site/contentLinks';
+import DoctorPhoto from '../DoctorPhoto';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import AppShell from '../AppShell';
@@ -15,6 +16,7 @@ import {
 } from '../../services/globalSearchService';
 import { invalidateRecentSearchQueries } from '../../hooks/useRecentSearchQueries';
 import { trackMetaSearch } from '../../services/metaPixel';
+import useLoggedIn from '../../hooks/useLoggedIn';
 import { catalogHref } from '../../site/catalogLinks';
 import '../../design/global-search.css';
 
@@ -36,6 +38,7 @@ const DEBOUNCE_MS = 350; // app: 350ms debounce before live search
  */
 export default function GlobalSearch() {
   const navigate = useNavigate();
+  const signedIn = useLoggedIn();
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState(params.get('q') || '');
   const [query, setQuery] = useState(text.trim());
@@ -69,7 +72,7 @@ export default function GlobalSearch() {
   }, [query, source]);
 
   const live = useGlobalSearch(query, source === 'live' && !!query);
-  const recent = useRecentSearches(true);
+  const recent = useRecentSearches(signedIn);
   const browse = useCategoryProducts({}, [], { enabled: source === 'idle' });
 
   const results = source === 'recent' && recentOverride ? recentOverride : live.results;
@@ -170,7 +173,7 @@ export default function GlobalSearch() {
   const openHit = useCallback(
     (hit) => {
       const clicked = String(hit.title || '').trim() || text.trim();
-      if (clicked) live.commitRecentSearch(clicked).then(() => {
+      if (clicked && signedIn) live.commitRecentSearch(clicked).then(() => {
         invalidateRecentSearchQueries();
         recent.refresh();
       });
@@ -220,7 +223,7 @@ export default function GlobalSearch() {
           break;
       }
     },
-    [text, live, recent, navigate],
+    [text, live, recent, navigate, signedIn],
   );
 
   const sections = useMemo(
@@ -257,7 +260,7 @@ export default function GlobalSearch() {
           />
         </header>
 
-        {source === 'idle' ? (
+        {source === 'idle' && signedIn ? (
           <RecentSearchList
             items={recent.items}
             loading={recent.loading}
@@ -294,7 +297,7 @@ export default function GlobalSearch() {
                       <li key={`${hit.type}:${hit.id}`}>
                         <button type="button" className="gs-hit" onClick={() => openHit(hit)}>
                           <span className={`gs-hit__img gs-hit__img--${hit.type}`}>
-                            {hit.image ? <img src={hit.image} alt="" loading="lazy" /> : <span aria-hidden>{hit.title.charAt(0)}</span>}
+                            {hit.type === 'doctor' ? <DoctorPhoto src={hit.image} loading="lazy" /> : (hit.image ? <img src={hit.image} alt="" loading="lazy" /> : <span aria-hidden>{hit.title.charAt(0)}</span>)}
                           </span>
                           <span className="gs-hit__text">
                             <strong>{hit.title}</strong>

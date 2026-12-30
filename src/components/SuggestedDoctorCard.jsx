@@ -21,7 +21,7 @@ import { showSuccessToast } from '../config/key';
 import { requireAuth } from '../services/guestAuth';
 import FavButton from './ui/FavButton';
 import DietitianBadge from './DietitianBadge';
-import { nameInitial } from '../utils/initials';
+import DoctorPhoto from './DoctorPhoto';
 
 /** Scrolls long doctor names when they don't fit. */
 function MarqueeName({ children }) {
@@ -78,8 +78,6 @@ export default function SuggestedDoctorCard({ item, fallbackSpeciality = 'Ayurve
     ? item.specialized_bio.map((bio) => String(bio || '').trim()).filter(Boolean).slice(0, 8)
     : [];
   const fav = useDoctorFavFlag(item);
-  const [imgFailed, setImgFailed] = useState(false);
-  const showPhoto = Boolean(image) && !imgFailed;
 
   const toggleFav = async (event) => {
     event.preventDefault();
@@ -100,19 +98,7 @@ export default function SuggestedDoctorCard({ item, fallbackSpeciality = 'Ayurve
   return (
     <article className="am-flip-doc">
       <div className="am-flip-doc__media">
-        {showPhoto ? (
-          <img
-            src={image}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            onError={() => setImgFailed(true)}
-          />
-        ) : (
-          <span className="am-flip-doc__fallback" aria-hidden>
-            {nameInitial(name)}
-          </span>
-        )}
+        <DoctorPhoto src={image} loading="lazy" decoding="async" />
         <div className="am-flip-doc__shade" aria-hidden />
 
         <div className="am-card-corner">

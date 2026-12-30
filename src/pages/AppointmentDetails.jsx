@@ -71,7 +71,6 @@ import {
 } from '../consult/doctors';
 import { formatConsultationAmount } from '../home/catalog';
 import { consultationChargeLabel } from '../utils/doctorSlipUtils';
-import { nameInitials } from '../utils/initials';
 import { showSuccessToast } from '../config/key';
 import { Utils } from '../common/utils';
 import { requireAuth } from '../services/guestAuth';
@@ -89,6 +88,7 @@ import {
 import { consultationHasPrescription } from '../utils/prescriptionDetailUtils';
 import { formatBookingCode, pickBookingCode } from '../utils/formatDisplayId';
 import { getAppointmentShareMessage } from '../helper/shareMessage';
+import DoctorPhoto from '../components/DoctorPhoto';
 
 /** API cancellation_reason values. Free-text labels are rejected as an invalid request. */
 const CANCEL_REASONS = [
@@ -596,7 +596,7 @@ export default function AppointmentDetails() {
             <DetailHero
               variant="band"
               titleId="appointment-title"
-              avatar={doctorPhoto ? <img src={doctorPhoto} alt="" /> : nameInitials(doctorName, 2, 'D')}
+              avatar={<DoctorPhoto src={doctorPhoto} />}
               eyebrow={bookingDisplayId ? `Appointment · #${bookingDisplayId}` : 'Appointment'}
               title={doctorName}
               lede={specialization}

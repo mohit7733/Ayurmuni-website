@@ -86,10 +86,10 @@ import {
   StepIndicator,
 } from "../components/ui";
 import { BOOKING_COPY as T } from "../content/booking";
-import { nameInitial } from '../utils/initials';
 import { readPaidConsultationRupees } from '../consult/consultationConversion';
 import "../design/pages/booking.css";
 import "../design/components/consult-plan.css";
+import DoctorPhoto from '../components/DoctorPhoto';
 
 
 
@@ -818,11 +818,7 @@ export default function ConsultPay() {
           <div className="bk-main">
             <div className="bk-doctor">
               <span className="bk-doctor__photo" aria-hidden={!image}>
-                {image ? (
-                  <img src={image} alt="" />
-                ) : (
-                  <span>{nameInitial(name)}</span>
-                )}
+                <DoctorPhoto src={image} />
               </span>
               <div className="bk-doctor__copy">
                 <strong>{name}</strong>

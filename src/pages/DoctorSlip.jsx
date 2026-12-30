@@ -52,8 +52,8 @@ import {
 } from '../utils/doctorSlipUtils';
 import { getMedicineScheduleChips } from '../utils/prescriptionDetailUtils';
 import { getEmailShareUrl, getWhatsAppShareUrl } from '../utils/shareUtils';
-import { nameInitial } from '../utils/initials';
 import '../design/pages/doctor-slip.css';
+import DoctorPhoto from '../components/DoctorPhoto';
 
 export default function DoctorSlip() {
   const { doctorId } = useContentParams();
@@ -413,7 +413,7 @@ export default function DoctorSlip() {
                   disabled={!doctorId}
                 >
                   <span className="dx-person__avatar" aria-hidden>
-                    {doctorPhoto ? <img src={doctorPhoto} alt="" /> : nameInitial(doctorName, 'D')}
+                    <DoctorPhoto src={doctorPhoto} />
                   </span>
                   <span className="dx-doc__brand">
                     <strong id="slip-title">{doctorName}</strong>

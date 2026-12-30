@@ -14,6 +14,7 @@ import { isAuthenticated } from '../services/guestAuth';
 import { createManagementReview } from '../services/reviewService';
 import { uploadReviewAsset } from '../utils/reviewUtils';
 import '../design/pages/management-review.css';
+import DoctorPhoto from '../components/DoctorPhoto';
 
 const MAX_MEDIA = 5;
 const LIST_PAGE_SIZE = 40;
@@ -600,11 +601,11 @@ export default function DirectDoctorReview() {
             {hasTarget ? (
               <div className="mgr-selected">
                 <span className={`mgr-selected__media${isDoctor ? ' is-round' : ''}`} aria-hidden>
-                  {selectedImage ? (
+                  {isDoctor ? <DoctorPhoto src={selectedImage} /> : (selectedImage ? (
                     <img src={selectedImage} alt="" />
                   ) : (
                     selectedLabel.slice(0, 1).toUpperCase()
-                  )}
+                  ))}
                 </span>
                 <div className="mgr-selected__copy">
                   <small>{hasMatchedId ? 'Selected' : 'Named'}</small>
@@ -665,7 +666,7 @@ export default function DirectDoctorReview() {
                             onClick={() => selectDoctor(doctor)}
                           >
                             <span className="mgr-option__media is-round" aria-hidden>
-                              {photo ? <img src={photo} alt="" /> : name.slice(0, 1).toUpperCase()}
+                              <DoctorPhoto src={photo} />
                             </span>
                             <span className="mgr-option__copy">
                               <strong>{name}</strong>
@@ -808,11 +809,11 @@ export default function DirectDoctorReview() {
               </span>
               <div className="mgr-aside__preview">
                 <span className={`mgr-aside__media${isDoctor ? ' is-round' : ''}`} aria-hidden>
-                  {selectedImage ? (
+                  {isDoctor ? <DoctorPhoto src={selectedImage} /> : (selectedImage ? (
                     <img src={selectedImage} alt="" />
                   ) : (
                     selectedLabel.slice(0, 1).toUpperCase()
-                  )}
+                  ))}
                 </span>
                 <div className="mgr-aside__copy">
                   <strong>{selectedLabel}</strong>

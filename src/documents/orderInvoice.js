@@ -1,6 +1,13 @@
 // Product-order tax invoice. Line names come from the order itself so Description of
 // Goods is never blank, and a discount is its own row when one was given.
 import { readInvoiceCode } from './invoiceCode';
+import {
+  isDeliveryKey,
+  orderSummaryDifference,
+  UNEXPLAINED_LABEL,
+  legacyOtherCharges,
+  readOrderSummary,
+} from './orderSummary';
 import { formatOrderId } from '../utils/formatDisplayId';
 import { buildPaymentRows, formatDeliveryAddress } from '../utils/orderDetailUtils';
 import {
@@ -379,20 +386,36 @@ const chargeRow = (sno, description, amount) => ({
 export const buildOrderInvoiceDocument = (order = {}) => {
   const items = orderLineItems(order);
   const payment = buildPaymentRows(order);
-  const discount = round2(Math.abs(payment.discount || 0));
-  const ship =
-    round2(payment.shipping || 0) +
-    round2(payment.cod || 0) +
-    round2(payment.platformFee || 0) +
-    round2(payment.giftWrap || 0);
-  const list = round2(
+  const summary = readOrderSummary(order);
+  const summaryCharges = summary?.charges || [];
+  const discount = summary
+    ? round2(summaryCharges.reduce((sum, c) => sum + (c.amount < 0 ? -c.amount : 0), 0))
+    : round2(Math.abs(payment.discount || 0));
+  const ship = summary
+    ? round2(summaryCharges.reduce((sum, c) => sum + (c.amount > 0 ? c.amount : 0), 0))
+    : round2(payment.shipping || 0) +
+      round2(payment.cod || 0) +
+      round2(payment.platformFee || 0) +
+      round2(payment.giftWrap || 0) + legacyOtherCharges(order).reduce((sum, charge) => sum + round2(charge.amount), 0);
+  const rawList = round2(
     items.reduce((sum, item) => sum + unitPrice(item) * lineQuantity(item), 0),
   );
+  const summaryList = summary?.itemsTotal != null ? round2(summary.itemsTotal) : 0;
+  const pricedItems =
+    summaryList > 0 && rawList > 0 && Math.abs(summaryList - rawList) >= 0.01
+      ? items.map((item) => ({
+          ...item,
+          selling_price: (unitPrice(item) * summaryList) / rawList,
+        }))
+      : items;
+  const list = summaryList > 0 && rawList > 0 ? summaryList : rawList;
   const percents = items.map(lineGstPercent).filter((value) => value > 0);
   const percentFallback = percents.length === 1 ? percents[0] : percents.length > 1 ? 0 : 0;
-  const orderGst = round2(payment.gst || 0);
-  const gstExplicit = payment.gstExplicit === true;
-  const grand = num(order?.total_amount ?? order?.payable_amount ?? order?.grand_total);
+  const orderGst = round2(summary?.gst != null ? summary.gst : payment.gst || 0);
+  const gstExplicit = summary?.gst != null || payment.gstExplicit === true;
+  const grand = num(
+    summary?.total ?? order?.total_amount ?? order?.payable_amount ?? order?.grand_total,
+  );
   const mode = choosePriceMode({
     list,
     discount,
@@ -403,37 +426,57 @@ export const buildOrderInvoiceDocument = (order = {}) => {
     grand: grand ?? 0,
   });
 
+  const fallbackList = summaryList > 0 ? summaryList : 0;
+  const fallbackTax = summary && orderGst > 0 ? orderGst : 0;
   const productLines = items.length
-    ? buildProductLines(items, { mode, discount, percentFallback, orderGst, gstExplicit })
+    ? buildProductLines(pricedItems, { mode, discount, percentFallback, orderGst, gstExplicit })
     : [
         {
           sno: 1,
           description: 'Product 1',
           qty: '1',
           qtyNum: 1,
-          rate: money(0),
-          taxableValue: money(0),
-          taxableNum: 0,
-          tax: '0.00',
-          taxNum: 0,
-          total: money(0),
-          totalNum: 0,
+          rate: money(fallbackList),
+          taxableValue: money(fallbackList),
+          taxableNum: fallbackList,
+          tax: fallbackTax > 0 ? money(fallbackTax) : '0.00',
+          taxNum: fallbackTax,
+          total: money(fallbackList),
+          totalNum: round2(fallbackList + fallbackTax),
         },
       ];
 
   const rows = [...productLines];
   let sno = rows.length + 1;
-  if (discount > 0) {
+  if (summary) {
+    summaryCharges.forEach((charge) => {
+      rows.push(chargeRow(sno, charge.label, round2(charge.amount)));
+      sno += 1;
+    });
+    if (!summaryCharges.some((charge) => isDeliveryKey(charge.key))) {
+      rows.push({
+        ...chargeRow(sno, summary.deliveryLabel, 0),
+        qty: '1',
+        rate: '0.00',
+        taxableValue: '0.00',
+        total: 'Free',
+      });
+      sno += 1;
+    }
+  } else if (discount > 0) {
     const code = discountCode(order);
     rows.push(chargeRow(sno, code ? `Discount (${code})` : 'Discount', -discount));
     sno += 1;
   }
-  const extras = [
-    ['Shipping', payment.shipping],
-    ['COD charges', payment.cod],
-    ['Platform fee', payment.platformFee],
-    ['Gift wrap', payment.giftWrap],
-  ];
+  const extras = summary
+    ? []
+    : [
+        ['Shipping', payment.shipping],
+        ['COD charges', payment.cod],
+        ['Platform fee', payment.platformFee],
+        ['Gift wrap', payment.giftWrap],
+        ...legacyOtherCharges(order).map((charge) => [charge.label, charge.amount]),
+      ];
   extras.forEach(([label, amount]) => {
     const value = round2(amount || 0);
     if (value > 0) {
@@ -441,6 +484,18 @@ export const buildOrderInvoiceDocument = (order = {}) => {
       sno += 1;
     }
   });
+
+  // An older invoice may derive exclusive GST from the item's tax class.
+  // Do not show that tax again as an unexplained difference.
+  const inferredTax =
+    !summary && mode.startsWith('exclusive')
+      ? productLines.reduce((sum, row) => sum + (row.taxNum || 0), 0)
+      : 0;
+  const difference = orderSummaryDifference(order, payment, round2(inferredTax));
+  if (difference) {
+    rows.push(chargeRow(sno, UNEXPLAINED_LABEL, difference));
+    sno += 1;
+  }
 
   const qty = productLines.reduce((sum, row) => sum + (row.qtyNum || 0), 0);
   const taxable = round2(rows.reduce((sum, row) => sum + (row.taxableNum || 0), 0));
@@ -491,7 +546,13 @@ export const buildOrderInvoiceDocument = (order = {}) => {
       { label: 'Taxable', value: moneyOrZero(taxable) },
       { label: 'Amount', value: moneyOrZero(taxable) },
     ],
-    taxBreakdown: tax ? taxBreakdownOf(rows) : [{ type: 'IGST', rate: '-', amount: '0.00' }],
+    taxBreakdown: tax
+      ? taxBreakdownOf(rows).map((row) =>
+          row.rate === '-' && summary?.gstPercent
+            ? { ...row, rate: taxRateLabel(summary.gstPercent) }
+            : row,
+        )
+      : [{ type: 'IGST', rate: '-', amount: '0.00' }],
     grandTotal: moneyOrZero(paid),
     signatoryFor: INVOICE_SELLER_FALLBACK.wellness_name,
     showSignature: true,

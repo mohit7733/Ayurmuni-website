@@ -4,6 +4,7 @@ import { Utils } from '../common/utils';
 import { extractOrderDetail, getOrderById } from '../services/orderService';
 import { getAddresses, listAddresses, user_profile } from '../services/profileService';
 import { resolveOrderItems } from '../utils/orderDetailUtils';
+import { readOrderSummary } from './orderSummary';
 
 export const orderDeliveryAddressId = (order) => {
   const candidates = [
@@ -39,7 +40,7 @@ export const invoiceProfileName = (info) => {
   return '';
 };
 
-const orderNeedsDetail = (order) => !resolveOrderItems(order).length;
+const orderNeedsDetail = (order) => !resolveOrderItems(order).length || !readOrderSummary(order);
 
 /** Full order used to build the client invoice PDF. */
 export const loadOrderForInvoice = async (order) => {

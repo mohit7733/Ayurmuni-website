@@ -20,8 +20,8 @@ import {
   getDoctorId,
 } from '../consult/doctors';
 import DietitianBadge from './DietitianBadge';
-import { nameInitial } from '../utils/initials';
 import Rail, { RailItem } from './ui/Rail';
+import DoctorPhoto from './DoctorPhoto';
 
 /** Scrolls long doctor names horizontally when they don't fit. */
 function MarqueeName({ children }) {
@@ -90,13 +90,7 @@ function VisitedDoctorCard({ item, fallbackSpeciality }) {
     <>
       <span className="vd-card__avatar">
         <span className="vd-card__ring">
-          {image ? (
-            <img src={image} alt="" loading="lazy" decoding="async" />
-          ) : (
-            <span className="vd-card__initial" aria-hidden>
-              {nameInitial(name)}
-            </span>
-          )}
+          <DoctorPhoto src={image} loading="lazy" decoding="async" />
           {available ? <i className="vd-card__dot" title="Available" /> : null}
         </span>
       </span>

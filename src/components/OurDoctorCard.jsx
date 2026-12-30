@@ -15,6 +15,7 @@ import {
 } from '../consult/doctors';
 import DoctorNotifyButton from './DoctorNotifyButton';
 import './our-doctor-card.css';
+import DoctorPhoto from './DoctorPhoto';
 
 /**
  * Premium "Our doctors" card used on the homepage and the health concern page.
@@ -46,11 +47,7 @@ export default function OurDoctorCard({ item, index }) {
   return (
     <article className="hm-odoc" style={{ '--hm-odoc-i': Math.min(index, 6) }}>
       <span className="hm-odoc__photo">
-        {image ? (
-          <img src={image} alt="" loading="lazy" decoding="async" width="52" height="52" />
-        ) : (
-          <span aria-hidden>{name.charAt(0)}</span>
-        )}
+        <DoctorPhoto src={image} loading="lazy" decoding="async" width="52" height="52" />
       </span>
       <div className="hm-odoc__id">
         <h3 className="hm-odoc__name">

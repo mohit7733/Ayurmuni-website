@@ -1,3 +1,4 @@
+import { cleanDoctorPhoto } from '../utils/doctorPhoto';
 import { calculateFeeBreakdown, parseFeeQuoteConfig } from '../cart/feeQuote';
 import {
   consultationFeeAmount,
@@ -123,18 +124,25 @@ export const toRazorpayPaise = (apiAmount, fallbackRupees) => {
   return Math.round(n);
 };
 
+const DOCTOR_IMAGE_KEYS = [
+  'cover_image', 'image_url', 'thumbnail_url', 'profile_image', 'doctor_image',
+  'profile_picture', 'avatar', 'photo', 'doctor_profile_image', 'image',
+  'icon_url', 'media_url', 'banner_image',
+];
+
 export const doctorImage = (item) => {
   if (!item || typeof item !== 'object') return '';
-  const url = resolveImageUrl({
+  const source = {
     ...item,
     profile_image:
-      item.profile_image ||
-      item.doctor_image ||
-      item.profile_picture ||
-      item.avatar ||
-      item.photo ||
-      item.doctor_profile_image,
-  });
+      [item.profile_image, item.doctor_image, item.profile_picture, item.avatar, item.photo, item.doctor_profile_image]
+        .find((value) => cleanDoctorPhoto(value)) || '',
+  };
+  for (const key of DOCTOR_IMAGE_KEYS) {
+    if (source[key] && !cleanDoctorPhoto(source[key])) source[key] = '';
+  }
+  const resolved = resolveImageUrl(source);
+  const url = cleanDoctorPhoto(resolved) ? resolved : '';
   if (url) return url;
   const nested = item.doctor && item.doctor !== item ? item.doctor : null;
   return nested ? doctorImage(nested) : '';

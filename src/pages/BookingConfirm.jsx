@@ -33,7 +33,7 @@ import {
   bookingStatusLabel,
 } from '../content/booking';
 import '../design/pages/booking.css';
-import { nameInitial } from '../utils/initials';
+import DoctorPhoto from '../components/DoctorPhoto';
 
 const pick = (...values) => {
   for (const value of values) {
@@ -307,11 +307,7 @@ export default function BookingConfirm() {
             <section className="bk-card">
               <div className="bk-doctor">
                 <span className="bk-doctor__photo" aria-hidden={!booking.doctorImage}>
-                  {booking.doctorImage ? (
-                    <img src={booking.doctorImage} alt="" />
-                  ) : (
-                    <span>{nameInitial(booking.doctorName)}</span>
-                  )}
+                  <DoctorPhoto src={booking.doctorImage} />
                 </span>
                 <div className="bk-doctor__copy">
                   <strong>{booking.doctorName}</strong>
@@ -388,11 +384,7 @@ export default function BookingConfirm() {
         <div className="bk-share-preview">
           <div className="bk-doctor">
             <span className="bk-doctor__photo" aria-hidden={!booking.doctorImage}>
-              {booking.doctorImage ? (
-                <img src={booking.doctorImage} alt="" />
-              ) : (
-                <span>{nameInitial(booking.doctorName)}</span>
-              )}
+              <DoctorPhoto src={booking.doctorImage} />
             </span>
             <div className="bk-doctor__copy">
               <strong>{booking.doctorName}</strong>

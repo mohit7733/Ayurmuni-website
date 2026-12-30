@@ -14,8 +14,8 @@ import {
   sortAppointmentsByDateTime,
 } from '../consult/appointmentUtils';
 import { requireAuth } from '../services/guestAuth';
-import { nameInitials } from '../utils/initials';
 import './home-upcoming.css';
+import DoctorPhoto from './DoctorPhoto';
 
 /** Scrolls long doctor names when they don't fit beside the CTA. */
 function MarqueeName({ children }) {
@@ -189,7 +189,7 @@ export default function HomeJoinAppointments({ appointments, loading }) {
       aria-labelledby="hm-appt-title"
     >
       <div className="am-diet-active__media hm-appt__media" aria-hidden>
-        {next.image ? <img src={next.image} alt="" decoding="async" fetchPriority="high" /> : <span>{nameInitials(name, 2, 'D')}</span>}
+        <DoctorPhoto src={next.image} decoding="async" fetchPriority="high" />
       </div>
       <div className="am-diet-active__body">
         <p className="am-diet-active__eyebrow hm-appt__eyebrow">

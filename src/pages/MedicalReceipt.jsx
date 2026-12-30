@@ -350,7 +350,9 @@ export default function MedicalReceipt() {
               <div className="dx-doc__section">
                 <p className="dx-doc__label">Consulting doctor</p>
                 <PersonCard
-                  image={doctorImage(doctor) || receipt?.info?.doctor_image}
+                  isDoctor
+                  image={doctorImage(doctor)}
+                  fallbackSrc={receipt?.info?.doctor_image}
                   name={formatDoctorDisplayName(doctorDisplayName(doctor) || doctorName)}
                   role={specialization}
                   onClick={

@@ -1,3 +1,4 @@
+import DoctorPhoto from '../DoctorPhoto';
 const SECTIONS = [
   { key: 'products', title: 'Products' },
   { key: 'medicines', title: 'Ayurveda Medicines' },
@@ -7,7 +8,7 @@ const SECTIONS = [
   { key: 'diet_plans', title: 'Diet Plans' },
 ];
 
-/** Live hits from customers/search/ while the header query is being typed. */
+/** Live hits while the header query is being typed. */
 export default function LiveSearchResults({ results, loading, error, onPick, onSeeAll }) {
   const sections = SECTIONS.map((section) => ({
     ...section,
@@ -37,7 +38,7 @@ export default function LiveSearchResults({ results, loading, error, onPick, onS
               <li key={`${hit.type}:${hit.id}`}>
                 <button type="button" className="gs-hit" onClick={() => onPick(hit)}>
                   <span className={`gs-hit__img gs-hit__img--${hit.type}`}>
-                    {hit.image ? <img src={hit.image} alt="" /> : <span aria-hidden>{hit.title.charAt(0)}</span>}
+                    {hit.type === 'doctor' ? <DoctorPhoto src={hit.image} /> : (hit.image ? <img src={hit.image} alt="" /> : <span aria-hidden>{hit.title.charAt(0)}</span>)}
                   </span>
                   <span className="gs-hit__text">
                     <strong>{hit.title}</strong>

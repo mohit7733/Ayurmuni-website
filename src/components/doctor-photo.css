@@ -1,0 +1,40 @@
+/* Default doctor illustration (same asset as the mobile app). */
+html body img.am-doctor-photo--default,
+html body :is(.am-flip-doc):hover img.am-doctor-photo--default {
+  object-fit: cover !important;
+  object-position: center top !important;
+  background: #fff !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+html .am-flip-doc__media:has(> img.am-doctor-photo--default),
+html .hm-doc-card__media:has(> img.am-doctor-photo--default),
+html .hm-odoc__photo:has(> img.am-doctor-photo--default),
+html .am-doctor-card__photo:has(> img.am-doctor-photo--default),
+html .ci-avatar:has(> img.am-doctor-photo--default),
+html .am-consult-card__photo:has(> img.am-doctor-photo--default),
+html .dx-hero__avatar:has(> img.am-doctor-photo--default),
+html .dx-person__avatar:has(> img.am-doctor-photo--default),
+html .bk-doctor__photo:has(> img.am-doctor-photo--default),
+html .ap-card__photo:has(> img.am-doctor-photo--default),
+html .rx-screen__avatar:has(> img.am-doctor-photo--default),
+html .hm-appt__media:has(> img.am-doctor-photo--default),
+html .chat-row-avatar:has(> img.am-doctor-photo--default),
+html .mgr-selected__media:has(> img.am-doctor-photo--default),
+html .mgr-option__media:has(> img.am-doctor-photo--default),
+html .mgr-aside__media:has(> img.am-doctor-photo--default),
+html .video-pip__main:has(> img.am-doctor-photo--default),
+html .gs-hit__img:has(> img.am-doctor-photo--default),
+html .sx-entity__thumb:has(> img.am-doctor-photo--default) {
+  background: #fff !important;
+}
+
+html .am-flip-doc__media:has(> img.am-doctor-photo--default) > .am-flip-doc__shade,
+html .hm-doc-card__media:has(> img.am-doctor-photo--default) > .hm-doc-card__media-scrim {
+  display: none;
+}
+
+html .am-flip-doc__media:has(> img.am-doctor-photo--default) {
+  box-shadow: inset 0 0 0 1px rgba(16, 83, 67, 0.08);
+}

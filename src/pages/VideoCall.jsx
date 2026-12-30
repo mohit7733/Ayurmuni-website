@@ -6,6 +6,7 @@ import { useVideoCall } from '../context/VideoCallContext';
 import CallTimeWarning from '../components/CallTimeWarning';
 import { requireAuth } from '../services/guestAuth';
 import { isConsultationScreen } from '../services/videoCallApi';
+import DoctorPhoto from '../components/DoctorPhoto';
 
 export default function VideoCall() {
   const { appointmentId } = useParams();
@@ -25,6 +26,7 @@ export default function VideoCall() {
     isSpeakerOn,
     isLocalViewBig,
     callSeconds,
+    callParams,
     displayName,
     initials,
     otherPartyImage,
@@ -104,16 +106,17 @@ export default function VideoCall() {
 
   const remoteAvailable = remoteUid != null;
   const showLocalBig = isLocalViewBig;
+  const callRole = callParams?.role || extras.role || 'patient';
   const waiting = !isJoined || (isJoined && !remoteAvailable && !showLocalBig);
 
   return (
     <div className="video-call-page">
       <header className="video-call-header">
-        {otherPartyImage ? (
+        {(callRole || 'patient') === 'patient' ? <DoctorPhoto src={otherPartyImage} /> : (otherPartyImage ? (
           <img src={otherPartyImage} alt="" />
         ) : (
           <span className="video-avatar">{initials || '?'}</span>
-        )}
+        ))}
         <div>
           <strong>{displayName}</strong>
           <small>
@@ -147,7 +150,7 @@ export default function VideoCall() {
       <div className="video-stage">
         {waiting ? (
           <div className="video-waiting">
-            {otherPartyImage ? <img src={otherPartyImage} alt="" /> : <span>{initials || '?'}</span>}
+            {(callRole || 'patient') === 'patient' ? <DoctorPhoto src={otherPartyImage} /> : (otherPartyImage ? <img src={otherPartyImage} alt="" /> : <span>{initials || '?'}</span>)}
             <p>
               {!isJoined
                 ? loadingLabel

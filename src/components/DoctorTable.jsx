@@ -26,8 +26,8 @@ import { requireAuth } from '../services/guestAuth';
 import FavButton from './ui/FavButton';
 import DoctorNotifyButton from './DoctorNotifyButton';
 import DietitianBadge from './DietitianBadge';
-import { nameInitial } from '../utils/initials';
 import Rail, { RailItem } from './ui/Rail';
+import DoctorPhoto from './DoctorPhoto';
 
 /** Specialty / concern chips — skips values already shown as credential. */
 function focusTags(item, credential) {
@@ -87,13 +87,7 @@ function DoctorCard({ item, fallbackSpeciality, index }) {
   return (
     <article className="hm-doc-card" style={{ '--hm-doc-i': index }}>
       <div className={`hm-doc-card__media${image ? ' hm-doc-card__media--photo' : ''}`}>
-        {image ? (
-          <img className="hm-doc-card__photo" src={image} alt="" loading="lazy" decoding="async" />
-        ) : (
-          <span className="hm-doc-card__initial" aria-hidden>
-            {nameInitial(name)}
-          </span>
-        )}
+        <DoctorPhoto src={image} className="hm-doc-card__photo" loading="lazy" decoding="async" />
         <div className="hm-doc-card__media-scrim" aria-hidden />
 
         <div className="hm-doc-card__fav">

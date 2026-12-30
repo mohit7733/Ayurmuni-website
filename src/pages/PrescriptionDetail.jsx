@@ -74,7 +74,7 @@ import {
   saveBrowserFile,
 } from '../utils/prescriptionDetailUtils';
 import '../design/pages/doctor-slip.css';
-import { nameInitial } from '../utils/initials';
+import DoctorPhoto from '../components/DoctorPhoto';
 
 const firstId = (...values) => {
   for (const value of values) {
@@ -560,7 +560,7 @@ export default function PrescriptionDetail() {
                     disabled={!doctorId}
                   >
                     <span className="rx-screen__avatar" aria-hidden>
-                      {doctorPhoto ? <img src={doctorPhoto} alt="" /> : nameInitial(doctorName, 'D')}
+                      <DoctorPhoto src={doctorPhoto} />
                     </span>
                     <span>
                       <strong>{doctorName}</strong>

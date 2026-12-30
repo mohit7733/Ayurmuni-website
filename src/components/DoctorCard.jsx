@@ -15,7 +15,7 @@ import {
 } from '../consult/doctors';
 import Rating from './ui/Rating';
 import DietitianBadge from './DietitianBadge';
-import { nameInitial } from '../utils/initials';
+import DoctorPhoto from './DoctorPhoto';
 
 export default function DoctorCard({ item }) {
   const id = getDoctorId(item);
@@ -36,11 +36,7 @@ export default function DoctorCard({ item }) {
     <article className="am-doctor-card">
       <div className="am-doctor-card__top">
         <div className="am-doctor-card__photo">
-          {image ? (
-            <img src={image} alt={name} loading="lazy" decoding="async" width="72" height="72" />
-          ) : (
-            <span aria-hidden>{nameInitial(name)}</span>
-          )}
+          <DoctorPhoto src={image} loading="lazy" decoding="async" width="72" height="72" />
           {verified ? (
             <span className="am-doctor-card__verified" title="Verified doctor">
               <BadgeCheck size={16} aria-hidden />

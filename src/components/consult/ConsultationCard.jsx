@@ -1,16 +1,16 @@
-import { useState } from 'react';
-import { CalendarDays, Clock, Stethoscope } from 'lucide-react';
+import { CalendarDays, Clock } from 'lucide-react';
 import {
   canOfferReschedule,
   formatDoctorDisplayName,
   getConsultationScheduleLabels,
 } from '../../consult/appointmentUtils';
 import { doctorImage } from '../../consult/doctors';
-import { nameInitials } from '../../utils/initials';
+import { cleanDoctorPhoto } from '../../utils/doctorPhoto';
 import Badge from '../ui/Badge';
 import DietitianBadge from '../DietitianBadge';
 import Button from '../ui/Button';
 import { resolveDocumentAccess } from '../../payment/documentAccess';
+import SharedDoctorPhoto from '../DoctorPhoto';
 
 const PAST_STATUSES = ['completed', 'cancelled', 'missed', 'expired', 'no_show', 'noshow'];
 
@@ -59,31 +59,13 @@ export const consultationDoctorPhoto = (item) => {
     });
     if (url) return url;
   }
-  return String(item?.image || '').trim();
+  return cleanDoctorPhoto(item?.image);
 };
 
-function DoctorPhoto({ url, name }) {
-  const [failedUrl, setFailedUrl] = useState('');
-  const showPhoto = Boolean(url) && failedUrl !== url;
-  const initials = nameInitials(name, 2, '');
-
+function DoctorPhoto({ url }) {
   return (
-    <span className={`am-consult-card__photo${showPhoto ? '' : ' am-consult-card__photo--fallback'}`} aria-hidden>
-      {showPhoto ? (
-        <img
-          src={url}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          width="48"
-          height="48"
-          onError={() => setFailedUrl(url)}
-        />
-      ) : initials ? (
-        <span className="am-consult-card__initials">{initials}</span>
-      ) : (
-        <Stethoscope size={18} />
-      )}
+    <span className="am-consult-card__photo" aria-hidden>
+      <SharedDoctorPhoto src={url} loading="lazy" decoding="async" width="48" height="48" />
     </span>
   );
 }
@@ -100,7 +82,7 @@ export default function ConsultationCard({ item, onOpen, onReceipt, onBook }) {
   return (
     <article className="am-consult-card">
       <div className="am-consult-card__top">
-        <DoctorPhoto url={photoUrl} name={name} />
+        <DoctorPhoto url={photoUrl} />
         <div className="am-consult-card__id">
           <h3>
             <button type="button" className="am-stretched" onClick={() => onOpen(item)}>

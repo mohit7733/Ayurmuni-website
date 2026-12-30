@@ -1294,6 +1294,12 @@
   color: var(--pp-gold-soft);
 }
 
+.pp-detail__payable {
+  margin: 0;
+  font-size: 0.78rem;
+  color: rgba(247, 241, 227, 0.82);
+}
+
 .pp-detail__cta {
   display: inline-flex;
   align-items: center;
@@ -1457,6 +1463,11 @@
 
 .pp-detail__bill .is-save {
   color: #15803d;
+  font-weight: 600;
+}
+
+.pp-detail__bill .is-price {
+  color: var(--pp-ink);
   font-weight: 600;
 }
 

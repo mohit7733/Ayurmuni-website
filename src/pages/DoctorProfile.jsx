@@ -43,7 +43,6 @@ import { requireAuth } from '../services/guestAuth';
 import { invalidateApiCache } from '../services/apiClient';
 import { showSuccessToast } from '../config/key';
 import { formatDoctorDisplayName } from '../consult/appointmentUtils';
-import { nameInitial } from '../utils/initials';
 import {
   doctorCollege,
   doctorConsultFee,
@@ -85,6 +84,7 @@ import {
 import { DOCTOR_PROFILE_COPY as T } from '../content/doctorProfile';
 import DoctorNotifyButton from '../components/DoctorNotifyButton';
 import '../design/pages/doctor-profile.css';
+import DoctorPhoto from '../components/DoctorPhoto';
 
 const ChipRow = ({ items, tone }) => {
   if (!items?.length) return null;
@@ -126,7 +126,6 @@ export default function DoctorProfile() {
   const [failed, setFailed] = useState(false);
   const [showFullAbout, setShowFullAbout] = useState(false);
   const [showAllConditions, setShowAllConditions] = useState(false);
-  const [photoFailed, setPhotoFailed] = useState(false);
 
   const load = useCallback(
     async (isRefresh = false) => {
@@ -167,10 +166,6 @@ export default function DoctorProfile() {
 
   const id = getDoctorId(doctor) || doctorId;
   const image = doctorImage(doctor);
-  useEffect(() => {
-    setPhotoFailed(false);
-  }, [image]);
-
   const fee = doctorConsultFee(doctor);
 
   useEffect(() => {
@@ -390,11 +385,7 @@ export default function DoctorProfile() {
           className="dp-hero--dx"
           titleId="dp-name"
           avatar={
-            image && !photoFailed ? (
-              <img src={image} alt={displayName} onError={() => setPhotoFailed(true)} />
-            ) : (
-              nameInitial(displayName, 'D')
-            )
+            <DoctorPhoto src={image} />
           }
           eyebrow="Ayurveda doctor"
           title={displayName}

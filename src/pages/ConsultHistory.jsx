@@ -16,8 +16,8 @@ import { resolveDocumentAccess } from '../payment/documentAccess';
 import { requireAuth } from '../services/guestAuth';
 import { getConsultHistory } from '../services/consultService';
 import { invalidateApiCache } from '../services/apiClient';
-import { nameInitials } from '../utils/initials';
 import '../design/pages/consult-history.css';
+import DoctorPhoto from '../components/DoctorPhoto';
 
 const TABS = [
   { key: 'all', label: 'All' },
@@ -264,13 +264,7 @@ export default function ConsultHistory() {
               return (
                 <article key={item.consultationId || item.appointmentId || item.id} className="hx-card">
                   <button type="button" className="hx-card__main" onClick={() => openDetails(item)}>
-                    {item.image ? (
-                      <img src={item.image} alt="" />
-                    ) : (
-                      <span className="hx-card__initials" aria-hidden="true">
-                        {nameInitials(doctorName, 2, 'Dr')}
-                      </span>
-                    )}
+                    <DoctorPhoto src={item.image} />
                     <span className="hx-card__who">
                       <span className="hx-card__name">
                         <strong>{doctorName}</strong>

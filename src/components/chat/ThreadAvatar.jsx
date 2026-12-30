@@ -1,23 +1,9 @@
-import { useEffect, useState } from 'react';
+import DoctorPhoto from '../DoctorPhoto';
 
-export default function ThreadAvatar({ name, src, className = 'ci-avatar' }) {
-  const [failed, setFailed] = useState(false);
-  const initial = String(name || '?')
-    .replace(/^dr\.?\s*/i, '')
-    .charAt(0)
-    .toUpperCase();
-
-  useEffect(() => {
-    setFailed(false);
-  }, [src]);
-
+export default function ThreadAvatar({ src, className = 'ci-avatar' }) {
   return (
     <span className={className} aria-hidden>
-      {src && !failed ? (
-        <img src={src} alt="" onError={() => setFailed(true)} />
-      ) : (
-        <span>{initial || '?'}</span>
-      )}
+      <DoctorPhoto src={src} />
     </span>
   );
 }

@@ -34,7 +34,8 @@ import {
   Timeline,
 } from '../components/detail/Detail';
 import { formatAddress } from '../cart/mapCart';
-import { formatRupee, resolveImageUrl } from '../home/catalog';
+import { formatExactRupee, formatRupee, resolveImageUrl } from '../home/catalog';
+import { buildOrderBillRows } from '../documents/orderSummary';
 import { catalogHref } from '../site/catalogLinks';
 import { useCart } from '../hooks/useCart';
 import { showSuccessToast } from '../config/key';
@@ -468,23 +469,16 @@ export default function OrderDetails() {
                 <>
                   <DetailCard id="order-bill" title={T.bill} icon={ReceiptText}>
                     <SummaryRows
-                      rows={[
-                        { label: T.itemsTotal, value: formatRupee(payment.itemsTotal) },
-                        {
-                          label: T.discount,
-                          value: payment.discount > 0 ? `- ${formatRupee(payment.discount)}` : '',
-                          tone: 'success',
-                        },
-                        { label: T.giftWrap, value: payment.giftWrap > 0 ? formatRupee(payment.giftWrap) : '' },
-                        {
-                          label: T.platformFee,
-                          value: payment.platformFee > 0 ? formatRupee(payment.platformFee) : '',
-                        },
-                        { label: T.gst, value: payment.gst > 0 ? formatRupee(payment.gst) : '' },
-                        { label: T.shipping, value: payment.shipping > 0 ? formatRupee(payment.shipping) : T.free },
-                        { label: T.cod, value: payment.cod > 0 ? formatRupee(payment.cod) : '' },
-                      ]}
-                      total={{ label: T.total, value: formatRupee(order.total_amount ?? order.payable_amount) }}
+                      rows={buildOrderBillRows(order, payment, (value) =>
+                        Number(value) === 0 ? formatRupee(0, { showZero: true }) : formatExactRupee(value),
+                      )}
+                      total={{
+                        label: 'Total paid',
+                        value:
+                          order.total_amount != null && order.total_amount !== '' && Number(order.total_amount) === 0
+                            ? formatRupee(0, { showZero: true })
+                            : formatExactRupee(order.total_amount ?? order.payable_amount),
+                      }}
                     />
                   </DetailCard>
 

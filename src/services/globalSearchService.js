@@ -1,4 +1,5 @@
 /** Port of the app's services/GlobalSearchService.ts (same endpoints, params and parsing). */
+import { Utils } from "../common/utils";
 import { apiClient, invalidateApiCache } from "./apiClient";
 
 import { formatRupee } from "../home/catalog";
@@ -249,6 +250,76 @@ const anySearchSectionHasMore = (response) => {
   const root = response?.data ?? response ?? {};
   return sectionHasMore(root, "products") || sectionHasMore(root, "medicines") || sectionHasMore(root, "doctors") || sectionHasMore(root, "brands") || sectionHasMore(root, "yoga_sessions") || sectionHasMore(root, "diet_plans") || sectionHasMore(root, "categories") || sectionHasMore(root, "banners");
 };
+const listFromResponse = (response) => {
+  if (!response || response.success === false) return [];
+  const data = response.data;
+  if (Array.isArray(data)) return data.filter(Boolean);
+  if (data && typeof data === "object") {
+    if (Array.isArray(data.results)) return data.results.filter(Boolean);
+    if (Array.isArray(data.items)) return data.items.filter(Boolean);
+  }
+  return [];
+};
+const responseHasMore = (response, count, pageSize) => {
+  if (!response || response.success === false) return false;
+  const data = response.data;
+  if (data && typeof data === "object" && !Array.isArray(data) && "next" in data) {
+    return data.next != null && data.next !== "";
+  }
+  return count >= pageSize;
+};
+const section = (results, hasMore) => ({ results, has_more: Boolean(hasMore) });
+const matchesQuery = (value, query) => String(value || "").toLowerCase().includes(query);
+/** Used only while a host still rejects customers/search/ without a token. */
+const publicCatalogSearch = async (opts, requestOptions = {}) => {
+  const search = String(opts.search || "").trim();
+  const page = Number(opts.page) > 0 ? Number(opts.page) : 1;
+  const pageSize = Number(opts.page_size) > 0 ? Number(opts.page_size) : 10;
+  const query = search.toLowerCase();
+  const signal = requestOptions.signal;
+  const get = (endpoint) => apiClient(endpoint, { method: "GET", signal }, false);
+  const encoded = encodeURIComponent(search);
+  const productQs = new URLSearchParams({
+    search,
+    page: String(page),
+    page_size: String(pageSize)
+  });
+  const firstPage = page === 1;
+  const [productsRes, doctorsRes, yogaRes, brandsRes, dietRes] = await Promise.all([
+    get(`customers/products/?${productQs.toString()}`),
+    firstPage ? get(`customers/doctors/?search=${encoded}&page=1&page_size=${pageSize}`) : Promise.resolve(null),
+    firstPage ? get(`yoga/sessions/?search=${encoded}&page=1&page_size=${pageSize}`) : Promise.resolve(null),
+    firstPage ? get("customers/brands/") : Promise.resolve(null),
+    firstPage ? get(`patients/diet-plans/?type=all&search=${encoded}&page=1&page_size=${pageSize}`) : Promise.resolve(null)
+  ]);
+  const productItems = listFromResponse(productsRes);
+  const medicines = [];
+  const products = [];
+  productItems.forEach((item) => {
+    const type = String(item?.item_type || "").trim().toLowerCase();
+    if (type === "medicine" || type === "medicines") medicines.push(item);
+    else products.push(item);
+  });
+  const brands = listFromResponse(brandsRes).filter((brand) =>
+    matchesQuery(brand?.name || brand?.brand_name, query)
+  );
+  const response = {
+    success: true,
+    data: {
+      products: section(products, responseHasMore(productsRes, productItems.length, pageSize)),
+      medicines: section(medicines, false),
+      doctors: section(listFromResponse(doctorsRes), false),
+      brands: section(brands, false),
+      yoga_sessions: section(listFromResponse(yogaRes), false),
+      diet_plans: section(listFromResponse(dietRes), false)
+    }
+  };
+  return {
+    grouped: parseGlobalSearchResponse(response),
+    raw: response,
+    hasMore: anySearchSectionHasMore(response)
+  };
+};
 /** requestOptions: { signal, cache } are passed to apiClient (abort obsolete / bypass cache). */
 const globalSearch = async (params, requestOptions = {}) => {
   const opts = typeof params === "string" ? { search: params } : params;
@@ -275,11 +346,17 @@ const globalSearch = async (params, requestOptions = {}) => {
   qs.set("page_size", String(opts.page_size || 10));
   // save_recent=true is a write disguised as a GET: never serve it from the shared cache.
   const saving = qs.get("save_recent") === "true";
+  // Search itself is public. Send the token when one exists so recent history can be saved.
+  const token = await Utils.getData("_TOKEN");
   const response = await apiClient(`customers/search/?${qs.toString()}`, {
     ...requestOptions,
     ...(saving ? { cache: false } : {}),
     method: "GET"
-  });
+  }, Boolean(token));
+  // Hosted API may still require a token until the backend change is deployed.
+  if (!token && response?.status === 401) {
+    return publicCatalogSearch(opts, requestOptions);
+  }
   // The server just added this query to the recent list: drop the cached recent list.
   if (saving) invalidateApiCache("customers/search/recent/");
   const grouped = parseGlobalSearchResponse(response);

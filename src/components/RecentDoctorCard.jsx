@@ -13,7 +13,7 @@ import {
 } from '../consult/doctors';
 import Rating from './ui/Rating';
 import DietitianBadge from './DietitianBadge';
-import { nameInitial } from '../utils/initials';
+import DoctorPhoto from './DoctorPhoto';
 
 export default function RecentDoctorCard({ item, fallbackRole = 'Ayurvedic doctor' }) {
   const id = getDoctorId(item);
@@ -30,11 +30,7 @@ export default function RecentDoctorCard({ item, fallbackRole = 'Ayurvedic docto
   return (
     <article className="am-recent-card">
       <div className="am-recent-card__photo">
-        {image ? (
-          <img src={image} alt="" loading="lazy" decoding="async" width="64" height="64" />
-        ) : (
-          <span aria-hidden>{nameInitial(name)}</span>
-        )}
+        <DoctorPhoto src={image} loading="lazy" decoding="async" width="64" height="64" />
       </div>
       <div className="am-recent-card__body">
         <h3 className="am-recent-card__name">

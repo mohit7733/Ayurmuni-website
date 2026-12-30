@@ -4,6 +4,7 @@ import { nameInitials } from '../../utils/initials';
 import { cx } from '../ui/cx';
 import SectionHold from '../ui/SectionHold';
 import '../../design/detail.css';
+import DoctorPhoto from '../DoctorPhoto';
 
 export function DetailPage({ className, children }) {
   return <div className={cx('dx-page', className)}>{children}</div>;
@@ -251,12 +252,18 @@ export function Timeline({ items }) {
   );
 }
 
-export function PersonCard({ image, fallback, name, role, meta, action, onClick }) {
+export function PersonCard({ image, fallback, name, role, meta, action, onClick, isDoctor = false, fallbackSrc }) {
   const initials = nameInitials(name, 2, '');
   const content = (
     <>
       <span className="dx-person__avatar" aria-hidden>
-        {image ? <img src={image} alt="" loading="lazy" /> : fallback || initials || '•'}
+        {isDoctor ? (
+          <DoctorPhoto src={image} fallbackSrc={fallbackSrc} loading="lazy" />
+        ) : image ? (
+          <img src={image} alt="" loading="lazy" />
+        ) : (
+          fallback || initials || '•'
+        )}
       </span>
       <span className="dx-person__copy">
         <strong>{name}</strong>

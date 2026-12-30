@@ -101,7 +101,7 @@ export default function SiteHeader({ minimal = false }) {
   const [clearingRecent, setClearingRecent] = useState(false);
   const [liveQuery, setLiveQuery] = useState('');
   const recent = useRecentSearches(searchOpen && loggedIn && !query.trim());
-  const live = useGlobalSearch(liveQuery, Boolean(searchOpen && loggedIn && liveQuery));
+  const live = useGlobalSearch(liveQuery, Boolean(searchOpen && liveQuery));
   const [locationOpen, setLocationOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -304,7 +304,7 @@ export default function SiteHeader({ minimal = false }) {
 
   const openLiveHit = (hit) => {
     const clicked = String(hit.title || '').trim() || query.trim();
-    if (clicked) {
+    if (clicked && loggedIn) {
       live.commitRecentSearch(clicked).then(() => {
         invalidateRecentSearchQueries();
         recent.refresh();
@@ -459,7 +459,7 @@ export default function SiteHeader({ minimal = false }) {
               Search
             </button>
           </form>
-          {searchOpen && loggedIn ? (
+          {searchOpen && (query.trim() || loggedIn) ? (
             <div className="site-recent">
               {query.trim() ? (
                 <LiveSearchResults

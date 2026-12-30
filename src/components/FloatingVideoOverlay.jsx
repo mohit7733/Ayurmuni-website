@@ -3,6 +3,7 @@ import { Maximize2, Mic, MicOff, PhoneOff, SwitchCamera, Video, VideoOff, X } fr
 import AgoraVideoTile from './AgoraVideoTile';
 import { useVideoCall } from '../context/VideoCallContext';
 import { isConsultationScreen } from '../services/videoCallApi';
+import DoctorPhoto from './DoctorPhoto';
 
 export default function FloatingVideoOverlay() {
   const navigate = useNavigate();
@@ -59,11 +60,11 @@ export default function FloatingVideoOverlay() {
       </header>
 
       <div className="video-pip__meta">
-        {otherPartyImage ? (
+        {(callParams?.role || 'patient') === 'patient' ? <DoctorPhoto src={otherPartyImage} /> : (otherPartyImage ? (
           <img src={otherPartyImage} alt="" />
         ) : (
           <b>{initials || '?'}</b>
-        )}
+        ))}
         <div>
           <strong>{displayName}</strong>
           <small>{isJoined ? formatDuration(callSeconds) : 'Connecting…'}</small>
@@ -79,11 +80,11 @@ export default function FloatingVideoOverlay() {
             <AgoraVideoTile track={remoteVideoTrack} className="video-fill" preferPip />
           ) : showSelf ? (
             <AgoraVideoTile track={localVideoTrack} className="video-fill" mirror preferPip />
-          ) : otherPartyImage ? (
+          ) : ((callParams?.role || 'patient') === 'patient' ? <DoctorPhoto src={otherPartyImage} /> : (otherPartyImage ? (
             <img src={otherPartyImage} alt="" />
           ) : (
             <span>{initials || '?'}</span>
-          )}
+          )))}
         </button>
         {showRemote && showSelf ? (
           <div className="video-pip__self">

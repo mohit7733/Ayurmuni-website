@@ -134,6 +134,11 @@ export default function PackageDetails() {
                 {item.mrp > item.price ? <s>{formatPlanMoney(item.mrp)}</s> : null}
               </div>
               {saving > 0 ? <p className="pp-detail__note">You save {formatPlanMoney(saving)}</p> : null}
+              {payable > item.price ? (
+                <p className="pp-detail__payable">
+                  You pay {formatPlanMoney(payable)} including {gst > 0 && platform > 0 ? "GST and fees" : gst > 0 ? "GST" : "fees"}
+                </p>
+              ) : null}
               <button type="button" className="pp-detail__cta" disabled={busy} onClick={onCta}>
                 {busy ? "Please wait..." : ctaLabel}
                 {!busy ? <ArrowRight size={15} aria-hidden /> : null}
@@ -232,38 +237,38 @@ export default function PackageDetails() {
               <section className="pp-detail__panel">
                 <h3>Price details</h3>
                 <div className="pp-detail__bill">
-                  <div>
-                    <span>Selling price</span>
+                  {saving > 0 ? (
+                    <>
+                      <div>
+                        <span>Original price</span>
+                        <span>{formatPlanMoney(item.mrp)}</span>
+                      </div>
+                      <div className="is-save">
+                        <span>Discount{discount > 0 ? ` (${discount}%)` : ""}</span>
+                        <span>- {formatPlanMoney(saving)}</span>
+                      </div>
+                    </>
+                  ) : null}
+                  <div className="is-price">
+                    <span>Package price</span>
                     <span>{formatPlanMoney(item.price)}</span>
                   </div>
                   {gst > 0 ? (
                     <div>
                       <span>GST{rate(item.fees?.gstPercent) ? ` (${rate(item.fees.gstPercent)})` : ""}</span>
-                      <span>{formatPlanMoney(gst)}</span>
+                      <span>+ {formatPlanMoney(gst)}</span>
                     </div>
                   ) : null}
                   {platform > 0 ? (
                     <div>
                       <span>Platform fee{rate(item.fees?.platformFeePercent) ? ` (${rate(item.fees.platformFeePercent)})` : ""}</span>
-                      <span>{formatPlanMoney(platform)}</span>
+                      <span>+ {formatPlanMoney(platform)}</span>
                     </div>
                   ) : null}
                   <div className="is-total">
                     <span>You pay</span>
                     <strong>{formatPlanMoney(payable)}</strong>
                   </div>
-                  {item.mrp > item.price ? (
-                    <div>
-                      <span>Original price</span>
-                      <s>{formatPlanMoney(item.mrp)}</s>
-                    </div>
-                  ) : null}
-                  {saving > 0 ? (
-                    <div className="is-save">
-                      <span>You save ({discount}%)</span>
-                      <span>{formatPlanMoney(saving)}</span>
-                    </div>
-                  ) : null}
                 </div>
               </section>
             </div>

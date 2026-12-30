@@ -1,6 +1,5 @@
 import { contentHref } from '../site/contentLinks';
 import { useContentSlugsReady } from '../hooks/useContentRoute';
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Briefcase, MapPin, Sparkles, Star } from 'lucide-react';
 import { formatDoctorDisplayName } from '../consult/appointmentUtils';
@@ -22,7 +21,7 @@ import { showSuccessToast } from '../config/key';
 import { requireAuth } from '../services/guestAuth';
 import FavButton from './ui/FavButton';
 import DietitianBadge from './DietitianBadge';
-import { nameInitial } from '../utils/initials';
+import DoctorPhoto from './DoctorPhoto';
 
 /** T131 — compact premium card for the All doctors grid. */
 export default function DoctorListCard({ item, fallbackSpeciality = 'Ayurveda' }) {
@@ -44,10 +43,7 @@ export default function DoctorListCard({ item, fallbackSpeciality = 'Ayurveda' }
       .map((bio) => String(bio || '').trim())
       .filter(Boolean),
   )].slice(0, 3);
-  const initial = nameInitial(name);
   const fav = useDoctorFavFlag(item);
-  const [imgFailed, setImgFailed] = useState(false);
-  const showPhoto = Boolean(image) && !imgFailed;
 
   const toggleFav = async (event) => {
     event.preventDefault();
@@ -68,20 +64,8 @@ export default function DoctorListCard({ item, fallbackSpeciality = 'Ayurveda' }
   return (
     <article className="dl-card">
       <div className="dl-card__top">
-        <span className={`dl-card__ring${showPhoto ? '' : ' is-mono'}`}>
-          {showPhoto ? (
-            <img
-              src={image}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              onError={() => setImgFailed(true)}
-            />
-          ) : (
-            <span className="dl-card__mono" aria-hidden>
-              {initial}
-            </span>
-          )}
+        <span className="dl-card__ring">
+          <DoctorPhoto src={image} loading="lazy" decoding="async" />
         </span>
         <div className="dl-card__rate">
           {rating ? (
