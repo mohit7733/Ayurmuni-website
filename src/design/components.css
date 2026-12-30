@@ -2353,14 +2353,21 @@
   transition:
     transform 600ms var(--am-banner-ease),
     opacity 600ms var(--am-banner-ease),
+    filter 600ms var(--am-banner-ease),
     box-shadow 600ms var(--am-banner-ease),
     border-color 600ms var(--am-banner-ease);
   z-index: 1;
   container-type: inline-size;
 }
+.am-banner__slide.is-prev,
+.am-banner__slide.is-next,
+.am-banner__slide.is-off {
+  filter: blur(8px);
+}
 .am-banner__slide.is-on {
   position: relative;
   transform: none;
+  filter: none;
   cursor: default;
   z-index: 3;
   border-color: rgba(201, 162, 74, 0.6);

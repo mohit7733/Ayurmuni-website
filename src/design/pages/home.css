@@ -1910,6 +1910,49 @@
   );
 }
 
+/* Side cards rotate outward, and perspective pushes them farther than the
+   untransformed park. Wider cards need a shorter shift so both peeks stay
+   inside the page gutter. */
+@media (min-width: 1024px) {
+  .hm-hero .am-banner {
+    --am-banner-shift: calc(
+      50cqw - var(--am-gutter, 32px) - var(--am-banner-w) * 0.46
+    );
+  }
+
+  .hm-hero .am-banner__nav--prev {
+    left: var(--am-gutter, 32px);
+  }
+
+  .hm-hero .am-banner__nav--next {
+    right: var(--am-gutter, 32px);
+  }
+}
+
+@media (min-width: 1680px) {
+  .hm-hero .am-banner {
+    --am-banner-shift: calc(
+      50cqw - var(--am-gutter, 32px) - var(--am-banner-w) * 0.475
+    );
+  }
+}
+
+@media (min-width: 2000px) {
+  .hm-hero .am-banner {
+    --am-banner-shift: calc(
+      50cqw - var(--am-gutter, 32px) - var(--am-banner-w) * 0.5
+    );
+  }
+}
+
+@media (min-width: 2400px) {
+  .hm-hero .am-banner {
+    --am-banner-shift: calc(
+      50cqw - var(--am-gutter, 32px) - var(--am-banner-w) * 0.51
+    );
+  }
+}
+
 
 .hm-side-video {
   display: block;
