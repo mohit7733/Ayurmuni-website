@@ -1,3 +1,4 @@
+import { contentHref } from '../site/contentLinks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -360,7 +361,7 @@ export default function PrescriptionDetail() {
       showSuccessToast('Diet plan unavailable', 'error');
       return;
     }
-    navigate(`/diet/${planId}`, {
+    navigate(contentHref('diet', planId), {
       state: {
         item: {
           ...diet,
@@ -378,7 +379,7 @@ export default function PrescriptionDetail() {
       showSuccessToast('Care plan unavailable', 'error');
       return;
     }
-    navigate('/packages/' + encodeURIComponent(planId));
+    navigate(contentHref('package', planId));
   };
 
   const onShare = async () => {
@@ -526,7 +527,7 @@ export default function PrescriptionDetail() {
                 type="button"
                 className="rx-screen__history"
                 onClick={() =>
-                  navigate(`/consult/doctors/${doctorId}/history`, {
+                  navigate(contentHref('doctor', doctorId, '/history'), {
                     state: { doctorName: doctor?.doctor_name },
                   })
                 }
@@ -555,7 +556,7 @@ export default function PrescriptionDetail() {
                   <button
                     type="button"
                     className="rx-screen__doctor"
-                    onClick={() => doctorId && navigate(`/consult/doctors/${doctorId}`)}
+                    onClick={() => doctorId && navigate(contentHref('doctor', doctorId))}
                     disabled={!doctorId}
                   >
                     <span className="rx-screen__avatar" aria-hidden>

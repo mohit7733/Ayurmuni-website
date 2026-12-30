@@ -1,17 +1,16 @@
 import { showSuccessToast } from "../config/key";
 import { requireAuth } from "../services/guestAuth";
-import { getActivePatientId, purchasePackage, rememberPackagePurchased, refreshPackageCache, verifyPackagePayment } from "../services/packageService";
+import { purchasePackage, rememberPackagePurchased, refreshPackageCache, verifyPackagePayment } from "../services/packageService";
 import { user_profile } from "../services/profileService";
 import {
   clearCashfreePending,
   goToCashfreePaymentReturn,
   harvestCashfreeGateway,
-  isCashfreePaymentVerified,
   openCashfreeCheckout,
   saveCashfreePending,
   shouldVerifyCashfreePayment,
 } from "./cashfree";
-import { buildPackageGatewayVerifyPayload, buildPackagePurchasePayload, parsePackagePurchase } from "./packagePurchase";
+import { buildPackageGatewayVerifyPayload, buildPackagePurchasePayload, isPackageActivated, parsePackagePurchase } from "./packagePurchase";
 import { loadRazorpay, normalizeRazorpayContact } from "./razorpay";
 
 /**
@@ -21,8 +20,8 @@ import { loadRazorpay, normalizeRazorpayContact } from "./razorpay";
 export async function requestPackagePurchase(item, gateway) {
   if (!(await requireAuth("Sign in to buy this package."))) return { cancelled: true };
   try {
-    const body = buildPackagePurchasePayload({ item, gateway, patientId: await getActivePatientId() });
-    const result = await purchasePackage(body.package_id, body.patient_id, body.payment_gateway);
+    const body = buildPackagePurchasePayload({ item, gateway });
+    const result = await purchasePackage(body.package_id, null, body.payment_gateway);
     if (!result?.success) return { error: result?.message || "Could not start payment." };
     return parsePackagePurchase(result, body.payment_gateway);
   } catch (err) {
@@ -30,18 +29,19 @@ export async function requestPackagePurchase(item, gateway) {
   }
 }
 
-/**
- * An activated package comes back success:true with purchase status "active".
- * The shared Cashfree check treats "active" as unpaid, which would show this
- * success as an error toast.
- */
-const isPackageActivated = (verify) => {
-  if (!verify || typeof verify !== "object") return false;
-  if (verify.success === false || verify.success === "false" || verify.success === 0) return false;
-  if (verify.success === true || verify.success === "true" || verify.success === 1) return true;
-  const status = String(verify?.data?.status || "").toLowerCase();
-  return status === "active" || status === "paid";
-};
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function verifyPackageUntilSettled(body, attempts = 4) {
+  let last = null;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    last = await verifyPackagePayment(body);
+    if (isPackageActivated(last)) return last;
+    const pending = String(last?.message || "").toLowerCase().includes("pending");
+    if (!pending || attempt === attempts - 1) return last;
+    await sleep(1200);
+  }
+  return last;
+}
 
 const markVerified = (item, parsed, verify, onVerified) => {
   rememberPackagePurchased(item.id);
@@ -62,14 +62,8 @@ async function payWithCashfree(item, parsed, onVerified) {
     sessionId: parsed.sessionId,
     mode: parsed.mode,
     paymentId: parsed.purchaseId,
-    settledCheck: async () => {
-      const reply = await verifyPackagePayment(
-        buildPackageGatewayVerifyPayload(parsed, {}),
-      );
-      return isPackageActivated(reply) || isCashfreePaymentVerified(reply);
-    },
   });
-  if (result?.settled || result?.redirect) {
+  if (result?.redirect) {
     goToCashfreePaymentReturn();
     return "redirect";
   }
@@ -78,7 +72,7 @@ async function payWithCashfree(item, parsed, onVerified) {
     showSuccessToast(result?.error?.message || "Payment cancelled. You can try again anytime.", "error");
     return "cancelled";
   }
-  const verify = await verifyPackagePayment(buildPackageGatewayVerifyPayload(parsed, result?.gateway || {}));
+  const verify = await verifyPackageUntilSettled(buildPackageGatewayVerifyPayload(parsed, result?.gateway || {}));
   if (isPackageActivated(verify)) {
     clearCashfreePending();
     markVerified(item, parsed, verify, onVerified);
@@ -107,6 +101,8 @@ async function payWithRazorpay(item, parsed, onVerified) {
       settled = true;
       resolve(outcome);
     };
+    // Razorpay keeps its modal open after a failed attempt so the customer can retry.
+    let failure = "";
     const rzp = new Razorpay({
       key: parsed.razorpayKey,
       ...(parsed.isSubscription
@@ -140,15 +136,13 @@ async function payWithRazorpay(item, parsed, onVerified) {
       modal: {
         ondismiss: () => {
           if (settled) return;
-          showSuccessToast("Payment cancelled. You can try again anytime.", "error");
-          finish("cancelled");
+          showSuccessToast(failure || "Payment cancelled. You can try again anytime.", "error");
+          finish(failure ? "failed" : "cancelled");
         },
       },
     });
     rzp.on("payment.failed", (event) => {
-      if (settled) return;
-      showSuccessToast(event?.error?.description || "Unable to complete payment. Please try again.", "error");
-      finish("failed");
+      failure = event?.error?.description || "Unable to complete payment. Please try again.";
     });
     rzp.open();
   });
@@ -179,12 +173,12 @@ export async function verifyPendingPackage(pending, searchParams = {}) {
   const parsed = {
     gateway: "cashfree",
     purchaseId: String(pending?.purchaseId || ""),
-    gatewayOrderId: String(searchParams.order_id || pending?.orderId || ""),
+    gatewayOrderId: String(pending?.orderId || searchParams.order_id || ""),
   };
-  const verify = await verifyPackagePayment(
+  const verify = await verifyPackageUntilSettled(
     buildPackageGatewayVerifyPayload(parsed, {
       gateway_order_id: parsed.gatewayOrderId,
-      gateway_payment_id: pending?.gatewayPaymentId || gateway.gateway_payment_id,
+      gateway_payment_id: gateway.gateway_payment_id || pending?.gatewayPaymentId,
     }),
   );
   const ok = isPackageActivated(verify);

@@ -1,4 +1,5 @@
 import { ConsultationTimeline, StitchedRegimenList } from './ConsultationTimeline';
+import ViewAllCard from '../ui/ViewAllCard';
 
 const PREVIEW_LIMIT = 6;
 
@@ -89,11 +90,7 @@ export default function MultipleDoctorSlip({
           onPrescription={onPrescription}
         />
         {showViewAll ? (
-          <div className="am-view-all-row">
-            <button type="button" className="am-slip-panel__link" onClick={onViewAll}>
-              View all {consultations.length}
-            </button>
-          </div>
+          <ViewAllCard compact text={`View all ${consultations.length}`} label="visits" onClick={onViewAll} />
         ) : null}
       </section>
 

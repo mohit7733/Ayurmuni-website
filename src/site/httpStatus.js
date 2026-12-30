@@ -1,6 +1,7 @@
 import { classifySpaPath } from './spaRoutes.js';
 import { resolveCatalogRequest } from './catalogIndex.js';
 import { isCatalogId } from './catalogSlug.js';
+import { contentRedirect } from './contentIndex.js';
 import { isPatientFaqAliasPath } from './canonical.js';
 
 export const DEFAULT_API_BASE = 'https://ayurmuni.aimantra.info/';
@@ -142,6 +143,10 @@ export async function resolveDocumentStatus(pathname, options = {}) {
     return { status: 301, kind: 'spa', location: '/assessment-prakriti' };
   }
   const classified = classifySpaPath(pathname);
+  if (classified.kind === 'spa') {
+    const location = await contentRedirect(pathname, options);
+    if (location) return { status: 301, kind: 'spa', location };
+  }
   if (classified.kind === 'asset' || classified.kind === 'spa') {
     return { status: 200, kind: classified.kind };
   }

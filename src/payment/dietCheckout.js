@@ -123,18 +123,8 @@ async function payWithCashfree(plan, parsed) {
     sessionId: parsed.sessionId,
     mode: parsed.mode,
     paymentId: parsed.purchaseId,
-    settledCheck: async () => {
-      const probe = buildDietVerifyPayload(parsed, {});
-      if (!probe.payment_id && !parsed.purchaseId) return false;
-      const reply = await verifyDietPayment({
-        ...probe,
-        payment_id: probe.payment_id || parsed.purchaseId,
-        gateway_order_id: probe.gateway_order_id || parsed.gatewayOrderId,
-      });
-      return isDietPaymentVerified(reply);
-    },
   });
-  if (result?.settled || result?.redirect) {
+  if (result?.redirect) {
     goToCashfreePaymentReturn();
     return 'redirect';
   }
@@ -192,14 +182,14 @@ export async function verifyPendingDietPlan(pending, searchParams = {}) {
   const parsed = {
     gateway: 'cashfree',
     purchaseId: String(pending?.purchaseId || ''),
-    gatewayOrderId: String(searchParams.order_id || pending?.orderId || ''),
+    gatewayOrderId: String(pending?.orderId || searchParams.order_id || ''),
   };
   const verify = await verifyDietUntilSettled(
     buildDietVerifyPayload(parsed, {
       gateway_order_id: parsed.gatewayOrderId,
-      gateway_payment_id: pending?.gatewayPaymentId || gateway.gateway_payment_id,
+      gateway_payment_id: gateway.gateway_payment_id || pending?.gatewayPaymentId,
       cashfree_order_id: parsed.gatewayOrderId,
-      cf_payment_id: pending?.gatewayPaymentId || gateway.gateway_payment_id,
+      cf_payment_id: gateway.gateway_payment_id || pending?.gatewayPaymentId,
     }),
   );
   if (!isDietPaymentVerified(verify)) {

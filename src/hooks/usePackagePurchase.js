@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { payPackagePurchase, requestPackagePurchase } from '../payment/packageCheckout';
 import { packageGatewayChoices, resolvePackageGateway } from '../payment/packagePurchase';
+import { resolveDefaultGateway } from '../payment/gateways';
 import { requireAuth } from '../services/guestAuth';
 import usePaymentGateways from './usePaymentGateways';
 import { trackMetaPurchase, trackMetaSubscribe } from '../services/metaPixel';
@@ -14,7 +15,7 @@ import { trackMetaPurchase, trackMetaSubscribe } from '../services/metaPixel';
  */
 export default function usePackagePurchase({ onPurchased } = {}) {
   const navigate = useNavigate();
-  const { gateways: enabled, gateway: preferred } = usePaymentGateways();
+  const { gateways: enabled, loaded: gatewaysLoaded, refresh: refreshGateways } = usePaymentGateways();
   const [busyId, setBusyId] = useState('');
   const [review, setReview] = useState(null);
   const requestRef = useRef(0);
@@ -33,10 +34,12 @@ export default function usePackagePurchase({ onPurchased } = {}) {
   }, []);
 
   const run = useCallback(
-    (item) => {
-      quote(item, resolvePackageGateway(item, preferred, enabled));
+    async (item) => {
+      // Guests may have signed in just now, so read the live list before quoting.
+      const live = gatewaysLoaded ? enabled : await refreshGateways().catch(() => ['cashfree']);
+      quote(item, resolvePackageGateway(item, resolveDefaultGateway(null, live), live));
     },
-    [quote, preferred, enabled],
+    [quote, enabled, gatewaysLoaded, refreshGateways],
   );
 
   const pay = useCallback(async () => {

@@ -1,3 +1,5 @@
+import { contentHref, concernHref } from '../site/contentLinks';
+import { useContentSlugsReady } from '../hooks/useContentRoute';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SearchX, Stethoscope } from 'lucide-react';
@@ -9,7 +11,8 @@ import SuggestedDoctorCard from '../components/SuggestedDoctorCard';
 import ProductCard from '../components/ProductCard';
 import ConsultationCard from '../components/consult/ConsultationCard';
 import GeneralConsultationSection from '../components/consult/GeneralConsultationSection';
-import { SectionHead, ViewAllRow } from '../components/ServiceHome';
+import { SectionHead } from '../components/ServiceHome';
+import { ViewAllPin } from '../components/ui/ViewAllCard';
 import { mapProductCategory, normalizeApiList } from '../home/catalog';
 import { getServiceCategoryId } from '../home/serviceCategories';
 import useDashboardCategories from '../hooks/useDashboardCategories';
@@ -201,6 +204,7 @@ const doctorMatchesSearch = (doctor, needle) =>
 
 export default function Consult() {
   const navigate = useNavigate();
+  useContentSlugsReady();
   const { categories: dashboardCategories } = useDashboardCategories();
   const consultCategoryId = useMemo(
     () => getServiceCategoryId(dashboardCategories, 'consult'),
@@ -303,7 +307,7 @@ export default function Consult() {
 
   const openSlots = (item) => {
     if (!item.doctorId) return;
-    navigate(`/consult/doctors/${item.doctorId}/slots`, {
+    navigate(contentHref('doctor', item.doctorId, '/slots'), {
       state: {
         doctor: item.raw?.doctor || {
           id: item.doctorId,
@@ -366,18 +370,19 @@ export default function Consult() {
                       className="am-doctor-grid am-doctor-grid--premium am-doctor-grid--portrait"
                     />
                   ) : (
-                    <ul
-                      className="am-doctor-grid am-doctor-grid--premium am-doctor-grid--portrait"
-                      aria-label={T.topDoctorsTitle}
-                    >
-                      {filteredSuggestedDoctors.slice(0, suggestedDoctorLimit).map((item) => (
-                        <li key={getDoctorId(item) || item.full_name}>
-                          <SuggestedDoctorCard item={item} fallbackSpeciality={H.ayurvedicDoctor} />
-                        </li>
-                      ))}
-                    </ul>
+                    <ViewAllPin grid label={T.topDoctorsTitle} onClick={() => navigate('/consult/doctors')}>
+                      <ul
+                        className="am-doctor-grid am-doctor-grid--premium am-doctor-grid--portrait"
+                        aria-label={T.topDoctorsTitle}
+                      >
+                        {filteredSuggestedDoctors.slice(0, suggestedDoctorLimit).map((item) => (
+                          <li key={getDoctorId(item) || item.full_name}>
+                            <SuggestedDoctorCard item={item} fallbackSpeciality={H.ayurvedicDoctor} />
+                          </li>
+                        ))}
+                      </ul>
+                    </ViewAllPin>
                   )}
-                  <ViewAllRow label={T.topDoctorsTitle} onClick={() => navigate('/consult/doctors')} />
                 </Reveal>
               ) : null}
 
@@ -461,18 +466,19 @@ export default function Consult() {
                       title={T.recentTitle}
                       description="Consultations you booked recently."
                     />
-                    <div className="svc-consult-grid">
-                      {filteredHistory.map((item) => (
-                        <ConsultationCard
-                          key={item.consultationId || item.appointmentId || item.id}
-                          item={item}
-                          onOpen={openDetails}
-                          onReceipt={(entry) => navigate(`/profile/receipts/${entry.consultationId}`)}
-                          onBook={openSlots}
-                        />
-                      ))}
-                    </div>
-                    <ViewAllRow label={T.recentTitle} onClick={() => navigate('/consult/history')} />
+                    <ViewAllPin grid label={T.recentTitle} onClick={() => navigate('/consult/history')}>
+                      <div className="svc-consult-grid">
+                        {filteredHistory.map((item) => (
+                          <ConsultationCard
+                            key={item.consultationId || item.appointmentId || item.id}
+                            item={item}
+                            onOpen={openDetails}
+                            onReceipt={(entry) => navigate(`/profile/receipts/${entry.consultationId}`)}
+                            onBook={openSlots}
+                          />
+                        ))}
+                      </div>
+                    </ViewAllPin>
                   </section>
                 </div>
               ) : null}
@@ -492,7 +498,7 @@ export default function Consult() {
                         image={item.image_url}
                         icon={Stethoscope}
                         label={item.name}
-                        to={`/consult/concern/${item.id}?name=${encodeURIComponent(item.name)}${item.description ? `&desc=${encodeURIComponent(item.description)}` : ''}`}
+                        to={concernHref(item)}
                         state={{ categoryName: item.name, categoryDesc: item.description }}
                       />
                     ))}
@@ -515,7 +521,7 @@ export default function Consult() {
                     {productsLoading && !products.length ? (
                       <SkeletonGrid count={4} className="svc-catalog" />
                     ) : (
-                      <Rail label={T.productsTitle} auto>
+                      <Rail label={T.productsTitle} auto onViewAll={() => navigate('/products')}>
                         {products.map((item) => (
                           <RailItem key={item.variant_id || item.id} size="product">
                             <ProductCard item={item} />
@@ -523,9 +529,6 @@ export default function Consult() {
                         ))}
                       </Rail>
                     )}
-                    {products.length > 0 ? (
-                      <ViewAllRow label={T.productsTitle} onClick={() => navigate('/products')} />
-                    ) : null}
                   </section>
                 </div>
               ) : null}
@@ -544,14 +547,13 @@ export default function Consult() {
                   subtitle={H.labBannerSub}
                   onClick={() => navigate('/labs')}
                 />
-                <Rail label={H.labTitle}>
+                <Rail label={H.labTitle} onViewAll={() => navigate('/labs')}>
                   {DUMMY_LAB_TESTS.map((item) => (
                     <RailItem key={item.id} size="product">
                       <DummyOfferCard item={item} kind="lab" onClick={() => navigate('/labs')} />
                     </RailItem>
                   ))}
                 </Rail>
-                <ViewAllRow label={H.labTitle} onClick={() => navigate('/labs')} />
               </Reveal> */}
             </>
           )}

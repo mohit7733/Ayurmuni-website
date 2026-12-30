@@ -45,21 +45,11 @@ import {
   shouldVerifyCashfreePayment,
   verifyCashfreeUntilSettled,
 } from '../payment/cashfree';
-import { pickPaymentData as pickRazorpayPayment, pickRazorpayKey, pickRazorpayOrderId } from '../payment/razorpay';
+import { pickPaymentData, pickRazorpayKey, pickRazorpayOrderId, preloadRazorpay } from '../payment/razorpay';
 import { openRazorpayCheckout, toRazorpayPaise } from '../payment/razorpayCheckout';
 import { buildRazorpayOrderVerifyPayload, isPrepaidVerifyAcceptable } from '../payment/orderVerify';
+import { placePrepaidOrderWithRetry } from '../payment/orderRetry';
 import { trackMetaInitiateCheckout, trackMetaPurchase } from '../services/metaPixel';
-
-const pickPaymentData = (orderResponse) => {
-  const data = orderResponse?.data && typeof orderResponse.data === 'object' ? orderResponse.data : {};
-  const nested = data.payment || orderResponse?.payment || data.order?.payment || {};
-  return {
-    ...orderResponse,
-    ...data,
-    ...(data.order && typeof data.order === 'object' ? data.order : {}),
-    ...nested,
-  };
-};
 
 const enrichNotFoundMessage = (message, cartItems) => {
   const lower = String(message || '').toLowerCase();
@@ -83,7 +73,7 @@ const money = (value) => formatRupee(value, { decimals: 2 });
 /** POST order/ confirmed a ₹0 order (100% coupon) server-side: no gateway to open. */
 const isFreeOrderResponse = (result) => {
   const data = result?.data && typeof result.data === 'object' ? result.data : {};
-  return data.payment_required === false || data.confirmed === true;
+  return data.payment_required === false || data.confirmed === true || /^free_/i.test(String(data.gateway_order_id || ''));
 };
 
 export default function Checkout() {
@@ -106,6 +96,10 @@ export default function Checkout() {
   useEffect(() => {
     preloadCashfree();
   }, []);
+
+  useEffect(() => {
+    if (gateway === 'razorpay') preloadRazorpay();
+  }, [gateway]);
 
   const saveCheckoutItems = (next) => {
     setItems(next);
@@ -454,12 +448,12 @@ export default function Checkout() {
   };
 
   // Razorpay prepaid: order already created by POST order/ -> modal -> order/verify-payment/.
-  const payWithRazorpay = async (result) => {
-    const rzPayment = pickRazorpayPayment(result) || {};
+  const payWithRazorpay = async (result, orderedItems, payable) => {
+    const rzPayment = pickPaymentData(result) || {};
     const key = pickRazorpayKey(rzPayment);
     const orderId = pickRazorpayOrderId(rzPayment);
-    if (total <= 0 && !orderId && isOrderSuccessful(result)) {
-      await finishOrder(result);
+    if (payable <= 0 && !orderId && isOrderSuccessful(result)) {
+      await finishOrder(result, orderedItems);
       return;
     }
     if (!key || !orderId) {
@@ -477,7 +471,7 @@ export default function Checkout() {
     const outcome = await openRazorpayCheckout({
       key,
       orderId,
-      amountPaise: toRazorpayPaise(rzPayment.amount, total),
+      amountPaise: toRazorpayPaise(rzPayment.amount, payable),
       description: 'Order payment',
       customerName: [profile.first_name, profile.last_name].filter(Boolean).join(' ').trim() || profile.full_name,
       customerEmail: profile.email,
@@ -500,7 +494,7 @@ export default function Checkout() {
       );
       if (isPrepaidVerifyAcceptable(verify, rz)) {
         showSuccessToast('Payment Successful', 'success');
-        await finishOrder(verify?.data ? verify : result);
+        await finishOrder(verify?.data?.order ? verify : result, orderedItems);
       } else {
         const failMsg = failMessage(verify, 'Payment verification failed. Some items may be out of stock.');
         setOrderError(failMsg);
@@ -527,23 +521,36 @@ export default function Checkout() {
     setPlacing(true);
     setOrderError('');
     try {
-      const result = await placeOrder(
-        buildOrderPayload({
-          mode: 'prepaid',
-          payment_gateway: gateway,
-          delivery_address_id: addressId,
-          cartItems: items,
-          shipping_charges: shipping,
-          cod_charges: 0,
-          shipping_method: 'STD',
-          prepaid_amount: total,
-          coupon_code: appliedCoupon?.code,
-        }),
-      );
-      // success: true with "Complete payment to confirm order" is a created Razorpay order.
+      const { result, items: orderedItems, amount: payable } = await placePrepaidOrderWithRetry({
+        items,
+        amount: total,
+        couponCode: appliedCoupon?.code || '',
+        send: ({ items: cartItems, amount, couponCode }) =>
+          placeOrder(
+            buildOrderPayload({
+              mode: 'prepaid',
+              payment_gateway: gateway,
+              delivery_address_id: addressId,
+              cartItems,
+              shipping_charges: shipping,
+              cod_charges: 0,
+              shipping_method: 'STD',
+              prepaid_amount: amount,
+              coupon_code: couponCode,
+            }),
+          ),
+        onItemsDropped: (kept) => {
+          saveCheckoutItems(kept);
+          showSuccessToast('Out of stock items were removed from this order.', 'error');
+        },
+        onCouponRejected: () => {
+          removeCoupon();
+          showSuccessToast('This coupon does not apply to items in your cart. Continuing without it.', 'error');
+        },
+      });
+      // success: true with "Complete payment to confirm order" is a created gateway order.
       if (!result?.success) {
-        const failMsg = enrichNotFoundMessage(failMessage(result, 'Order failed'), items);
-        if (handleCouponFailure(failMsg)) return;
+        const failMsg = enrichNotFoundMessage(failMessage(result, 'Order failed'), orderedItems);
         setOrderError(failMsg);
         showSuccessToast(failMsg, 'error');
         return;
@@ -551,17 +558,17 @@ export default function Checkout() {
       const payment = pickPaymentData(result);
       if (isFreeOrderResponse(result)) {
         showSuccessToast(T.freeOrderPlaced, 'success');
-        await finishOrder(result);
+        await finishOrder(result, orderedItems);
         return;
       }
       if (gateway === 'razorpay') {
-        await payWithRazorpay(result);
+        await payWithRazorpay(result, orderedItems, payable);
         return;
       }
       const checkout = extractCashfreeCheckout(result);
       if (!checkout.sessionId) {
-        if (total <= 0 && isOrderSuccessful(result)) {
-          await finishOrder(result);
+        if (payable <= 0 && isOrderSuccessful(result)) {
+          await finishOrder(result, orderedItems);
           return;
         }
         if (import.meta.env.DEV) {
@@ -586,32 +593,21 @@ export default function Checkout() {
         gatewayPaymentId: checkout.gatewayPaymentId,
         signature: checkout.signature,
         sessionId: checkout.sessionId,
-        items,
+        items: orderedItems,
         placed: result,
       });
-      // Keep a processing overlay while Cashfree is open so a blank thankyou page
-      // is never the only thing the customer sees if we regain control.
-      setVerifying(true);
       const cfResult = await openCashfreeCheckout({
         sessionId: checkout.sessionId,
         mode: checkout.mode,
         paymentId: checkout.paymentId,
-        // Backend verify is source of truth: poll while modal may be stuck on thankyou/process.
-        settledCheck: async () => {
-          const probe = buildCashfreeVerifyPayload(checkout, {});
-          if (!probe.payment_id || !probe.gateway_order_id) return false;
-          const reply = await verifyOrderPayment(probe);
-          return isCashfreePaymentVerified(reply);
-        },
       });
-      // Settled via poll, or Cashfree reported a redirect flow — leave their blank
-      // thankyou page and verify on /payment/return (do not assume failure).
-      if (cfResult?.settled || cfResult?.redirect) {
+      // Cashfree finished through a redirect: verify on /payment/return.
+      if (cfResult?.redirect) {
+        setVerifying(true);
         goToCashfreePaymentReturn();
         return;
       }
       if (!shouldVerifyCashfreePayment(cfResult)) {
-        setVerifying(false);
         clearCashfreePending();
         showSuccessToast('Payment cancelled. You can try again anytime.', 'error');
         return;
@@ -625,12 +621,15 @@ export default function Checkout() {
           showSuccessToast(failMsg, 'error');
           return;
         }
-        const verify = await verifyCashfreeUntilSettled(verifyOrderPayment, payload);
+        const verify = await verifyCashfreeUntilSettled(verifyOrderPayment, {
+          ...payload,
+          cashfree_order_id: payload.gateway_order_id,
+        });
         const completed = Boolean(cfResult?.paymentDetails);
         if (isCashfreePaymentVerified(verify)) {
           clearCashfreePending();
           showSuccessToast('Payment Successful', 'success');
-          await finishOrder(verify?.data ? verify : result);
+          await finishOrder(verify?.data ? verify : result, orderedItems);
         } else if (completed) {
           const failMsg = failMessage(verify, 'Payment verification failed');
           setOrderError(failMsg);

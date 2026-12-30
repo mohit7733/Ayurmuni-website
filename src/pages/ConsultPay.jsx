@@ -1,5 +1,7 @@
+import { contentHref } from "../site/contentLinks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import useContentParams from "../hooks/useContentRoute";
 import { Loader2, Star } from "lucide-react";
 import AppShell from "../components/AppShell";
 import CouponApplyCard from "../components/CouponApplyCard";
@@ -52,6 +54,7 @@ import {
 } from "../consult/consultPayment";
 import { hasGatewayOrder, toApiPaymentGateway } from "../payment/gateways";
 import { openRazorpayCheckout, toRazorpayPaise } from "../payment/razorpayCheckout";
+import { preloadRazorpay } from "../payment/razorpay";
 import {
   createConsultationPayment,
   getConsultationFeeQuote,
@@ -71,7 +74,6 @@ import {
   clearCashfreePending,
   extractCashfreeCheckout,
   goToCashfreePaymentReturn,
-  isCashfreePaymentVerified,
   openCashfreeCheckout,
   preloadCashfree,
   saveCashfreePending,
@@ -142,7 +144,7 @@ const formatDisplayDate = (value) => {
 const money = formatConsultationAmount;
 
 export default function ConsultPay() {
-  const { doctorId } = useParams();
+  const { doctorId } = useContentParams();
   const navigate = useNavigate();
   const location = useLocation();
   const booking = useMemo(() => {
@@ -348,6 +350,10 @@ export default function ConsultPay() {
     preloadCashfree();
   }, []);
 
+  useEffect(() => {
+    if (gateway === "razorpay") preloadRazorpay();
+  }, [gateway]);
+
   const openBookedVisit = async () => {
     const knownId = readPending(slot.id)?.appointment_id || "";
     clearPending(slot.id);
@@ -381,7 +387,7 @@ export default function ConsultPay() {
       "This time is already booked. Please choose another slot.",
       "error",
     );
-    navigate(`/consult/doctors/${doctorId}/slots`, { replace: true });
+    navigate(contentHref("doctor", doctorId, "/slots"), { replace: true });
   };
 
   const finish = (result, message = "Payment Successful") => {
@@ -456,7 +462,7 @@ export default function ConsultPay() {
           );
           return;
         }
-        if (!hasGatewayOrder(paymentResponse?.data)) {
+        if (!(planPayable > 0) || !hasGatewayOrder(pickConsultPaymentData(paymentResponse))) {
           finish(
             paymentResponse,
             paymentResponse?.message || "Appointment confirmed with your plan",
@@ -465,7 +471,9 @@ export default function ConsultPay() {
         }
       } else {
         // Retry only a pending order created for the SAME gateway, otherwise book fresh.
+        // A full coupon confirms on book-slot, so never resume an older unpaid order.
         const canRetry =
+          !couponIsFree &&
           Boolean(pending?.appointment_id) &&
           (!pending.gateway || pending.gateway === apiGateway);
         if (canRetry) {
@@ -513,14 +521,14 @@ export default function ConsultPay() {
             : isPaymentAlreadyExists(paymentResponse)
               ? readAppointmentId(existing) || pending?.appointment_id
               : "";
-          if (isPaymentAlreadyExists(paymentResponse) && existing?.payment_session_id) {
+          if (!couponIsFree && isPaymentAlreadyExists(paymentResponse) && existing?.payment_session_id) {
             paymentResponse = {
               success: true,
               status: 200,
               message: paymentResponse.message,
               data: existing,
             };
-          } else if (duplicateAppointmentId) {
+          } else if (!couponIsFree && duplicateAppointmentId) {
             try {
               const retryResponse = await retryConsultationPayment(
                 duplicateAppointmentId,
@@ -686,14 +694,8 @@ export default function ConsultPay() {
         sessionId: checkout.sessionId,
         mode: checkout.mode,
         paymentId: checkout.paymentId,
-        settledCheck: async () => {
-          const probe = buildCashfreeVerifyPayload(checkout, {});
-          if (!probe.payment_id || !probe.gateway_order_id) return false;
-          const reply = await verifyConsultationPayment(probe);
-          return isConsultationPaymentSettled(reply) || isCashfreePaymentVerified(reply);
-        },
       });
-      if (cfResult?.settled || cfResult?.redirect) {
+      if (cfResult?.redirect) {
         goToCashfreePaymentReturn();
         return;
       }
@@ -761,7 +763,7 @@ export default function ConsultPay() {
           <PageHeader
             title={T.payTitle}
             onBack={() =>
-              navigate(`/consult/doctors/${doctorId}/slots`, { replace: true })
+              navigate(contentHref("doctor", doctorId, "/slots"), { replace: true })
             }
           />
           <EmptyState
@@ -772,7 +774,7 @@ export default function ConsultPay() {
             action={
               <Button
                 onClick={() =>
-                  navigate(`/consult/doctors/${doctorId}/slots`, { replace: true })
+                  navigate(contentHref("doctor", doctorId, "/slots"), { replace: true })
                 }
               >
                 {T.pickASlot}
@@ -807,7 +809,7 @@ export default function ConsultPay() {
         <PageHeader
           title={T.payTitle}
           onBack={() =>
-            navigate(`/consult/doctors/${doctorId}/slots`, { replace: true })
+            navigate(contentHref("doctor", doctorId, "/slots"), { replace: true })
           }
         />
         <StepIndicator steps={T.steps} current={1} label={T.stepsLabel} />

@@ -1,3 +1,4 @@
+import { contentHref } from '../site/contentLinks';
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, ChevronDown, Leaf, Salad, X } from 'lucide-react';
@@ -592,7 +593,7 @@ export default function Diet() {
                             calories={planCaloriesValue(item)}
                             price={price}
                             rating={getDietPlanRatingLabel(item)}
-                            onOpen={() => navigate(`/diet/${item.id}`, { state: { item } })}
+                            onOpen={() => navigate(contentHref('diet', item.id), { state: { item } })}
                           />
                         </li>
                       );

@@ -1,7 +1,7 @@
 // Diet plan purchase contract (POST diet/purchase/ -> gateway -> POST diet/verify-payment/ -> start).
 // Amounts on the invoice come from the server. Nothing here recomputes GST or fees.
 import { formatRupee } from '../home/catalog';
-import { resolveCashfreeMode } from './cashfree';
+import { isCashfreePaymentId, resolveCashfreeMode } from './cashfree';
 
 const str = (value) => (value == null ? '' : String(value).trim());
 
@@ -243,11 +243,12 @@ export const buildDietVerifyPayload = (parsed, response = {}) => {
       razorpay_signature: signature,
     };
   }
+  const cfOrderId = str(parsed?.gatewayOrderId) || orderId;
   return {
     purchase_id: str(parsed?.purchaseId),
-    gateway_order_id: orderId,
-    ...(paymentId ? { gateway_payment_id: paymentId, cf_payment_id: paymentId } : {}),
-    ...(orderId ? { cashfree_order_id: orderId } : {}),
+    gateway_order_id: cfOrderId,
+    ...(isCashfreePaymentId(paymentId) ? { gateway_payment_id: paymentId, cf_payment_id: paymentId } : {}),
+    ...(cfOrderId ? { cashfree_order_id: cfOrderId } : {}),
   };
 };
 

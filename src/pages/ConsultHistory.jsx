@@ -1,3 +1,4 @@
+import { contentHref } from '../site/contentLinks';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AppShell from '../components/AppShell';
@@ -154,7 +155,7 @@ export default function ConsultHistory() {
   const openSlots = (item, { reschedule = false } = {}) => {
     if (!item.doctorId) return;
     const lookupId = resolveAppointmentLookupId({ rawData: item.raw, ...item });
-    navigate(`/consult/doctors/${item.doctorId}/slots`, {
+    navigate(contentHref('doctor', item.doctorId, '/slots'), {
       state: {
         doctor: item.raw?.doctor || {
           id: item.doctorId,

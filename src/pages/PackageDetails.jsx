@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Calendar, Check, CreditCard, Leaf, ShieldCheck, Star, Stethoscope, Users } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import useContentParams from "../hooks/useContentRoute";
 import AppShell from "../components/AppShell";
 import { Button, EmptyState, ErrorState, SectionHold } from "../components/ui";
 import { formatPlanMoney, getPlanTheme, isCarePlan, planBilling, planCta, planDiscount, planDuration, themeStyle } from "../packages/planTheme";
@@ -18,7 +19,7 @@ const rate = (value) => {
 };
 
 export default function PackageDetails() {
-  const { packageId } = useParams();
+  const { packageId } = useContentParams();
   const navigate = useNavigate();
   const [item, setItem] = useState(null);
   const [loading, setLoading] = useState(true);

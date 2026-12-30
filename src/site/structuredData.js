@@ -1,6 +1,7 @@
 import { canonicalOrigin } from './canonical.js';
 import { apiBaseUrl, readCatalogProduct } from './httpStatus.js';
 import { normalizePathname } from './spaRoutes.js';
+import { contentIdForKey } from './contentIndex.js';
 import {
   SOCIAL_LINKS,
   SUPPORT_EMAIL,
@@ -325,11 +326,12 @@ export async function buildStructuredData(pathname, { origin, apiBase, fetchImpl
 
   const doctorMatch = path.match(/^\/consult\/doctors\/([^/]+)$/);
   if (doctorMatch) {
+    const doctorId = await contentIdForKey('doctor', doctorMatch[1], { apiBase, fetchImpl });
     const payload = await fetchJson(
-      `${apiBaseUrl(apiBase)}customers/doctors/?id=${encodeURIComponent(doctorMatch[1])}`,
+      `${apiBaseUrl(apiBase)}customers/doctors/?id=${encodeURIComponent(doctorId)}`,
       { fetchImpl },
     );
-    const doctor = readDoctor(payload, doctorMatch[1]);
+    const doctor = readDoctor(payload, doctorId);
     const schema = doctor ? doctorSchema(origin, path, doctor) : null;
     if (schema) {
       graph.push(schema);

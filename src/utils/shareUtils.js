@@ -1,6 +1,7 @@
 /**
  * Share utilities for Web Share API and fallbacks
  */
+import { contentHref } from '../site/contentLinks';
 
 /**
  * Check if Web Share API is available
@@ -93,7 +94,7 @@ export async function shareDoctor(doctor) {
   const doctorId = doctor.id || doctor.doctor_id;
   const doctorName = doctor.doctor_name || doctor.name || 'Doctor';
   const specialization = doctor.specialization || doctor.specialty || '';
-  const url = `${window.location.origin}/doctor/${doctorId}`;
+  const url = `${window.location.origin}${contentHref('doctor', doctorId)}`;
 
   return shareContent({
     title: `Dr. ${doctorName} - Ayurmuni`,
@@ -128,7 +129,7 @@ export async function shareYogaSession(session) {
   return shareContent({
     title: `${name} - Ayurmuni`,
     text: session.short_description || session.description || 'A guided yoga session on Ayurmuni.',
-    url: `${window.location.origin}/yoga/${sessionId}`,
+    url: `${window.location.origin}${contentHref('yoga', sessionId)}`,
   });
 }
 
@@ -140,7 +141,7 @@ export async function shareDoctorSlip(doctor, doctorId) {
   return shareContent({
     title: `Doctor slip — ${name}`,
     text: `Consultation summary with ${name} on Ayurmuni.`,
-    url: `${window.location.origin}/consult/doctors/${doctorId}/slip`,
+    url: `${window.location.origin}${contentHref('doctor', doctorId, '/slip')}`,
   });
 }
 export async function shareApp() {

@@ -1,3 +1,4 @@
+import { contentHref } from '../site/contentLinks';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -161,7 +162,7 @@ export default function ShareExperience() {
       return;
     }
     if (entityType === 'diet_plan' && dietPlanId) {
-      navigate(`/diet/${dietPlanId}`, { replace: true });
+      navigate(contentHref('diet', dietPlanId), { replace: true });
       return;
     }
     navigate(-1);

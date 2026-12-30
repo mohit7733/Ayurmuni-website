@@ -168,13 +168,14 @@ describe('verify payload', () => {
   const parsed = { purchaseId: 'pur-1', gatewayOrderId: 'cf_order_9', gateway: 'cashfree' };
 
   it('sends cashfree purchase id and order id', () => {
-    expect(buildDietVerifyPayload(parsed, { gateway_payment_id: 'cfpay_1' })).toEqual({
+    expect(buildDietVerifyPayload(parsed, { gateway_payment_id: '123456789' })).toEqual({
       purchase_id: 'pur-1',
       gateway_order_id: 'cf_order_9',
-      gateway_payment_id: 'cfpay_1',
-      cf_payment_id: 'cfpay_1',
+      gateway_payment_id: '123456789',
+      cf_payment_id: '123456789',
       cashfree_order_id: 'cf_order_9',
     });
+    expect(buildDietVerifyPayload(parsed, { gateway_payment_id: 'cfpay_1' })).not.toHaveProperty('gateway_payment_id');
   });
 
   it('sends the razorpay signature fields', () => {

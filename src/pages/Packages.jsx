@@ -1,3 +1,4 @@
+import { contentHref } from "../site/contentLinks";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Award, Check, HeartPulse, ShieldCheck, Sparkles, Stethoscope } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
@@ -155,7 +156,7 @@ export default function Packages() {
                             item={item}
                             kind="package"
                             tone={tones[index]}
-                            onClick={() => navigate(`/packages/${encodeURIComponent(item.id)}`)}
+                            onClick={() => navigate(contentHref("package", item.id))}
                           />
                         </RailItem>
                       ))}

@@ -75,10 +75,10 @@ describe('consultService plan + gateway plumbing', () => {
     await consult.verifyConsultationPayment({ payment_id: 'p', gateway_order_id: 'o', gateway_payment_id: 'g', gateway_signature: 's' });
     expect(JSON.parse(apiClient.mock.calls[1][1].body)).not.toHaveProperty('payment_gateway');
     await consult.verifyConsultationPayment({
-      payment_id: 'p', gateway_order_id: 'cf_1', gateway_payment_id: 'cfpay_1', payment_gateway: 'cashfree',
+      payment_id: 'p', gateway_order_id: 'cf_1', gateway_payment_id: '123456789', gateway_signature: '123456789', payment_gateway: 'cashfree',
     });
     expect(JSON.parse(apiClient.mock.calls[2][1].body)).toEqual({
-      payment_id: 'p', gateway_order_id: 'cf_1', gateway_payment_id: 'cfpay_1', cf_payment_id: 'cfpay_1', payment_gateway: 'cashfree',
+      payment_id: 'p', gateway_order_id: 'cf_1', gateway_payment_id: '123456789', gateway_signature: '123456789',
     });
   });
 });

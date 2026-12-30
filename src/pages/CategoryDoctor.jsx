@@ -1,5 +1,7 @@
+import { contentHref } from '../site/contentLinks';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import useContentParams, { useContentEntry } from '../hooks/useContentRoute';
 import { Flower2, Leaf, Pill, Salad, ShoppingBag, Stethoscope } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import ConcernPanel from '../components/ConcernPanel';
@@ -94,12 +96,14 @@ function ProductRail({ items, label }) {
 export default function CategoryDoctor() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { categoryId } = useParams();
+  const { categoryId } = useContentParams();
   const [params] = useSearchParams();
   const concernId = String(categoryId || params.get('category') || '').trim();
+  const concernEntry = useContentEntry();
   const categoryName =
-    params.get('name') || location.state?.categoryName || T.concernFallback;
-  const categoryDesc = params.get('desc') || location.state?.categoryDesc || '';
+    params.get('name') || location.state?.categoryName || concernEntry?.name || T.concernFallback;
+  const categoryDesc =
+    params.get('desc') || location.state?.categoryDesc || concernEntry?.description || '';
   const categorySubscription =
     params.get('subscription') || location.state?.categorySubscription || '';
 
@@ -427,7 +431,7 @@ export default function CategoryDoctor() {
   );
   const emptyText = (linked) => (debounced ? C.noMatches : linked);
   const emptyTitle = (linked) => (debounced ? C.noMatchesTitle : linked);
-  const openDoctor = (id) => navigate(id ? `/consult/doctors/${id}` : '/consult/doctors');
+  const openDoctor = (id) => navigate(id ? contentHref('doctor', id) : '/consult/doctors');
   const cta = (label, to, variant = 'primary') => (
     <Button variant={variant} size="sm" onClick={() => navigate(to)}>
       {label}
@@ -669,7 +673,7 @@ export default function CategoryDoctor() {
                       image={item.thumbnail_url || dietCoverImg}
                       title={item.title}
                       fallbackIcon={Salad}
-                      onClick={() => navigate(`/diet/${item.id}`, { state: { item } })}
+                      onClick={() => navigate(contentHref('diet', item.id), { state: { item } })}
                     />
                   </RailItem>
                 ))}
@@ -689,7 +693,7 @@ export default function CategoryDoctor() {
                   <RailItem key={item.id}>
                     <YogaCard
                       item={item}
-                      onOpen={() => navigate(`/yoga/${item.id}`, { state: { item } })}
+                      onOpen={() => navigate(contentHref('yoga', item.id), { state: { item } })}
                     />
                   </RailItem>
                 ))}

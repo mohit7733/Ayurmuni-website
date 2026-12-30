@@ -2,6 +2,7 @@ import { canonicalOrigin } from './canonical.js';
 import { apiBaseUrl } from './httpStatus.js';
 import { loadCatalogIndex } from './catalogIndex.js';
 import { getServiceCategoryId } from '../home/serviceCategories.js';
+import { buildContentSection, contentPath } from './contentSlug.js';
 
 export const SITEMAP_PATH = '/sitemap.xml';
 
@@ -161,9 +162,14 @@ const loadDoctorPaths = async (apiBase, options) => {
     (page) => `${apiBase}customers/doctors/?page=${page}&page_size=40`,
     options,
   );
-  return items
-    .filter((item) => item && doctorIdOf(item) && isApprovedDoctor(item) && !isInactiveRecord(item))
-    .map((item) => `/consult/doctors/${encodeURIComponent(doctorIdOf(item))}`);
+  const doctors = items.filter(
+    (item) => item && doctorIdOf(item) && isApprovedDoctor(item) && !isInactiveRecord(item),
+  );
+  const { byId } = buildContentSection('doctor', doctors);
+  return doctors.map((item) => {
+    const id = doctorIdOf(item);
+    return contentPath('doctor', byId[id]?.slug || id);
+  });
 };
 
 const dietPlanCount = (body) => {

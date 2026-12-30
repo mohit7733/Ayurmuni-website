@@ -113,6 +113,10 @@ export const getCustomerPaymentHistory = async (params = {}) => {
   );
 };
 
+/** GET payments/customer/payment-gateways/ — gateways currently active for customers. */
+export const getCustomerPaymentGateways = () =>
+  apiClient('payments/customer/payment-gateways/', { method: 'GET' });
+
 export const getOrderById = async (orderId) =>
   apiClient(`order/${encodeURIComponent(String(orderId))}/`, { method: 'GET' });
 

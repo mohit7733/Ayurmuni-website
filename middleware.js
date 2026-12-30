@@ -11,6 +11,7 @@ import {
   isCatalogSlugsPath,
   loadCatalogIndex,
 } from './src/site/catalogIndex.js';
+import { isContentSlugsPath, loadContentIndex } from './src/site/contentIndex.js';
 
 export const config = {
   matcher: ['/sitemap.xml', '/catalog-slugs', '/((?!assets/|images/|fonts/|videos/|.*\\..*).*)'],
@@ -82,6 +83,18 @@ export default async function middleware(request) {
       apiBase: process.env.VITE_API_BASE || process.env.API_BASE,
     });
     return new Response(method === 'HEAD' ? null : JSON.stringify(catalogIndexPayload(index)), {
+      status: 200,
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-cache',
+      },
+    });
+  }
+  if (isContentSlugsPath(url.pathname)) {
+    const index = await loadContentIndex({
+      apiBase: process.env.VITE_API_BASE || process.env.API_BASE,
+    });
+    return new Response(method === 'HEAD' ? null : JSON.stringify(index), {
       status: 200,
       headers: {
         'content-type': 'application/json; charset=utf-8',

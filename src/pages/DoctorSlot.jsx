@@ -1,5 +1,7 @@
+import { contentHref } from '../site/contentLinks';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import useContentParams from '../hooks/useContentRoute';
 import {
   ArrowLeft,
   CalendarDays,
@@ -75,7 +77,7 @@ const formatLongDate = (value, size = 'long') => {
 };
 
 export default function DoctorSlot() {
-  const { doctorId } = useParams();
+  const { doctorId } = useContentParams();
   const navigate = useNavigate();
   const location = useLocation();
   const [monthOffset, setMonthOffset] = useState(0);
@@ -205,7 +207,7 @@ export default function DoctorSlot() {
     0,
   );
 
-  const goBack = () => navigate(doctorId ? `/consult/doctors/${doctorId}` : '/consult/doctors');
+  const goBack = () => navigate(doctorId ? contentHref('doctor', doctorId) : '/consult/doctors');
 
   const goNextDay = () => {
     const index = dates.findIndex((item) => item.fullDate === selectedDate);
@@ -303,7 +305,7 @@ export default function DoctorSlot() {
     sessionStorage.setItem(CONSULT_PAY_KEY, JSON.stringify(payload));
     if (
       !(await requireAuth('Please login to book a consultation', {
-        returnTo: `/consult/doctors/${doctorId}/pay`,
+        returnTo: contentHref('doctor', doctorId, '/pay'),
         pendingAction: {
           type: PENDING_ACTION.BOOK_SLOT,
           doctorId: String(doctorId),
@@ -314,7 +316,7 @@ export default function DoctorSlot() {
     ) {
       return;
     }
-    navigate(`/consult/doctors/${doctorId}/pay`, { state: payload });
+    navigate(contentHref('doctor', doctorId, '/pay'), { state: payload });
   };
 
   return (

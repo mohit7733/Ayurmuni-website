@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ViewAllPin } from '../components/ui/ViewAllCard';
 import {
   ArrowLeft,
   Banknote,
@@ -1250,57 +1251,52 @@ export default function ProductDetails({ medicine = false } = {}) {
             }
           />
           {reviews.length > 0 ? (
-            <AutoScrollRail
-              label="Product reviews"
-              className="pd-auto-rail"
-              trackClassName={reviews.length <= 3 ? 'pd-review-list pd-review-list--few' : 'pd-review-list'}
-              itemClassName="pd-review-item"
+            <ViewAllPin
+              text={T.viewAllReviews}
+              label="reviews"
+              onClick={() =>
+                navigate('/reviews', {
+                  state: {
+                    entityType: 'product',
+                    cartVariantId,
+                    reviews,
+                  },
+                })
+              }
             >
-              {reviews.slice(0, 5).map((item, index) => {
-                const media = (item.image_urls || []).map((url) => ({
-                  url,
-                  type: isReviewVideoUrl(url) ? 'video' : 'image',
-                }));
-                return (
-                  <ReviewCard
-                    key={item.id || index}
-                    name={item.patient_name || 'Patient'}
-                    rating={item.rating}
-                    date={formatReviewDate(item.created_at || item.updated_at || item.date)}
-                    text={item.comment || item.review || item.message || ''}
-                    media={media}
-                    maxMedia={4}
-                    onMediaClick={(mediaIndex) =>
-                      navigate('/reviews/gallery', {
-                        state: { images: item.image_urls, selectedIndex: mediaIndex },
-                      })
-                    }
-                  />
-                );
-              })}
-            </AutoScrollRail>
+              <AutoScrollRail
+                label="Product reviews"
+                className="pd-auto-rail"
+                trackClassName={reviews.length <= 3 ? 'pd-review-list pd-review-list--few' : 'pd-review-list'}
+                itemClassName="pd-review-item"
+              >
+                {reviews.slice(0, 5).map((item, index) => {
+                  const media = (item.image_urls || []).map((url) => ({
+                    url,
+                    type: isReviewVideoUrl(url) ? 'video' : 'image',
+                  }));
+                  return (
+                    <ReviewCard
+                      key={item.id || index}
+                      name={item.patient_name || 'Patient'}
+                      rating={item.rating}
+                      date={formatReviewDate(item.created_at || item.updated_at || item.date)}
+                      text={item.comment || item.review || item.message || ''}
+                      media={media}
+                      maxMedia={4}
+                      onMediaClick={(mediaIndex) =>
+                        navigate('/reviews/gallery', {
+                          state: { images: item.image_urls, selectedIndex: mediaIndex },
+                        })
+                      }
+                    />
+                  );
+                })}
+              </AutoScrollRail>
+            </ViewAllPin>
           ) : (
             <EmptyState compact title={T.noReviews} description={T.noReviewsText} />
           )}
-          {reviews.length > 0 ? (
-            <div className="am-view-all-row">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() =>
-                  navigate('/reviews', {
-                    state: {
-                      entityType: 'product',
-                      cartVariantId,
-                      reviews,
-                    },
-                  })
-                }
-              >
-                {T.viewAllReviews}
-              </Button>
-            </div>
-          ) : null}
         </section>
 
         <ProductDiscoveryRails productId={discoveryProductId} excludeVariantId={cartVariantId} detailBase={basePath} />

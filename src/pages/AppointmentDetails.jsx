@@ -1,3 +1,4 @@
+import { contentHref } from '../site/contentLinks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import {
@@ -703,7 +704,7 @@ export default function AppointmentDetails() {
                           icon={Stethoscope}
                           title="View doctor profile"
                           text="Experience, reviews and next available slots"
-                          onClick={() => navigate(`/consult/doctors/${doctorId}`)}
+                          onClick={() => navigate(contentHref('doctor', doctorId))}
                         />
                       ) : null}
                     </div>

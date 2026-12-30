@@ -1,3 +1,5 @@
+import { contentHref } from '../site/contentLinks';
+import { useContentSlugsReady } from '../hooks/useContentRoute';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, Star } from 'lucide-react';
 import {
@@ -26,7 +28,8 @@ const hasApprovalFlag = (d) => {
 
 export default function OurDoctorCard({ item, index }) {
   const id = getDoctorId(item);
-  const profileHref = id ? `/consult/doctors/${id}` : '';
+  useContentSlugsReady();
+  const profileHref = id ? contentHref('doctor', id) : '';
   const name = doctorDisplayName(item);
   const image = doctorImage(item);
   const qualification = doctorQualification(item);

@@ -1,3 +1,4 @@
+import { contentHref } from '../site/contentLinks';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
@@ -75,12 +76,22 @@ export default function PaymentReturn() {
       }
 
       const flightKey = `${pending?.kind || ''}:${pending?.paymentId || pending?.purchaseId || orderId}`;
-      if (paymentReturnInFlight?.key === flightKey) {
-        try {
-          await paymentReturnInFlight.promise;
-        } catch {
-          /* shared worker reports via its own UI path */
+      const applyOutcome = (outcome) => {
+        if (cancelled) return;
+        if (outcome?.navigateTo) {
+          navigate(outcome.navigateTo, { replace: true });
+          return;
         }
+        if (outcome?.phase) {
+          setPhase(outcome.phase);
+          setMessage(outcome.message || '');
+          setRecovery(outcome.recovery || null);
+        }
+      };
+
+      if (paymentReturnInFlight?.key === flightKey) {
+        // The effect that started this verify was cleaned up, so this one shows its result.
+        applyOutcome(await paymentReturnInFlight.promise);
         return;
       }
 
@@ -94,7 +105,7 @@ export default function PaymentReturn() {
 
       const work = (async () => {
         if (pending.kind === 'diet') {
-          const planHref = pending.dietPlanId ? `/diet/${pending.dietPlanId}` : '/diet';
+          const planHref = pending.dietPlanId ? contentHref('diet', pending.dietPlanId) : '/diet';
           const result = await verifyPendingDietPlan(pending, Object.fromEntries(params.entries()));
           if (!result.ok) {
             return {
@@ -132,7 +143,7 @@ export default function PaymentReturn() {
 
         const checkout = {
           paymentId: pending.paymentId,
-          orderId: orderId || pending.orderId || pending.gateway?.gateway_order_id,
+          orderId: pending.orderId || orderId || pending.gateway?.gateway_order_id,
           gatewayPaymentId: pending.gatewayPaymentId || pending.gateway?.gateway_payment_id,
           signature: pending.signature || pending.gateway?.gateway_signature,
           sessionId: pending.sessionId,
@@ -149,10 +160,7 @@ export default function PaymentReturn() {
 
         const verifyFn =
           pending.kind === 'consultation' ? verifyConsultationPayment : verifyOrderPayment;
-        const verify = await verifyCashfreeUntilSettled(verifyFn, payload, {
-          attempts: 10,
-          waitMs: 1500,
-        });
+        const verify = await verifyCashfreeUntilSettled(verifyFn, payload);
 
         const confirmed =
           pending.kind === 'consultation'
@@ -223,7 +231,7 @@ export default function PaymentReturn() {
           recovery:
             pending.kind === 'diet'
               ? {
-                  href: pending.dietPlanId ? `/diet/${pending.dietPlanId}` : '/diet',
+                  href: pending.dietPlanId ? contentHref('diet', pending.dietPlanId) : '/diet',
                   label: 'Back to diet plan',
                 }
               : null,
@@ -233,17 +241,7 @@ export default function PaymentReturn() {
         });
 
       paymentReturnInFlight = { key: flightKey, promise: work };
-      const outcome = await work;
-      if (cancelled) return;
-      if (outcome?.navigateTo) {
-        navigate(outcome.navigateTo, { replace: true });
-        return;
-      }
-      if (outcome?.phase) {
-        setPhase(outcome.phase);
-        setMessage(outcome.message || '');
-        setRecovery(outcome.recovery || null);
-      }
+      applyOutcome(await work);
     })();
 
     return () => {

@@ -1,3 +1,5 @@
+import { contentHref, concernHref } from '../site/contentLinks';
+import { useContentSlugsReady } from '../hooks/useContentRoute';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -48,7 +50,7 @@ import ComingSoonLayer from '../components/ComingSoonSection';
 import DummyOfferCard from '../components/DummyOfferCard';
 import ProductCard from '../components/ProductCard';
 import OurDoctorCard from '../components/OurDoctorCard';
-import { DoctorRailHeader, ViewAllRow } from '../components/HomeSections';
+import { BrandRail, DoctorRailHeader } from '../components/HomeSections';
 import {
   featureForServiceKey,
   isFeatureComingSoon,
@@ -561,6 +563,7 @@ function LazyBlock({ done, minHeight, skeleton = null, children }) {
 
 export default function Home() {
   const navigate = useNavigate();
+  useContentSlugsReady();
   const dietAvailability = useDietPlansAvailable();
   const showDiet = dietAvailability.ready && dietAvailability.available;
   const {
@@ -824,8 +827,8 @@ export default function Home() {
     { key: 'featured', title: sectionLabels.featured, description: T.featuredText, items: featuredProducts, to: '/products', feature: 'products' },
   ].filter((panel) => panel.items?.length > 0);
 
-  const renderProductRail = (items, label, auto = false) => (
-    <Rail label={label} auto={auto}>
+  const renderProductRail = (items, label, auto = false, onViewAll) => (
+    <Rail label={label} auto={auto} onViewAll={onViewAll}>
       {items.map((item) => (
         <RailItem key={`${item.variant_id || item.id}`} size="product">
           <ProductCard item={item} />
@@ -988,21 +991,22 @@ export default function Home() {
                   title={T.concernsTitle}
                   description={T.concernsText}
                 />
-                <ConcernCarousel label={T.concernsTitle} marquee>
+                <ConcernCarousel
+                  label={T.concernsTitle}
+                  marquee
+                  onViewAll={healthConcerns.length > 1 ? () => navigate('/consult') : undefined}
+                >
                   {healthConcerns.map((item) => (
                     <Tile
                       cutout
                       key={item.id}
                       image={item.image_url}
                       label={item.name}
-                      to={`/consult/concern/${encodeURIComponent(item.id)}?name=${encodeURIComponent(item.name)}${item.description ? `&desc=${encodeURIComponent(item.description)}` : ''}`}
+                      to={concernHref(item)}
                       state={{ categoryName: item.name, categoryDesc: item.description }}
                     />
                   ))}
                 </ConcernCarousel>
-                {healthConcerns.length > 1 ? (
-                  <ViewAllRow label={T.concernsTitle} onClick={() => navigate('/consult')} />
-                ) : null}
               </Reveal>
             ) : null}
           </LazyBlock>
@@ -1017,7 +1021,7 @@ export default function Home() {
                   title={sectionTitles.doctors}
                   description="Certified Ayurvedic experts, ready to consult."
                 />
-                <Rail label={sectionTitles.doctors} auto interval={3200} controls>
+                <Rail label={sectionTitles.doctors} auto interval={3200} controls onViewAll={() => navigate('/consult/doctors')}>
                   {ourDoctors.map((item, index) => {
                     const id = getDoctorId(item);
                     return (
@@ -1025,13 +1029,12 @@ export default function Home() {
                         <OurDoctorCard
                           item={item}
                           index={index}
-                          onOpen={() => navigate(`/consult/doctors/${id}`)}
+                          onOpen={() => navigate(contentHref('doctor', id))}
                         />
                       </RailItem>
                     );
                   })}
                 </Rail>
-                <ViewAllRow label={sectionTitles.doctors} onClick={() => navigate('/consult/doctors')} />
               </Reveal>
             ) : null}
           </LazyBlock>
@@ -1045,24 +1048,7 @@ export default function Home() {
                     title={T.brandsTitle}
                     description={T.brandsText}
                   />
-                  <ConcernCarousel label={T.brandsTitle}>
-                    {brands.map((item) => (
-                      <Tile
-                        key={item.id}
-                        className="hm-brand-tile"
-                        image={item.image_url || resolveImageUrl(item)}
-                        icon={Pill}
-                        label={item.name}
-                        to={`/products/category?mode=both&brand=${item.id}&name=${encodeURIComponent(
-                          item.name,
-                        )}`}
-                      />
-                    ))}
-                  </ConcernCarousel>
-                  <ViewAllRow
-                    label={T.brandsTitle}
-                    onClick={() => navigate('/products/category?mode=both&name=Brands')}
-                  />
+                  <BrandRail brands={brands} />
                 </Reveal>
               </ComingSoonLayer>
             ) : null}
@@ -1079,7 +1065,6 @@ export default function Home() {
                       description={T.visitedText}
                     />
                     <SectionHold label={T.visitedTitle} minHeight={120} variant="list" count={3} />
-                    <ViewAllRow label={T.visitedTitle} onClick={() => navigate('/consult')} />
                   </section>
                 ) : null}
 
@@ -1095,8 +1080,8 @@ export default function Home() {
                       items={recentDoctors}
                       label={T.visitedTitle}
                       fallbackSpeciality={T.ayurvedicDoctor}
+                      onViewAll={() => navigate('/consult')}
                     />
-                    <ViewAllRow label={T.visitedTitle} onClick={() => navigate('/consult')} />
                   </Reveal>
                 ) : null}
 
@@ -1107,7 +1092,6 @@ export default function Home() {
                       description={T.doctorsText}
                     />
                     <SectionHold label={sectionTitles.doctors} minHeight={120} variant="list" count={3} />
-                    <ViewAllRow label={sectionTitles.doctors} onClick={() => navigate('/consult/doctors')} />
                   </section>
                 ) : null}
 
@@ -1118,8 +1102,11 @@ export default function Home() {
                       title={sectionTitles.doctors}
                       description={T.doctorsText}
                     />
-                    <DoctorTable items={suggestedDoctors} label={sectionTitles.doctors} />
-                    <ViewAllRow label={sectionTitles.doctors} onClick={() => navigate('/consult/doctors')} />
+                    <DoctorTable
+                      items={suggestedDoctors}
+                      label={sectionTitles.doctors}
+                      onViewAll={() => navigate('/consult/doctors')}
+                    />
                   </Reveal>
                 ) : null}
               </div>
@@ -1139,20 +1126,19 @@ export default function Home() {
                     <span className="hm-plan-band__dot" aria-hidden />
                     Save more with guided Ayurvedic care plans
                   </p>
-                  <Rail label={T.packagesTitle} className="hm-package-rail" auto interval={3200}>
+                  <Rail label={T.packagesTitle} className="hm-package-rail" auto interval={3200} onViewAll={() => navigate('/packages')}>
                     {homePackageCards(consultPackages).map(({ item, tone }) => (
                       <RailItem key={item.id}>
                         <DummyOfferCard
                           item={item}
                           kind="package"
                           tone={tone}
-                          onClick={() => navigate(`/packages/${encodeURIComponent(item.id)}`)}
+                          onClick={() => navigate(contentHref('package', item.id))}
                         />
                       </RailItem>
                     ))}
                   </Rail>
                 </div>
-                <ViewAllRow label={T.packagesTitle} onClick={() => navigate('/packages')} />
               </Reveal>
             </ComingSoonLayer>
           ) : null}
@@ -1172,8 +1158,7 @@ export default function Home() {
                       title={panel.title}
                       description={panel.description}
                     />
-                    {renderProductRail(panel.items, panel.title, true)}
-                    <ViewAllRow label={panel.title} onClick={() => navigate(panel.to)} />
+                    {renderProductRail(panel.items, panel.title, true, () => navigate(panel.to))}
                   </Reveal>
                 ))}
               </div>
@@ -1204,17 +1189,16 @@ export default function Home() {
                           <p className="hm-well__text">{T.dietText}</p>
                         </div>
                       </div>
-                      <Rail label={sectionTitles.diet} auto controls className="hm-diet-rail">
+                      <Rail label={sectionTitles.diet} auto controls className="hm-diet-rail" onViewAll={() => navigate('/diet?view=all')}>
                         {dietProducts.filter((d, i, all) => all.findIndex((x) => x.id === d.id) === i).map((item) => (
                           <RailItem key={item.id}>
                             <DietPlanCard
                               item={item}
-                              onClick={() => navigate(`/diet/${item.id}`, { state: { item } })}
+                              onClick={() => navigate(contentHref('diet', item.id), { state: { item } })}
                             />
                           </RailItem>
                         ))}
                       </Rail>
-                      <ViewAllRow label={sectionTitles.diet} onClick={() => navigate('/diet?view=all')} />
                     </Reveal>
                   </ComingSoonLayer>
                 ) : null}
@@ -1229,19 +1213,24 @@ export default function Home() {
                           <p className="hm-well__text">{T.yogaText}</p>
                         </div>
                       </div>
-                      <Rail label={sectionTitles.yoga} auto interval={3000} motionOverride controls className="hm-yoga-rail">
+                      <Rail
+                        label={sectionTitles.yoga}
+                        auto
+                        interval={3000}
+                        motionOverride
+                        controls
+                        className="hm-yoga-rail"
+                        onViewAll={yogaSessions.length > 1 ? () => navigate('/yoga') : undefined}
+                      >
                         {yogaSessions.map((item) => (
                           <RailItem key={item.id}>
                             <YogaSessionCard
                               item={item}
-                              onClick={() => navigate(`/yoga/${item.id}`, { state: { item } })}
+                              onClick={() => navigate(contentHref('yoga', item.id), { state: { item } })}
                             />
                           </RailItem>
                         ))}
                       </Rail>
-                      {yogaSessions.length > 1 ? (
-                        <ViewAllRow label={sectionTitles.yoga} onClick={() => navigate('/yoga')} />
-                      ) : null}
                     </Reveal>
                   </ComingSoonLayer>
                 ) : null}
@@ -1264,14 +1253,13 @@ export default function Home() {
               subtitle={T.labBannerSub}
               onClick={() => navigate('/labs')}
             />
-            <Rail label={T.labTitle}>
+            <Rail label={T.labTitle} onViewAll={() => navigate('/labs')}>
               {DUMMY_LAB_TESTS.map((item) => (
                 <RailItem key={item.id} size="product">
                   <DummyOfferCard item={item} kind="lab" onClick={() => navigate('/labs')} />
                 </RailItem>
               ))}
             </Rail>
-            <ViewAllRow label={T.labTitle} onClick={() => navigate('/labs')} />
           </Reveal>
 
           <Reveal as="section" className="hm-section hm-panel" aria-labelledby="hm-panchakarma-title">
@@ -1281,14 +1269,13 @@ export default function Home() {
               title={T.panchakarmaTitle}
               description={T.panchakarmaText}
             />
-            <Rail label={T.panchakarmaTitle}>
+            <Rail label={T.panchakarmaTitle} onViewAll={() => navigate('/panchakarma')}>
               {DUMMY_PANCHAKARMA.map((item) => (
                 <RailItem key={item.id} size="product">
                   <DummyOfferCard item={item} kind="therapy" onClick={() => navigate('/panchakarma')} />
                 </RailItem>
               ))}
             </Rail>
-            <ViewAllRow label={T.panchakarmaTitle} onClick={() => navigate('/panchakarma')} />
           </Reveal> */}
 
           {!loading && allSectionsDone && !hasAnyContent ? (

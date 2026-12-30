@@ -1,5 +1,6 @@
-import { ArrowRight } from 'lucide-react';
-import { Button, Rail, RailItem, Reveal, SectionHeader } from './ui';
+import { ArrowRight, Pill } from 'lucide-react';
+import { Button, ConcernCarousel, Rail, RailItem, Reveal, SectionHeader, Tile } from './ui';
+import { resolveImageUrl } from '../home/catalog';
 import OurDoctorCard from './OurDoctorCard';
 import ProductCard from './ProductCard';
 import { HOME_COPY as T } from '../content/home';
@@ -33,7 +34,40 @@ export function ViewAllRow({ onClick, label }) {
   );
 }
 
-/** Homepage rail header (eyebrow + title, description). View all is rendered under the section. */
+/** Brand tiles with a matching View all tile pinned at the end of the row. */
+export function BrandRail({ brands, label = T.brandsTitle }) {
+  return (
+    <div className="hm-brands-row">
+      <ConcernCarousel label={label}>
+        {brands.map((item) => (
+          <Tile
+            key={item.id}
+            className="hm-brand-tile"
+            image={item.image_url || resolveImageUrl(item)}
+            icon={Pill}
+            label={item.name}
+            to={`/products/category?mode=both&brand=${item.id}&name=${encodeURIComponent(item.name)}`}
+          />
+        ))}
+      </ConcernCarousel>
+      <ul className="am-concerns__track hm-brands-end">
+        <Tile
+          className="hm-brand-tile hm-brand-tile--all"
+          icon={ArrowRight}
+          label={
+            <>
+              {T.viewAll}
+              <span className="am-sr-only"> {label}</span>
+            </>
+          }
+          to="/products/category?mode=both&name=Brands"
+        />
+      </ul>
+    </div>
+  );
+}
+
+/** Homepage rail header (eyebrow + title, description). View all is the last card of the section. */
 export function DoctorRailHeader({ id, eyebrow, title, description, reserveEyebrow = false }) {
   return (
     <div className="hm-doctor-head">
@@ -57,9 +91,9 @@ export function DoctorRailHeader({ id, eyebrow, title, description, reserveEyebr
 }
 
 /** Homepage product rail: auto-scrolling rail of product-size ProductCards. */
-export function HomeProductRail({ items, label, auto = true }) {
+export function HomeProductRail({ items, label, auto = true, onViewAll }) {
   return (
-    <Rail label={label} auto={auto}>
+    <Rail label={label} auto={auto} onViewAll={onViewAll}>
       {items.map((item) => (
         <RailItem key={`${item.variant_id || item.id}`} size="product">
           <ProductCard item={item} />
@@ -85,8 +119,7 @@ export function HomeProductPanels({ panels, idPrefix = 'hm-panel' }) {
             title={panel.title}
             description={panel.description}
           />
-          <HomeProductRail items={panel.items} label={panel.title} />
-          <ViewAllRow onClick={panel.onViewAll} label={panel.title} />
+          <HomeProductRail items={panel.items} label={panel.title} onViewAll={panel.onViewAll} />
         </Reveal>
       ))}
     </div>
@@ -104,7 +137,7 @@ export function HomeOurDoctors({ id = 'hm-odocs-title', items, title, descriptio
         title={title}
         description={description}
       />
-      <Rail label={title}>
+      <Rail label={title} onViewAll={onViewAll}>
         {items.map((item, index) => {
           const docId = getDoctorId(item);
           return (
@@ -114,7 +147,6 @@ export function HomeOurDoctors({ id = 'hm-odocs-title', items, title, descriptio
           );
         })}
       </Rail>
-      <ViewAllRow onClick={onViewAll} label={title} />
     </Reveal>
   );
 }

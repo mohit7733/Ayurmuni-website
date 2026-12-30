@@ -149,6 +149,7 @@ import RedirectIfSignedIn from "./components/RedirectIfSignedIn";
 import RequireAuth from "./components/RequireAuth";
 import ComingSoonGate from "./components/ComingSoonGate";
 import DeepLinkAlias from "./components/DeepLinkAlias";
+import ContentSlugRoute from "./components/ContentSlugRoute";
 import "./design/tokens.css";
 import "./index.css";
 import "./styles.css";
@@ -448,20 +449,20 @@ export default function App() {
                     <Route path="/consult" element={<Consult />} />
                     <Route
                       path="/consult/concern/:categoryId"
-                      element={<CategoryDoctor />}
+                      element={<ContentSlugRoute kind="concern" fallback={<RouteFallback />}><CategoryDoctor /></ContentSlugRoute>}
                     />
                     <Route path="/consult/doctors" element={<Doctors />} />
                     <Route path="/consult/general-consultation" element={<GeneralConsultation />} />
                     <Route path="/consult/general" element={<GeneralConsultation />} />
                     <Route
                       path="/consult/doctors/:doctorId"
-                      element={<DoctorProfile />}
+                      element={<ContentSlugRoute kind="doctor" fallback={<RouteFallback />}><DoctorProfile /></ContentSlugRoute>}
                     />
                     {/* Public browse + detail pages: guests can view; account actions
                         (add to cart, buy, book/confirm, play video, wishlist) ask for login. */}
                     <Route
                       path="/consult/doctors/:doctorId/slots"
-                      element={<DoctorSlot />}
+                      element={<ContentSlugRoute kind="doctor" fallback={<RouteFallback />}><DoctorSlot /></ContentSlugRoute>}
                     />
                     <Route path="/products" element={<Products />} />
                     <Route path="/products/top" element={<TopCategories />} />
@@ -483,20 +484,20 @@ export default function App() {
                       element={<MedicineDetails />}
                     />
                     <Route path="/yoga" element={<Yoga />} />
-                    <Route path="/yoga/:sessionId" element={<YogaSession />} />
+                    <Route path="/yoga/:sessionId" element={<ContentSlugRoute kind="yoga" fallback={<RouteFallback />}><YogaSession /></ContentSlugRoute>} />
                     <Route path="/reviews" element={<ReviewPage />} />
                     <Route path="/reviews/gallery" element={<ReviewGallery />} />
                     <Route path="/search" element={<ProductSearch />} />
                     <Route path="/packages" element={<Packages />} />
-                    <Route path="/packages/:packageId" element={<PackageDetails />} />
+                    <Route path="/packages/:packageId" element={<ContentSlugRoute kind="package" fallback={<RouteFallback />}><PackageDetails /></ContentSlugRoute>} />
                     <Route path="/panchakarma" element={<Panchakarma />} />
                     <Route path="/diet" element={<Diet />} />
                     <Route path="/diet/weekly" element={<Navigate to="/diet" replace />} />
                     <Route path="/diet/:planId/weekly" element={<RedirectWeeklyPlan />} />
-                    <Route path="/diet/:planId" element={<DietPlan />} />
+                    <Route path="/diet/:planId" element={<ContentSlugRoute kind="diet" fallback={<RouteFallback />}><DietPlan /></ContentSlugRoute>} />
                     <Route
                       path="/diet/:planId/meals/:mealId"
-                      element={<MealDetails />}
+                      element={<ContentSlugRoute kind="diet" fallback={<RouteFallback />}><MealDetails /></ContentSlugRoute>}
                     />
                     <Route path="/mentor" element={<MentorProfile />} />
                     <Route
@@ -516,15 +517,15 @@ export default function App() {
                       <Route path="/consult/history" element={<ConsultHistory />} />
                       <Route
                         path="/consult/doctors/:doctorId/pay"
-                        element={<ConsultPay />}
+                        element={<ContentSlugRoute kind="doctor" fallback={<RouteFallback />}><ConsultPay /></ContentSlugRoute>}
                       />
                       <Route
                         path="/consult/doctors/:doctorId/slip"
-                        element={<DoctorSlip />}
+                        element={<ContentSlugRoute kind="doctor" fallback={<RouteFallback />}><DoctorSlip /></ContentSlugRoute>}
                       />
                       <Route
                         path="/consult/doctors/:doctorId/history"
-                        element={<DoctorConsultationHistory />}
+                        element={<ContentSlugRoute kind="doctor" fallback={<RouteFallback />}><DoctorConsultationHistory /></ContentSlugRoute>}
                       />
                       <Route
                         path="/consult/booking-confirm"

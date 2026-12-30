@@ -1,3 +1,5 @@
+import { contentHref } from '../site/contentLinks';
+import { useContentSlugsReady } from '../hooks/useContentRoute';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Calendar, Star } from 'lucide-react';
@@ -64,7 +66,8 @@ function MarqueeName({ children }) {
  */
 function VisitedDoctorCard({ item, fallbackSpeciality }) {
   const id = getDoctorId(item);
-  const profileHref = id ? `/consult/doctors/${id}` : '';
+  useContentSlugsReady();
+  const profileHref = id ? contentHref('doctor', id) : '';
   const name = formatDoctorDisplayName(doctorDisplayName(item));
   const image = doctorImage(item);
   const rawRating = Number(item?.average_rating);
@@ -155,11 +158,11 @@ function VisitedDoctorCard({ item, fallbackSpeciality }) {
   );
 }
 
-export default function VisitedDoctorList({ items, label, fallbackSpeciality = 'Ayurvedic doctor' }) {
+export default function VisitedDoctorList({ items, label, fallbackSpeciality = 'Ayurvedic doctor', onViewAll }) {
   if (!items?.length) return null;
   return (
     <div className="vd-wrap">
-      <Rail label={label} className="vd-list" auto interval={3200} controls>
+      <Rail label={label} className="vd-list" auto interval={3200} controls onViewAll={onViewAll}>
         {items.map((item) => (
           <RailItem key={getDoctorId(item) || item.doctor_id || item.id} className="vd-list__item">
             <VisitedDoctorCard item={item} fallbackSpeciality={fallbackSpeciality} />

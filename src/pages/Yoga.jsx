@@ -1,3 +1,4 @@
+import { contentHref } from '../site/contentLinks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Flower2 } from 'lucide-react';
@@ -111,7 +112,7 @@ export default function Yoga() {
     setLevel('');
     setDuration('');
   };
-  const openSession = (item) => navigate(`/yoga/${item.id}`, { state: { item } });
+  const openSession = (item) => navigate(contentHref('yoga', item.id), { state: { item } });
 
   const title = categoryName ? Y.listTitleFor(categoryName) : Y.listTitle;
 

@@ -32,6 +32,8 @@ export async function openRazorpayCheckout({
       settled = true;
       resolve(outcome);
     };
+    // Razorpay keeps its modal open after a failed attempt so the customer can retry.
+    let failure = '';
     const rzp = new Razorpay({
       key,
       order_id: orderId,
@@ -46,14 +48,13 @@ export async function openRazorpayCheckout({
       },
       theme: { color: themeColor },
       handler: (response) => finish({ status: 'success', response }),
-      modal: { ondismiss: () => finish({ status: 'cancelled' }) },
+      modal: {
+        ondismiss: () => finish(failure ? { status: 'failed', message: failure } : { status: 'cancelled' }),
+      },
     });
-    rzp.on('payment.failed', (event) =>
-      finish({
-        status: 'failed',
-        message: event?.error?.description || 'Unable to complete payment. Please try again.',
-      }),
-    );
+    rzp.on('payment.failed', (event) => {
+      failure = event?.error?.description || 'Unable to complete payment. Please try again.';
+    });
     rzp.open();
   });
 }

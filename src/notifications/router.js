@@ -1,3 +1,4 @@
+import { contentHref } from '../site/contentLinks';
 import { buildVideoCallNavParams } from '../consult/appointmentUtils';
 
 const normalizeKey = (value) =>
@@ -124,7 +125,7 @@ export const handleNotificationNavigation = (navigate, data) => {
     navigate(appointmentId ? `/profile/appointments/${appointmentId}` : '/profile/appointments');
   const goDiet = () => {
     const planId = data?.plan_id ?? data?.planId ?? data?.diet_plan_id;
-    navigate(planId ? `/diet/${planId}` : '/diet');
+    navigate(planId ? contentHref('diet', planId) : '/diet');
   };
   const chatId = pickId(
     data?.consultation_id,
@@ -192,7 +193,7 @@ export const handleNotificationNavigation = (navigate, data) => {
     navigate('/profile/appointments');
   };
   const goDoctor = () =>
-    navigate(doctorId ? `/consult/doctors/${doctorId}` : '/consult');
+    navigate(doctorId ? contentHref('doctor', doctorId) : '/consult');
   const goVideoCall = () => {
     const params = buildVideoCallNavParams(
       {

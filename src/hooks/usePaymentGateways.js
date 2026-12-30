@@ -1,34 +1,39 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { isAuthenticated } from '../services/guestAuth';
-import { user_profile } from '../services/profileService';
-import { resolveDefaultGateway, resolveEnabledGateways } from '../payment/gateways';
+import { getCustomerPaymentGateways } from '../services/orderService';
+import { activeCustomerGateways, FALLBACK_GATEWAYS, resolveDefaultGateway } from '../payment/gateways';
 
 /**
- * Gateways enabled for the signed-in customer (profile `payment_gateways`) plus the selected one.
- * Defaults to Cashfree, exactly like the app, so existing checkout behaviour is unchanged
- * unless the backend disables it or the customer picks another gateway.
+ * Live gateway list from `payments/customer/payment-gateways/`, same as the app.
+ * Falls back to every web-runnable gateway when the list is empty or fails to load.
  */
 export default function usePaymentGateways() {
-  const [profile, setProfile] = useState(null);
+  const [enabled, setEnabled] = useState(['cashfree']);
+  const [loaded, setLoaded] = useState(false);
   const [picked, setPicked] = useState(null);
 
-  useEffect(() => {
-    let alive = true;
+  const refresh = useCallback(async () => {
     // isAuthenticated() is async: it must be awaited, a bare call is always truthy.
-    Promise.resolve(isAuthenticated())
-      .then((signedIn) => (signedIn ? user_profile() : null))
-      .then((res) => {
-        if (alive && res && res.success !== false) setProfile(res.data ?? null);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
+    if (!(await isAuthenticated())) return ['cashfree'];
+    let rows = [];
+    try {
+      const res = await getCustomerPaymentGateways();
+      if (Array.isArray(res?.data)) rows = res.data;
+      else if (Array.isArray(res?.data?.results)) rows = res.data.results;
+    } catch {
+      rows = [];
+    }
+    const next = activeCustomerGateways(rows) || FALLBACK_GATEWAYS;
+    setEnabled(next);
+    setLoaded(true);
+    return next;
   }, []);
 
-  const enabled = useMemo(() => resolveEnabledGateways(profile), [profile]);
-  const fallback = useMemo(() => resolveDefaultGateway(profile, enabled), [profile, enabled]);
-  const gateway = picked && enabled.includes(picked) ? picked : fallback;
+  useEffect(() => {
+    refresh().catch(() => {});
+  }, [refresh]);
 
-  return { gateways: enabled, gateway, setGateway: setPicked };
+  const gateway = picked && enabled.includes(picked) ? picked : resolveDefaultGateway(null, enabled);
+
+  return { gateways: enabled, gateway, setGateway: setPicked, loaded, refresh };
 }

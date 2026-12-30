@@ -1,5 +1,7 @@
+import { contentHref } from '../site/contentLinks';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import useContentParams from '../hooks/useContentRoute';
 import { AlertTriangle, CheckCircle2, Clock, Flower2, Gauge, HeartPulse, ListOrdered, NotebookPen, Pause, Play, Stethoscope, Target, UserRound } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import ShareButton from '../components/ShareButton';
@@ -43,7 +45,7 @@ const capitalize = (value) => (value ? value.charAt(0).toUpperCase() + value.sli
 
 export default function YogaSession() {
   const navigate = useNavigate();
-  const { sessionId } = useParams();
+  const { sessionId } = useContentParams();
   const location = useLocation();
   const videoRef = useRef(null);
   const playToken = useRef(0);
@@ -191,7 +193,7 @@ export default function YogaSession() {
               <ShareButton
                 title={`${title} - Ayurmuni`}
                 text={description || 'A guided yoga session on Ayurmuni.'}
-                url={`${window.location.origin}/yoga/${session.id || sessionId}`}
+                url={`${window.location.origin}${contentHref('yoga', sessionId || session.id)}`}
                 variant="soft"
                 size="sm"
               />

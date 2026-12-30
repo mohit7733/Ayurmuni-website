@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { formatConsultationAmount, formatRupee } from '../home/catalog';
 import { showSuccessToast } from '../config/key';
 import {
@@ -148,11 +149,12 @@ export default function CouponApplyCard({
         </>
       )}
 
-      <div className="am-view-all-row">
-        <button type="button" className="text-back" onClick={() => setSheetOpen(true)}>
-          View all
-        </button>
-      </div>
+      <button type="button" className="coupon-preview" onClick={() => setSheetOpen(true)}>
+        <strong>
+          View all<span className="am-sr-only"> coupons</span>
+        </strong>
+        <ArrowRight size={16} aria-hidden />
+      </button>
 
       {sheetOpen ? (
         <div className="web-modal" role="dialog" onClick={() => setSheetOpen(false)}>

@@ -1,9 +1,12 @@
 import { Children, cloneElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { cx } from './cx';
+import Tile from './Tile';
+import '../../design/components/view-all-card.css';
 
 const INTERVAL = 4200;
 
-export default function ConcernCarousel({ label = 'Health concerns', className, children, marquee = false, speed = 40 }) {
+export default function ConcernCarousel({ label = 'Health concerns', className, children, marquee = false, speed = 40, onViewAll }) {
   const items = Children.toArray(children).filter(Boolean);
   const count = items.length;
   const viewportRef = useRef(null);
@@ -187,7 +190,7 @@ export default function ConcernCarousel({ label = 'Health concerns', className, 
     return [...items, ...clones];
   }, [items, canSlide, perView, marqueeOn, copies]);
 
-  return (
+  const carousel = (
     <div
       className={cx('am-concerns', marqueeOn && 'am-concerns--marquee', className)}
       role="region"
@@ -209,6 +212,31 @@ export default function ConcernCarousel({ label = 'Health concerns', className, 
         >
           {slides}
         </ul>
+      </div>
+    </div>
+  );
+
+  if (!onViewAll) return carousel;
+  return (
+    <div className="am-concerns-row">
+      {carousel}
+      <div className="am-concerns am-concerns-end">
+        <div className="am-concerns__viewport">
+          <ul className="am-concerns__track">
+            <Tile
+              cutout
+              className="am-tile--all"
+              icon={ArrowRight}
+              onClick={onViewAll}
+              label={
+                <>
+                  View all
+                  <span className="am-sr-only"> {label}</span>
+                </>
+              }
+            />
+          </ul>
+        </div>
       </div>
     </div>
   );
