@@ -39,15 +39,56 @@ export const catalogPathForId = (variantId) => {
   return cachedIndex?.byId?.[id]?.path || '';
 };
 
+const catalogVariantId = (item) => {
+  const candidates = [
+    item?.variant_id,
+    item?.variantId,
+    item?.variant?.variant_id,
+    item?.variant?.id,
+  ];
+  for (const value of candidates) {
+    const id = String(value || '').trim();
+    if (id) return id;
+  }
+  // Cart lines store the cart row id in `id`. That is not a product variant.
+  const lineId = String(item?.cart_item_id || '').trim();
+  const id = String(item?.id || '').trim();
+  if (id && id !== lineId) return id;
+  return '';
+};
+
+const catalogItemName = (item) =>
+  String(
+    item?.product_name ||
+      item?.product?.name ||
+      item?.product?.product_name ||
+      item?.variant?.product_name ||
+      item?.name ||
+      item?.variant_title ||
+      item?.variant?.variant_title ||
+      item?.title ||
+      '',
+  ).trim();
+
+const catalogItemVariant = (item) => ({
+  size: item?.size || item?.variant?.size,
+  weightage: item?.weightage || item?.variant?.weightage,
+});
+
+const catalogItemType = (item) =>
+  item?.item_type || item?.variant?.item_type || item?.product?.item_type;
+
 export function catalogHref(item, fallbackPrefix = '/products') {
-  const id = String(item?.variant_id || item?.variantId || item?.id || '').trim();
+  const id = catalogVariantId(item);
   const indexed = catalogPathForId(id);
   if (indexed) return indexed;
-  const name = item?.product_name || item?.name || item?.variant_title;
-  const prefix = catalogDetailPrefix(item?.item_type, fallbackPrefix);
-  if (name && (item?.size || item?.weightage)) {
-    const path = catalogDetailPath(name, item, {
-      itemType: item?.item_type,
+  const name = catalogItemName(item);
+  const variant = catalogItemVariant(item);
+  const itemType = catalogItemType(item);
+  const prefix = catalogDetailPrefix(itemType, fallbackPrefix);
+  if (name && (variant.size || variant.weightage)) {
+    const path = catalogDetailPath(name, variant, {
+      itemType,
       fallbackPrefix: prefix,
     });
     if (path) return path;

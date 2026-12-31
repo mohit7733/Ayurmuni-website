@@ -1,7 +1,6 @@
 import { Children, cloneElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
 import { cx } from './cx';
-import Tile from './Tile';
+import { ViewAllPin } from './ViewAllCard';
 import '../../design/components/view-all-card.css';
 
 const INTERVAL = 4200;
@@ -218,26 +217,8 @@ export default function ConcernCarousel({ label = 'Health concerns', className, 
 
   if (!onViewAll) return carousel;
   return (
-    <div className="am-concerns-row">
+    <ViewAllPin onClick={onViewAll} label={label}>
       {carousel}
-      <div className="am-concerns am-concerns-end">
-        <div className="am-concerns__viewport">
-          <ul className="am-concerns__track">
-            <Tile
-              cutout
-              className="am-tile--all"
-              icon={ArrowRight}
-              onClick={onViewAll}
-              label={
-                <>
-                  View all
-                  <span className="am-sr-only"> {label}</span>
-                </>
-              }
-            />
-          </ul>
-        </div>
-      </div>
-    </div>
+    </ViewAllPin>
   );
 }

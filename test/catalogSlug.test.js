@@ -6,6 +6,7 @@ import {
   catalogSlug,
   isCatalogId,
 } from '../src/site/catalogSlug.js';
+import { catalogHref } from '../src/site/catalogLinks.js';
 import { resolveCatalogRequest } from '../src/site/catalogIndex.js';
 
 const jsonResponse = (body, status = 200) => ({
@@ -21,9 +22,24 @@ describe('catalog slugs', () => {
     expect(catalogSlug('Vitamin-C Facial Cleanser', { size: '100', weightage: 'g' })).toBe(
       'vitamin-c-facial-cleanser-100g',
     );
+    expect(catalogSlug('Amrutam Ayushkey Kwath - 110 g', { size: '110 g' })).toBe(
+      'amrutam-ayushkey-kwath-110g',
+    );
     expect(
       catalogDetailPath('Vitamin-C Facial Cleanser', { size: '100', weightage: 'g' }, { itemType: 'product' }),
     ).toBe('/products/vitamin-c-facial-cleanser-100g');
+    expect(
+      catalogHref(
+        {
+          id: 'cart-line-1',
+          cart_item_id: 'cart-line-1',
+          name: 'Amrutam Ayushkey Kwath - 110 g',
+          size: '110 g',
+          item_type: 'medicine',
+        },
+        '/products',
+      ),
+    ).toBe('/medicines/amrutam-ayushkey-kwath-110g');
     expect(catalogRequestParts('/product/68fabb12-fae7-4a36-9770-cce6d31e1440')).toEqual({
       prefix: '/products',
       key: '68fabb12-fae7-4a36-9770-cce6d31e1440',

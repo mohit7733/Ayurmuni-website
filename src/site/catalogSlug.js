@@ -18,8 +18,16 @@ export const slugifyCatalogText = (value) =>
 export const catalogPackSlug = (variant) => slugifyCatalogText(catalogPackSize(variant)).replace(/-/g, '');
 
 export const catalogSlug = (name, variant) => {
-  const base = slugifyCatalogText(name);
+  let base = slugifyCatalogText(name);
   const pack = catalogPackSlug(variant);
+  if (!base) return pack;
+  if (!pack) return base;
+  // Cart titles already include the pack ("Kwath - 110 g"). Do not append it again.
+  const loosePack = slugifyCatalogText(catalogPackSize(variant));
+  if (base === pack || base.endsWith(`-${pack}`)) return base;
+  if (loosePack && (base === loosePack || base.endsWith(`-${loosePack}`))) {
+    base = base.slice(0, base.length - loosePack.length).replace(/-+$/, '');
+  }
   return [base, pack].filter(Boolean).join('-');
 };
 

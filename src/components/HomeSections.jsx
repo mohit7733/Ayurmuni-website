@@ -1,4 +1,5 @@
 import { ArrowRight, Pill } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Button, ConcernCarousel, Rail, RailItem, Reveal, SectionHeader, Tile } from './ui';
 import { resolveImageUrl } from '../home/catalog';
 import OurDoctorCard from './OurDoctorCard';
@@ -34,36 +35,25 @@ export function ViewAllRow({ onClick, label }) {
   );
 }
 
-/** Brand tiles with a matching View all tile pinned at the end of the row. */
+/** Brand tiles with the same vertical View all pill used by the other homepage rails. */
 export function BrandRail({ brands, label = T.brandsTitle }) {
+  const navigate = useNavigate();
   return (
-    <div className="hm-brands-row">
-      <ConcernCarousel label={label}>
-        {brands.map((item) => (
-          <Tile
-            key={item.id}
-            className="hm-brand-tile"
-            image={item.image_url || resolveImageUrl(item)}
-            icon={Pill}
-            label={item.name}
-            to={`/products/category?mode=both&brand=${item.id}&name=${encodeURIComponent(item.name)}`}
-          />
-        ))}
-      </ConcernCarousel>
-      <ul className="am-concerns__track hm-brands-end">
+    <ConcernCarousel
+      label={label}
+      onViewAll={() => navigate('/products/category?mode=both&name=Brands')}
+    >
+      {brands.map((item) => (
         <Tile
-          className="hm-brand-tile hm-brand-tile--all"
-          icon={ArrowRight}
-          label={
-            <>
-              {T.viewAll}
-              <span className="am-sr-only"> {label}</span>
-            </>
-          }
-          to="/products/category?mode=both&name=Brands"
+          key={item.id}
+          className="hm-brand-tile"
+          image={item.image_url || resolveImageUrl(item)}
+          icon={Pill}
+          label={item.name}
+          to={`/products/category?mode=both&brand=${item.id}&name=${encodeURIComponent(item.name)}`}
         />
-      </ul>
-    </div>
+      ))}
+    </ConcernCarousel>
   );
 }
 

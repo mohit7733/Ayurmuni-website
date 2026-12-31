@@ -3349,38 +3349,84 @@
   transition: transform 320ms ease;
 }
 
-.hm-page .hm-brands-row {
-  display: flex;
+.hm-page .hm-brands-panel .am-view-all-pin,
+.hm-page .hm-concerns-panel .am-view-all-pin {
   align-items: flex-start;
-  gap: 10px;
-  min-width: 0;
 }
 
-.hm-page .hm-brands-row > .am-concerns {
-  flex: 1 1 auto;
+.hm-page .hm-brands-panel .am-view-all-pin__track,
+.hm-page .hm-concerns-panel .am-view-all-pin__track {
+  overflow: hidden;
 }
 
-.hm-page .hm-brands-panel .hm-brands-end {
-  flex: 0 0 auto;
-  margin-left: auto;
-  padding: 6px 2px 12px 0;
+/* These rows are shorter than the usual rail card, so keep VIEW ALL stacked inside the section height. */
+.hm-page .hm-brands-panel .am-view-all-pin .am-view-all-pin__end--short,
+.hm-page .hm-concerns-panel .am-view-all-pin .am-view-all-pin__end--short {
+  flex-basis: 40px;
+  width: 40px;
 }
 
-.hm-page .hm-brands-panel .hm-brand-tile--all .am-tile__img svg {
-  display: block;
-  flex: 0 0 auto;
-  width: 56px;
-  height: 56px;
-  padding: 15px;
-  box-sizing: border-box;
-  border-radius: 50%;
-  background: #fff;
-  color: #115443;
-  box-shadow:
-    0 0 0 3px #fff,
-    0 0 0 4px color-mix(in srgb, #c9a55a 70%, #fff),
-    0 6px 12px rgba(27, 42, 36, 0.08);
-  transition: transform 320ms ease;
+.hm-page .hm-brands-panel .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end,
+.hm-page .hm-concerns-panel .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end {
+  gap: 4px;
+  padding: 5px 3px;
+  border-radius: 999px;
+}
+
+.hm-page .hm-brands-panel .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__icon,
+.hm-page .hm-concerns-panel .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__icon {
+  width: 20px;
+  height: 20px;
+}
+
+.hm-page .hm-brands-panel .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__label,
+.hm-page .hm-concerns-panel .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__label {
+  gap: 1px;
+  font-size: 8.5px;
+  line-height: 1;
+}
+
+.hm-page .hm-brands-panel .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__word,
+.hm-page .hm-concerns-panel .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__word {
+  flex-direction: column;
+  gap: 1px;
+  letter-spacing: 0;
+}
+
+.hm-page .hm-brands-panel .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__char--wide,
+.hm-page .hm-concerns-panel .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__char--wide {
+  transform: scaleX(0.82);
+}
+
+@media (max-width: 639px) {
+  .hm-page .hm-brands-panel .am-view-all-pin .am-view-all-pin__end--short,
+  .hm-page .hm-concerns-panel .am-view-all-pin .am-view-all-pin__end--short {
+    flex-basis: 34px;
+    width: 34px;
+  }
+
+  .hm-page .hm-brands-panel .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end,
+  .hm-page .hm-concerns-panel .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end {
+    gap: 3px;
+    padding: 4px 2px;
+  }
+
+  .hm-page .hm-brands-panel .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__icon,
+  .hm-page .hm-concerns-panel .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .hm-page .hm-brands-panel .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__icon svg,
+  .hm-page .hm-concerns-panel .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__icon svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .hm-page .hm-brands-panel .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__label,
+  .hm-page .hm-concerns-panel .am-view-all-pin .am-view-all-pin__end--short .am-view-all-end__label {
+    font-size: 7.5px;
+  }
 }
 
 .hm-page .hm-brands-panel .hm-brand-tile .am-tile__label {
@@ -3416,8 +3462,7 @@
     transform: translateY(-3px);
   }
 
-  .hm-page .hm-brands-panel .hm-brand-tile:hover .am-tile__img img,
-  .hm-page .hm-brands-panel .hm-brand-tile--all:hover .am-tile__img svg {
+  .hm-page .hm-brands-panel .hm-brand-tile:hover .am-tile__img img {
     box-shadow:
       0 0 0 3px #fff,
       0 0 0 4px #115443,
@@ -3470,20 +3515,6 @@
     padding: 4px;
   }
 
-  .hm-page .hm-brands-row {
-    gap: 8px;
-  }
-
-  .hm-page .hm-brands-panel .hm-brands-end {
-    padding-bottom: 4px;
-  }
-
-  .hm-page .hm-brands-panel .hm-brand-tile--all .am-tile__img svg {
-    width: 50px;
-    height: 50px;
-    padding: 13px;
-  }
-
   .hm-page .hm-brands-panel .hm-brand-tile .am-tile__label {
     min-height: 2.2em;
     font-size: 11.5px;
@@ -3493,7 +3524,6 @@
 @media (prefers-reduced-motion: reduce) {
 
   .hm-page .hm-brands-panel .am-tile.hm-brand-tile,
-  .hm-page .hm-brands-panel .hm-brand-tile--all .am-tile__img svg,
   .hm-page .hm-brands-panel .hm-brand-tile .am-tile__img img {
     transition: none;
   }
@@ -3502,7 +3532,6 @@
     transform: none;
   }
 
-  .hm-page .hm-brands-panel .hm-brand-tile--all:hover .am-tile__img svg,
   .hm-page .hm-brands-panel .hm-brand-tile:hover .am-tile__img img {
     transform: none;
   }
@@ -5198,18 +5227,8 @@ button.hm-pose {
   height: var(--hc-icon);
 }
 
-.hm-page .hm-concerns-panel .am-concerns-row > .am-concerns:first-child .am-concerns__viewport {
+.hm-page .hm-concerns-panel .am-view-all-pin .am-concerns__viewport {
   margin-right: 0;
-}
-
-.hm-page .hm-concerns-panel .am-concerns-end .am-concerns__viewport {
-  margin-left: var(--hc-gap);
-}
-
-.hm-page .hm-concerns-panel .am-tile--all .am-tile__img {
-  display: grid;
-  place-items: center;
-  color: #115443;
 }
 
 @media (max-width: 639px) {

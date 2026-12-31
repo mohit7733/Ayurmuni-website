@@ -36,7 +36,7 @@ import {
 import { formatAddress } from '../cart/mapCart';
 import { formatExactRupee, formatRupee, resolveImageUrl } from '../home/catalog';
 import { buildOrderBillRows } from '../documents/orderSummary';
-import { catalogHref } from '../site/catalogLinks';
+import { catalogHref, prefetchCatalogSlugs } from '../site/catalogLinks';
 import { useCart } from '../hooks/useCart';
 import { showSuccessToast } from '../config/key';
 import { requireAuth } from '../services/guestAuth';
@@ -619,8 +619,9 @@ export default function OrderDetails() {
                       const lineCancelled =
                         isCancelledOrder ||
                         /cancel/i.test(String(item?.status || item?.item_status || ''));
-                      const goToProduct = () => {
+                      const goToProduct = async () => {
                         if (!variantId) return;
+                        await prefetchCatalogSlugs();
                         navigate(catalogHref({ ...item, variant_id: variantId }, '/products'));
                       };
                       const MediaTag = variantId ? 'button' : 'span';

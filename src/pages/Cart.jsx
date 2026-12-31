@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import AppShell from "../components/AppShell";
 import { formatRupee } from "../home/catalog";
-import { catalogHref } from "../site/catalogLinks";
+import { catalogHref, prefetchCatalogSlugs } from "../site/catalogLinks";
 import { useCart } from "../hooks/useCart";
 import { inspectCartVariants } from "../cart/availability";
 import { buildCartSections, CHECKOUT_KEY } from "../cart/mapCart";
@@ -434,6 +434,13 @@ export default function Cart() {
     const price = Number(item.price) || 0;
     return mrp > price ? mrp : 0;
   };
+  const openCartProduct = async (item) => {
+    if (!item?.variant_id) return;
+    await prefetchCatalogSlugs();
+    const href = catalogHref(item, "/products");
+    if (!href || href === "/products" || href === "/medicines") return;
+    navigate(href);
+  };
   const renderLine = (item) => {
     const adding = addingVariantId === item.variant_id;
     const isPrescribed = item.source === "prescribed";
@@ -461,7 +468,7 @@ export default function Cart() {
         <button
           type="button"
           className="cp-line__thumb"
-          onClick={() => navigate(catalogHref(item, "/products"))}
+          onClick={() => openCartProduct(item)}
           aria-label={item.name || "View product"}
         >
           {item.image ? (
@@ -471,7 +478,13 @@ export default function Cart() {
           )}
         </button>
         <div className="cp-line__body">
-          <p className="cp-line__name">{item.name}</p>
+          <button
+            type="button"
+            className="cp-line__name"
+            onClick={() => openCartProduct(item)}
+          >
+            {item.name}
+          </button>
           {item.size || item._isOutOfStock || overStock ? (
             <p className="cp-line__meta">
               {item.size ? <span>{item.size}</span> : null}

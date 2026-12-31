@@ -2,18 +2,17 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, RefreshCw, SearchX } from 'lucide-react';
 import AppShell from '../components/AppShell';
-import SuggestedDoctorCard from '../components/SuggestedDoctorCard';
+import DoctorListCard from '../components/DoctorListCard';
 import { Button, EmptyState, ErrorState, SearchField, SkeletonGrid } from '../components/ui';
 import useGeneralConsultation from '../hooks/useGeneralConsultation';
 import { getDoctorId } from '../consult/doctors';
 import { CONSULT_COPY as T } from '../content/consult';
-import { HOME_COPY as H } from '../content/home';
 import { SECTION_TITLES } from '../content/sectionTitles';
 import '../design/pages/consult.css';
 import '../design/pages/doctors-list.css';
 import '../design/pages/general-consultation.css';
 
-const GRID = 'am-doctor-grid am-doctor-grid--premium am-doctor-grid--portrait gc-grid';
+const GRID = 'dl-grid';
 
 export default function GeneralConsultation() {
   const navigate = useNavigate();
@@ -96,7 +95,7 @@ export default function GeneralConsultation() {
           <ul className={GRID} aria-label={title} aria-busy={refreshing || undefined}>
             {doctors.map((item, index) => (
               <li key={getDoctorId(item) || index}>
-                <SuggestedDoctorCard item={item} fallbackSpeciality={H.ayurvedicDoctor} />
+                <DoctorListCard item={item} />
               </li>
             ))}
           </ul>

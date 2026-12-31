@@ -5,7 +5,7 @@ import AppShell from '../components/AppShell';
 import CouponApplyCard from '../components/CouponApplyCard';
 import PageHeader from '../components/PageHeader';
 import { formatRupee } from '../home/catalog';
-import { catalogHref } from '../site/catalogLinks';
+import { catalogHref, prefetchCatalogSlugs } from '../site/catalogLinks';
 import { useCart } from '../hooks/useCart';
 import { useCheckoutCoupons } from '../hooks/useCheckoutCoupons';
 import usePaymentGateways from '../hooks/usePaymentGateways';
@@ -775,7 +775,11 @@ export default function Checkout() {
                   key={item.id || item.variant_id}
                   type="button"
                   className="co-item"
-                  onClick={() => item.variant_id && navigate(catalogHref(item, "/products"))}
+                  onClick={async () => {
+                    if (!item.variant_id) return;
+                    await prefetchCatalogSlugs();
+                    navigate(catalogHref(item, "/products"));
+                  }}
                 >
                   <span className="co-item__thumb">
                     {item.image ? (

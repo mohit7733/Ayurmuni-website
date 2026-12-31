@@ -155,6 +155,10 @@
 
 /* card */
 .dl-card {
+  --dl-green: #105343;
+  --dl-gold: #e4c47a;
+  --dl-ivory: #fffdf8;
+  --dl-ink: #17302a;
   position: relative;
   flex: 1;
   display: flex;
